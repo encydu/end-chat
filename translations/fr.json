@@ -1461,6 +1461,8 @@
     "report.send": "Envoyer avec mon journal",
     "report.sending": "Envoi du message et du journal…",
     "report.sent": "Envoyé, merci ! Référence %s — l'équipe a ton journal.",
+    "report.sent_local": "Le webhook n'est pas configuré — le rapport est enregistré localement : %s",
+    "report.err_saved_local": "Impossible de joindre le serveur. Le rapport est enregistré localement : %s",
     "report.err_short": "Décris un peu plus ce qui s'est passé (10 caractères au moins).",
     "report.err_unreachable": "Serveur injoignable. Réessaie dans un instant.",
     "report.err_rate": "Tu as déjà envoyé plusieurs signalements : attends un peu avant le prochain.",

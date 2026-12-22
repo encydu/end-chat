@@ -1,7 +1,7 @@
-# Godot 4 — cache impor, dibuat ulang otomatis saat editor membuka project
+﻿# Godot 4 â€” cache impor, dibuat ulang otomatis saat editor membuka project
 .godot/
 
-# Artefak dekompilasi (GDRE) — tidak boleh ada di repo
+# Artefak dekompilasi (GDRE) â€” tidak boleh ada di repo
 .autoconverted/
 gdre_export.log
 *.gdc
@@ -16,3 +16,6 @@ build/
 
 # Output generate_image (bukan aset game; aset final ada di assets/)
 images/
+
+# Webhook Discord untuk laporan bug (lokal, jangan di-commit)
+content/bug_report_webhook.local*

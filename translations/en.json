@@ -1461,6 +1461,8 @@
     "report.send": "Send with my journal",
     "report.sending": "Sending the message and the journal…",
     "report.sent": "Sent, thank you! Reference %s — the team has your journal.",
+    "report.sent_local": "Webhook is not configured — the report is saved locally: %s",
+    "report.err_saved_local": "Couldn't reach the server. The report is saved locally: %s",
     "report.err_short": "Describe a bit more what happened (at least 10 characters).",
     "report.err_unreachable": "Server unreachable. Try again in a moment.",
     "report.err_rate": "You've already sent several reports: wait a little before the next one.",

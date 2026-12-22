@@ -1461,6 +1461,8 @@
     "report.send": "Enviar com meu diário",
     "report.sending": "Enviando a mensagem e o diário…",
     "report.sent": "Enviado, obrigado! Referência %s — a equipe tem seu diário.",
+    "report.sent_local": "O webhook não está configurado — o relatório foi salvo localmente: %s",
+    "report.err_saved_local": "Não foi possível acessar o servidor. O relatório foi salvo localmente: %s",
     "report.err_short": "Descreva um pouco mais o que aconteceu (pelo menos 10 caracteres).",
     "report.err_unreachable": "Servidor inacessível. Tente de novo em instantes.",
     "report.err_rate": "Você já enviou vários relatos: espere um pouco antes do próximo.",
