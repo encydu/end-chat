@@ -1428,7 +1428,7 @@
 				"body": "Someone has to be."
 			}
 		],
-		"CH0_QUINN_INTRO": 		[
+		"CH0_QUINN_INTRO": [
 			{
 				"id": "qni_001",
 				"kind": "message",
@@ -1476,7 +1476,59 @@
 				]
 			}
 		],
-		"CH0_QUINN_WARM": 		[
+		"CH0_QUINN_WARM": [
+			{
+				"id": "qnw_001",
+				"kind": "message",
+				"sender": "quinn_phone",
+				"body": "Good. Stand where I can see you."
+			},
+			{
+				"id": "qnw_002",
+				"kind": "message",
+				"sender": "quinn_phone",
+				"body": "There you are. Okay. That just made my whole morning."
+			},
+			{
+				"id": "qnw_003",
+				"kind": "message",
+				"sender": "quinn_phone",
+				"body": "I'm going to be insufferable about this, just so you know."
+			},
+			{
+				"id": "qnw_004",
+				"kind": "route",
+				"thread": "mc_quinn",
+				"block": "CH0_QUINN_END"
+			}
+		],
+		"CH0_QUINN_COOL": [
+			{
+				"id": "qnc_001",
+				"kind": "message",
+				"sender": "quinn_phone",
+				"body": "Too bad. I'm waving anyway."
+			},
+			{
+				"id": "qnc_002",
+				"kind": "message",
+				"sender": "quinn_phone",
+				"body": "You can pretend you didn't see me. I'll never mention it again."
+			},
+			{
+				"id": "qnc_003",
+				"kind": "message",
+				"sender": "quinn_phone",
+				"body": "That was a lie. I'll mention it constantly."
+			},
+			{
+				"id": "qnc_004",
+				"kind": "route",
+				"thread": "mc_quinn",
+				"block": "CH0_QUINN_END"
+			}
+		],
+		"CH0_QUINN_END": [
 			{
 				"id": "vn_quinn_001",
 				"kind": "vn_scene",
@@ -1527,58 +1579,6 @@
 				]
 			},
 			{
-				"id": "qnw_001",
-				"kind": "message",
-				"sender": "quinn_phone",
-				"body": "Good. Stand where I can see you."
-			},
-			{
-				"id": "qnw_002",
-				"kind": "message",
-				"sender": "quinn_phone",
-				"body": "There you are. Okay. That just made my whole morning."
-			},
-			{
-				"id": "qnw_003",
-				"kind": "message",
-				"sender": "quinn_phone",
-				"body": "I'm going to be insufferable about this, just so you know."
-			},
-			{
-				"id": "qnw_004",
-				"kind": "route",
-				"thread": "mc_quinn",
-				"block": "CH0_QUINN_END"
-			}
-		],
-		"CH0_QUINN_COOL": 		[
-			{
-				"id": "qnc_001",
-				"kind": "message",
-				"sender": "quinn_phone",
-				"body": "Too bad. I'm waving anyway."
-			},
-			{
-				"id": "qnc_002",
-				"kind": "message",
-				"sender": "quinn_phone",
-				"body": "You can pretend you didn't see me. I'll never mention it again."
-			},
-			{
-				"id": "qnc_003",
-				"kind": "message",
-				"sender": "quinn_phone",
-				"body": "That was a lie. I'll mention it constantly."
-			},
-			{
-				"id": "qnc_004",
-				"kind": "route",
-				"thread": "mc_quinn",
-				"block": "CH0_QUINN_END"
-			}
-		],
-		"CH0_QUINN_END": 		[
-			{
 				"id": "qne_001",
 				"kind": "effect",
 				"effect": "set_flag",
@@ -1594,7 +1594,7 @@
 				"body": "Coffee tomorrow? Same window. Bring nothing but your face."
 			}
 		],
-		"CH0_IXEVIA_INTRO": 		[
+		"CH0_IXEVIA_INTRO": [
 			{
 				"id": "ixi_001",
 				"kind": "message",
@@ -1642,7 +1642,7 @@
 				]
 			}
 		],
-		"CH0_IXEVIA_WARM": 		[
+		"CH0_IXEVIA_WARM": [
 			{
 				"id": "ixw_001",
 				"kind": "message",
@@ -1668,7 +1668,7 @@
 				"block": "CH0_IXEVIA_END"
 			}
 		],
-		"CH0_IXEVIA_COOL": 		[
+		"CH0_IXEVIA_COOL": [
 			{
 				"id": "ixc_001",
 				"kind": "message",
@@ -1694,7 +1694,7 @@
 				"block": "CH0_IXEVIA_END"
 			}
 		],
-		"CH0_IXEVIA_END": 		[
+		"CH0_IXEVIA_END": [
 			{
 				"id": "ixe_001",
 				"kind": "effect",
@@ -1711,7 +1711,7 @@
 				"body": "don't be late. i'll notice. i always notice."
 			}
 		],
-		"CH0_ENUMA_INTRO": 		[
+		"CH0_ENUMA_INTRO": [
 			{
 				"id": "eni_001",
 				"kind": "message",
@@ -1759,7 +1759,7 @@
 				]
 			}
 		],
-		"CH0_ENUMA_WARM": 		[
+		"CH0_ENUMA_WARM": [
 			{
 				"id": "enw_001",
 				"kind": "message",
@@ -1785,7 +1785,7 @@
 				"block": "CH0_ENUMA_END"
 			}
 		],
-		"CH0_ENUMA_COOL": 		[
+		"CH0_ENUMA_COOL": [
 			{
 				"id": "enc_001",
 				"kind": "message",
@@ -1811,7 +1811,7 @@
 				"block": "CH0_ENUMA_END"
 			}
 		],
-		"CH0_ENUMA_END": 		[
+		"CH0_ENUMA_END": [
 			{
 				"id": "ene_001",
 				"kind": "effect",
@@ -1828,7 +1828,7 @@
 				"body": "If you come by the shop tomorrow, I'll pretend I don't see you first."
 			}
 		],
-		"CH0_NOIRE_INTRO": 		[
+		"CH0_NOIRE_INTRO": [
 			{
 				"id": "noi_001",
 				"kind": "message",
@@ -1876,7 +1876,7 @@
 				]
 			}
 		],
-		"CH0_NOIRE_WARM": 		[
+		"CH0_NOIRE_WARM": [
 			{
 				"id": "now_001",
 				"kind": "message",
@@ -1902,7 +1902,7 @@
 				"block": "CH0_NOIRE_END"
 			}
 		],
-		"CH0_NOIRE_COOL": 		[
+		"CH0_NOIRE_COOL": [
 			{
 				"id": "noc_001",
 				"kind": "message",
@@ -1928,7 +1928,7 @@
 				"block": "CH0_NOIRE_END"
 			}
 		],
-		"CH0_NOIRE_END": 		[
+		"CH0_NOIRE_END": [
 			{
 				"id": "noe_001",
 				"kind": "effect",
@@ -1945,7 +1945,7 @@
 				"body": "Don't leave me waiting at the door."
 			}
 		],
-		"CH0_QUINN_DATE": 		[
+		"CH0_QUINN_DATE": [
 			{
 				"id": "vqd_001",
 				"kind": "vn_scene",

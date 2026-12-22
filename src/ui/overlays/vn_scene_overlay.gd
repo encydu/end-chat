@@ -31,6 +31,7 @@ var _text_of: Callable = Callable()
 var _repository: StoryRepository
 
 var _built: bool = false
+var _configured: bool = false
 var _ending: bool = false
 var _finished_sent: bool = false
 var _typing: bool = false
@@ -58,6 +59,7 @@ func configure(value: Dictionary, progress: Dictionary, text_of: Callable, story
 	_repository = story
 	lines = step.get("lines", []) if step.get("lines", []) is Array else []
 	cast = step.get("cast", {}) if step.get("cast", {}) is Dictionary else {}
+	_configured = true
 	_ending = false
 	_finished_sent = false
 	cursor = clampi(int(progress.get("cursor", 0)), 0, lines.size())
@@ -258,7 +260,7 @@ func _sync_cast_nodes() -> void:
 		_sprite_nodes[who_id] = sprite
 
 func _apply_step() -> void:
-	if not _built:
+	if not _built or not _configured:
 		return
 	var bg_path:= str(step.get("bg", ""))
 	var bg_texture: Texture2D = TextureProvider.load_texture(bg_path) if not bg_path.is_empty() else null
