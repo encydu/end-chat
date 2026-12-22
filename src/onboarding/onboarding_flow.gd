@@ -87,12 +87,16 @@ func _process(delta: float) -> void:
 		_backdrop.queue_redraw()
 
 func _fit_desktop_card() -> void:
-	if preferences == null or preferences.is_phone() or not is_instance_valid(_card_root): return
+	if preferences == null or not is_instance_valid(_card_root): return
 	if not _card_root is CenterContainer: return
 
 	var viewport_size:= get_viewport_rect().size
 	var minimum:= _card_root.get_combined_minimum_size().max(Vector2.ONE)
-	var factor:= minf(1.0, minf((viewport_size.x - 48) / minimum.x, (viewport_size.y - 48) / minimum.y))
+	var factor:= minf((viewport_size.x - 48) / minimum.x, (viewport_size.y - 48) / minimum.y)
+	if preferences.is_phone():
+		factor = minf(factor, 2.0)
+	else:
+		factor = minf(factor, 1.0)
 	factor = maxf(factor, 0.2)
 	if _card_root.scale.is_equal_approx(Vector2.ONE * factor) and _card_root.size.is_equal_approx(viewport_size / factor): return
 	_card_root.set_anchors_preset(Control.PRESET_TOP_LEFT)
@@ -179,7 +183,8 @@ func _resize_splash_logo() -> void:
 	if _splash_logo == null or not is_instance_valid(_splash_logo): return
 	var texture:= _splash_logo.texture
 	var ratio:= 1.5 if texture == null else texture.get_size().x / maxf(texture.get_size().y, 1.0)
-	var width:= clampf(get_viewport_rect().size.x * 0.55, 560.0, 1600.0)
+	var share:= 0.78 if (preferences != null and preferences.is_phone()) else 0.55
+	var width:= clampf(get_viewport_rect().size.x * share, 560.0, 1600.0)
 	_splash_logo.custom_minimum_size = Vector2(width, width / maxf(ratio, 0.1))
 
 	_splash_logo.pivot_offset = _splash_logo.custom_minimum_size * 0.5

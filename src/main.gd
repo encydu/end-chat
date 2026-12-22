@@ -1,4 +1,4 @@
-extends Control
+﻿extends Control
 
 const StoryRepositoryScript = preload("res://src/domain/story_repository.gd")
 const StoryEngineScript = preload("res://src/domain/story_engine.gd")
@@ -182,7 +182,7 @@ func _ready() -> void:
 	GalleryCollectionScript.synchronize(engine, saves)
 
 	AchievementsScript.catch_up(engine, saves)
-	print("[story] day 1: %d steps — mc_lucia can advance: %s" % [
+	print("[story] day 1: %d steps â€” mc_lucia can advance: %s" % [
 		repository.get_block(str(repository.flow.get("start_block", ""))).size(),
 		"yes" if engine.can_advance(str(repository.flow.get("start_thread", "mc_lucia"))) else "no"])
 	if onboarding.has_identity():
@@ -250,13 +250,24 @@ func _ready() -> void:
 
 	if not _startup_report.is_empty():
 		call_deferred("_announce_restore", _startup_report)
-	var flow:= OnboardingFlowScript.new()
-	flow.preferences = preferences
-	flow.configure(onboarding, engine)
-	flow.completed.connect(_on_onboarding_completed)
-	add_child(flow)
+	if _onboarding_complete():
+		call_deferred("_on_onboarding_completed", preferences.mode, not onboarding.nova_seen)
+	else:
+		var flow:= OnboardingFlowScript.new()
+		flow.preferences = preferences
+		flow.configure(onboarding, engine)
+		flow.completed.connect(_on_onboarding_completed)
+		add_child(flow)
 
 	_refresh_story_languages()
+
+func _onboarding_complete() -> bool:
+	if onboarding == null or preferences == null: return false
+	if not onboarding.language_selected: return false
+	if not (onboarding.age_confirmed and onboarding.disclaimer_confirmed): return false
+	if not onboarding.has_identity(): return false
+	if not (preferences.display_setup_done or UiMode.is_handheld()): return false
+	return true
 
 func _refresh_story_languages() -> void:
 	if StoryLanguageScript.installed_codes().is_empty():
@@ -1538,7 +1549,7 @@ func _tester_jump(quest_id: String, step_index: int) -> Dictionary:
 	_jump_overlay = overlay
 	_overlay_parent().add_child(overlay)
 	overlay.move_to_front()
-	overlay.set_progress(0, 0, TextCatalog.ui_text("playtest.loading_prologue", "The prologue…"))
+	overlay.set_progress(0, 0, TextCatalog.ui_text("playtest.loading_prologue", "The prologueâ€¦"))
 	timings["avant"] = _jump_lap(clock, slowdown)
 
 	await get_tree().process_frame
@@ -1610,7 +1621,7 @@ func _tester_jump(quest_id: String, step_index: int) -> Dictionary:
 	overlay.lock_cancel()
 	_rewinding = false
 
-	overlay.set_phase(TextCatalog.ui_text("playtest.loading_screens", "Putting the screens back together…"))
+	overlay.set_phase(TextCatalog.ui_text("playtest.loading_screens", "Putting the screens back togetherâ€¦"))
 	await get_tree().process_frame
 	clock = Time.get_ticks_usec()
 
@@ -1639,7 +1650,7 @@ func _tester_jump(quest_id: String, step_index: int) -> Dictionary:
 		desktop_surface.apply_widget_state()
 	timings["coque"] = _jump_lap(clock, slowdown)
 	await get_tree().process_frame
-	overlay.set_phase(TextCatalog.ui_text("playtest.loading_save", "Saving…"))
+	overlay.set_phase(TextCatalog.ui_text("playtest.loading_save", "Savingâ€¦"))
 	await get_tree().process_frame
 	clock = Time.get_ticks_usec()
 	_write_slot(SaveRepositoryScript.AUTO_SLOT)
@@ -1654,7 +1665,7 @@ func _tester_jump(quest_id: String, step_index: int) -> Dictionary:
 func _abandon_jump(overlay: Control, quiet: Dictionary, before_jump: Dictionary, report: Dictionary) -> Dictionary:
 	if is_instance_valid(overlay):
 		overlay.lock_cancel()
-		overlay.set_phase(TextCatalog.ui_text("playtest.loading_restore", "Putting your game back the way it was…"))
+		overlay.set_phase(TextCatalog.ui_text("playtest.loading_restore", "Putting your game back the way it wasâ€¦"))
 	await get_tree().process_frame
 	_leave_jump_mode(quiet)
 	_restore_game(before_jump)
