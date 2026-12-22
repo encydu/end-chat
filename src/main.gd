@@ -15,7 +15,7 @@ const QuestsScreenScript = preload("res://src/apps/quests_screen.gd")
 const GhostlinkScreenScript = preload("res://src/apps/ghostlink_screen.gd")
 const TwerchScreenScript = preload("res://src/apps/twerch_screen.gd")
 const WallpaperScreenScript = preload("res://src/apps/wallpaper_screen.gd")
-const MiraLiveScreenScript = preload("res://src/apps/mira_live_screen.gd")
+const LivestreamScreenScript = preload("res://src/apps/livestream_screen.gd")
 const WallpaperBadgeScript = preload("res://src/ui/wallpaper_badge.gd")
 const UiPreferences = preload("res://src/services/ui_preferences.gd")
 const TextCatalog = preload("res://src/services/text_catalog.gd")
@@ -69,7 +69,7 @@ const PathScreenScript = preload("res://src/apps/path_screen.gd")
 
 const NEXT_UPDATE_APPS:= OsAppCatalog.NEXT_UPDATE_APPS
 
-const NATIVE_VIEWS:= ["messages", "gallery", "stats", "settings", "saves", "story_tree", "slutify", "credits", "discord", "twerch", "wallpaper", "mira_live", "achievements", "path", "chaos"]
+const NATIVE_VIEWS:= ["messages", "gallery", "stats", "settings", "saves", "story_tree", "slutify", "credits", "discord", "twerch", "wallpaper", "livestream", "achievements", "path", "chaos"]
 
 const OWNED_SCENES:= {
 	"wallet": preload("res://src/apps/wallet_screen.tscn"),
@@ -570,7 +570,7 @@ func _get_app_view(app_id: String) -> Control:
 			"twerch": view = TwerchScreenScript.new()
 			"playtest": view = TesterJumpScreenScript.new()
 			"wallpaper": view = WallpaperScreenScript.new()
-			"mira_live": view = MiraLiveScreenScript.new()
+			"livestream": view = LivestreamScreenScript.new()
 			"novashop":
 				view = NovaShopScreenScript.new()
 				view.set("external_card_opener", Callable(self, "_open_card_in_desktop"))
@@ -642,7 +642,7 @@ func _restore_game(sections: Dictionary) -> bool:
 
 func _on_payment_requested(item: Dictionary) -> void:
 	var thread:= str(item.get("thread", ""))
-	if thread.is_empty(): thread = "mc_mira"
+	if thread.is_empty(): thread = "mc_lucia"
 
 	if engine.get_pending_payment(thread).is_empty(): return
 	var amount:= float(item.get("amount", 0.0))
@@ -672,7 +672,7 @@ func _on_site_requested(url: String) -> void:
 				engine.changed.emit()
 
 	if url.begins_with("twerch") and url.ends_with("/live"):
-		_open_app("mira_live")
+		_open_app("livestream")
 		return
 	if url.begins_with("twerch"):
 		_open_app("twerch")

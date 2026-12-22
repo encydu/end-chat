@@ -36,7 +36,7 @@ const APPS:= {
 
 	"wallpaper": {"title": "Wallpaper", "icon": ICON_ROOT + "wallpaper.png", "size": Vector2(1180, 900), "min_size": Vector2(760, 620), "accent": Color("a882ff"), "order": 23},
 
-	"mira_live": {"title": "mira.exe — Twerch", "icon": ICON_ROOT + "twerch.png", "size": Vector2(1280, 900), "min_size": Vector2(760, 620), "accent": Color("9147ff"), "order": 24},
+	"livestream": {"title": "Livestream", "icon": ICON_ROOT + "twerch.png", "size": Vector2(1280, 900), "min_size": Vector2(760, 620), "accent": Color("9147ff"), "order": 24},
 
 	"path": {"title": "Path", "icon": ICON_ROOT + "path.png", "size": Vector2(1280, 860), "min_size": Vector2(820, 600), "accent": Color("b98cff"), "order": 27},
 

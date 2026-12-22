@@ -7,8 +7,8 @@ const ContentAudienceScript = preload("res://src/services/content_audience.gd")
 const JournalScript = preload("res://src/services/game_journal.gd")
 const LivestreamStore = preload("res://src/domain/livestream_state.gd")
 
-const MIRA_LIVE_WATCHED:= "mira_live_watched"
-const MIRA_LIVE_HEART:= "mira_live_coeur"
+const LIVE_WATCHED:= "livestream_watched"
+const LIVE_HEART:= "livestream_heart"
 
 const MAX_PASSES:= 200000
 
@@ -625,10 +625,10 @@ static func _use_ghostlink(engine: StoryEngine, thread: String) -> bool:
 	if wait.is_empty(): return false
 	var flag:= str(wait.get("flag", ""))
 
-	if flag.is_empty() or not (flag.contains("ghostlink") or flag == MIRA_LIVE_WATCHED): return false
+	if flag.is_empty() or not (flag.contains("ghostlink") or flag == LIVE_WATCHED): return false
 	if bool(engine.flags.get(flag, false)): return false
 
-	if flag == MIRA_LIVE_WATCHED: engine.raise_flag(MIRA_LIVE_HEART)
+	if flag == LIVE_WATCHED: engine.raise_flag(LIVE_HEART)
 	engine.raise_flag(flag)
 	return true
 

@@ -7,7 +7,6 @@ const TextCatalog = preload("res://src/services/text_catalog.gd")
 
 const DAY_SECONDS:= 86400
 
-const CONTENT_MIRA_QUEST2_V2_FLAG:= "_content_mira_quest2_v2"
 
 const CLIENT_GHOSTLINK_LIVE_FLAG:= "client_ghostlink_live"
 
@@ -18,11 +17,6 @@ const CLIENT_J31_FLAG:= "client_j31"
 const CLIENT_LINA_LIVE_FLAG:= "client_lina_live"
 const CLIENT_J32_FLAG:= "client_j32"
 const CLIENT_J32N_FLAG:= "client_j32n"
-const CLIENT_MIRA_BUNNY_FLAG:= "client_mira_bunny"
-const CLIENT_MIRA_REVANCHE_FLAG:= "client_mira_revanche"
-const CLIENT_MIRA_TWERCH_FLAG:= "client_mira_twerch"
-const CLIENT_MIRA_LIVE_FLAG:= "client_mira_live"
-const CLIENT_MIRA_APRES_LIVE_FLAG:= "client_mira_apres_live"
 const CLIENT_071_FLAG:= "client_071"
 const CLIENT_0710_FLAG:= "client_0710"
 const CLIENT_081_FLAG:= "client_081"
@@ -127,7 +121,6 @@ func reset() -> void:
 	favorite_media.clear()
 	viewed_media.clear()
 	flags.clear()
-	flags[CONTENT_MIRA_QUEST2_V2_FLAG] = true
 	flags[CLIENT_GHOSTLINK_LIVE_FLAG] = true
 	flags[CLIENT_KITTY_WEEK_FLAG] = true
 	flags[CLIENT_J29_FLAG] = true
@@ -136,11 +129,6 @@ func reset() -> void:
 	flags[CLIENT_LINA_LIVE_FLAG] = true
 	flags[CLIENT_J32_FLAG] = true
 	flags[CLIENT_J32N_FLAG] = true
-	flags[CLIENT_MIRA_BUNNY_FLAG] = true
-	flags[CLIENT_MIRA_REVANCHE_FLAG] = true
-	flags[CLIENT_MIRA_TWERCH_FLAG] = true
-	flags[CLIENT_MIRA_LIVE_FLAG] = true
-	flags[CLIENT_MIRA_APRES_LIVE_FLAG] = true
 	flags[CLIENT_071_FLAG] = true
 	flags[CLIENT_0710_FLAG] = true
 	flags[CLIENT_081_FLAG] = true
@@ -1367,11 +1355,6 @@ func restore(data: Dictionary) -> bool:
 	flags[CLIENT_LINA_LIVE_FLAG] = true
 	flags[CLIENT_J32_FLAG] = true
 	flags[CLIENT_J32N_FLAG] = true
-	flags[CLIENT_MIRA_BUNNY_FLAG] = true
-	flags[CLIENT_MIRA_REVANCHE_FLAG] = true
-	flags[CLIENT_MIRA_TWERCH_FLAG] = true
-	flags[CLIENT_MIRA_LIVE_FLAG] = true
-	flags[CLIENT_MIRA_APRES_LIVE_FLAG] = true
 	flags[CLIENT_071_FLAG] = true
 	flags[CLIENT_0710_FLAG] = true
 	flags[CLIENT_081_FLAG] = true

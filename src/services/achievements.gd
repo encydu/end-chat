@@ -507,9 +507,9 @@ static func _absorb_livestream(sessions: Variant) -> void:
 		var state: Variant = sessions[id]
 		if state is not Dictionary: continue
 		var donated:= float((state as Dictionary).get("donations_total", 0))
-		record_max("mira_live_donated_total", donated)
-		if str(id).begins_with("mira_live_1") and bool((state as Dictionary).get("ended", false)):
-			record_max("mira_live_confidence_max", float((state as Dictionary).get("confidence", 0)))
+		record_max("livestream_donated_total", donated)
+		if str(id).begins_with("livestream_1") and bool((state as Dictionary).get("ended", false)):
+			record_max("livestream_confidence_max", float((state as Dictionary).get("confidence", 0)))
 
 static func _absorb_playtime(seconds: float) -> void:
 	if seconds > playtime():

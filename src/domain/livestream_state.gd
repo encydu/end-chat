@@ -24,8 +24,8 @@ static func donate(id: String, amount: int) -> Dictionary:
 	var result: Dictionary = _sessions[id].donate(amount, func(value: int) -> Dictionary:
 		return Wallet.pay("mc_main", value, "Twerch", str(_sessions[id].definition.get("channel", "")), "fun"))
 	if bool(result.get("ok", false)):
-		AchievementsScript.bump("mira_live_donated_total", amount)
-		AchievementsScript.record_max("mira_live_biggest_donation", amount)
+		AchievementsScript.bump("livestream_donated_total", amount)
+		AchievementsScript.record_max("livestream_biggest_donation", amount)
 	return result
 
 static func discard(id: String) -> void:

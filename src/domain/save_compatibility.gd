@@ -1,24 +1,5 @@
 class_name SaveCompatibility
 
-const _MIRA_DUPLICATE_REPLY_IDS:= {
-	"c5mira_garde_a_001": true,
-	"c5mira_garde_b_001": true,
-	"c5mira_garde_c_001": true,
-	"c5mira_fin_a_001": true,
-	"c5mira_fin_b_001": true,
-	"c5mira_fin_c_001": true,
-}
-const _MIRA_REFRESHED_STEP_IDS:= {
-	"c5mira_skin_038": true,
-	"c5mira_secret_004": true,
-	"c5mira_doute_004": true,
-	"c5mira_doute_049": true,
-	"c5mira_doute_056": true,
-	"c5mira_fin_b_005": true,
-	"c5mira_fin_b_015": true,
-	"c5mira_fin_c_022": true,
-}
-
 const JournalScript = preload("res://src/services/game_journal.gd")
 
 static func reconcile(engine: StoryEngine, saved_version: String = "", repair_blocks:= true) -> Dictionary:

@@ -88,7 +88,7 @@ const DEFAULT_BOOKMARKS:= ["gogole.com", "fivurr.com"]
 
 const ONEZONE_DEPARTMENTS:= [
 	{"id": "for_lina", "key": "browser.onezone.dept_lina", "label": "For Lucia"},
-	{"id": "for_mira", "key": "browser.onezone.dept_mira", "label": "For NieR"},
+	{"id": "for_nier", "key": "browser.onezone.dept_nier", "label": "For NieR"},
 	{"id": "tech", "key": "browser.onezone.dept_tech", "label": "Tech"},
 	{"id": "home", "key": "browser.onezone.dept_home", "label": "Home"},
 	{"id": "gifts", "key": "browser.onezone.dept_gifts", "label": "Gifts"},

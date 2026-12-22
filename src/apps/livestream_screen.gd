@@ -1,4 +1,4 @@
-class_name MiraLiveScreen
+class_name LivestreamScreen
 extends Control
 
 signal close_requested
@@ -12,14 +12,14 @@ const TextCatalog = preload("res://src/services/text_catalog.gd")
 const JournalScript = preload("res://src/services/game_journal.gd")
 
 const PACK_ROOT:= "res://content/live"
-const DEV_ROOT:= "res://tools/playtest/mira_live"
-const WATCHED_FLAG:= "mira_live_watched"
+const DEV_ROOT:= "res://tools/playtest/livestream"
+const WATCHED_FLAG:= "livestream_watched"
 
-const HEART_FLAG:= "mira_live_coeur"
+const HEART_FLAG:= "livestream_heart"
 const HEART_AT:= 60
 
-const LIVE2_OPEN_FLAG:= "mira_live2_ouvert"
-const LIVE_FILES:= ["mira_live.json", "mira_live_2.json"]
+const LIVE2_OPEN_FLAG:= "livestream2_open"
+const LIVE_FILES:= ["livestream.json", "livestream_2.json"]
 
 const REACTION_SECONDS:= 6.0
 const QUEUE_MAX:= 3
@@ -149,7 +149,7 @@ func _build() -> void:
 		_missing.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 		_missing.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 		_missing.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
-		_missing.text = _ui("mira_live.missing", "This stream is for testers only. Launch the game with your tester key to download the content.")
+		_missing.text = _ui("livestream.missing", "This stream is for testers only. Launch the game with your tester key to download the content.")
 		add_child(_missing)
 		_fit()
 		return
@@ -186,7 +186,7 @@ func _build_requests_bar() -> Control:
 	var box:= VBoxContainer.new()
 	box.add_theme_constant_override("separation", 6)
 	var title:= Label.new()
-	title.text = "⭐ " + _ui("mira_live.requests", "Special request (with a donation)")
+	title.text = "⭐ " + _ui("livestream.requests", "Special request (with a donation)")
 	title.add_theme_font_size_override("font_size", 13)
 	title.add_theme_color_override("font_color", Color("f5c542"))
 	box.add_child(title)
