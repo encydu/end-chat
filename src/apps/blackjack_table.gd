@@ -1,63 +1,44 @@
 class_name BlackjackTable
 extends Control
 
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
 const TextCatalogScript = preload("res://src/services/text_catalog.gd")
 const NovaCoinServiceScript = preload("res://src/services/nova_coin.gd")
 const NovaCoinGlyphScript = preload("res://src/ui/nova_coin_glyph.gd")
 const CardRowScript = preload("res://src/ui/card_row.gd")
 const BetSpotScript = preload("res://src/ui/bet_spot.gd")
 
-const FELT_HIGH: = Color("1d6b45")
-const FELT_LOW: = Color("082016")
-const INK: = Color("f2f7f3")
-const DIM: = Color("9db4a6")
-const FAINT: = Color("6a8375")
-const GOLD: = Color("ffc45a")
-const GOOD: = Color("7de2b0")
-const BAD: = Color("ff7390")
-const PUSH: = Color("cfd8d2")
-const SEAT: = Color(0, 0, 0, 0.22)
+const FELT_HIGH:= Color("1d6b45")
+const FELT_LOW:= Color("082016")
+const INK:= Color("f2f7f3")
+const DIM:= Color("9db4a6")
+const FAINT:= Color("6a8375")
+const GOLD:= Color("ffc45a")
+const GOOD:= Color("7de2b0")
+const BAD:= Color("ff7390")
+const PUSH:= Color("cfd8d2")
+const SEAT:= Color(0, 0, 0, 0.22)
 
+const CHIPS:= [10, 20, 50, 100]
 
-const CHIPS: = [10, 20, 50, 100]
-
-
-const ACTIONS: = [
-	{"action": "hit", "key": "blackjack.hit", "fallback": "Tirer"}, 
-	{"action": "stand", "key": "blackjack.stand", "fallback": "Rester"}, 
-	{"action": "double", "key": "blackjack.double", "fallback": "Doubler"}, 
-	{"action": "split", "key": "blackjack.split", "fallback": "Split"}, 
+const ACTIONS:= [
+	{"action": "hit", "key": "blackjack.hit", "fallback": "Tirer"},
+	{"action": "stand", "key": "blackjack.stand", "fallback": "Rester"},
+	{"action": "double", "key": "blackjack.double", "fallback": "Doubler"},
+	{"action": "split", "key": "blackjack.split", "fallback": "Split"},
 ]
 
 var casino: NovaBlackjack
 var coin: NovaCoin
-var ui_scale: = 1.0
-var stacked: = false
+var ui_scale:= 1.0
+var stacked:= false
 
-var _built: = false
-var _chip: = 10
-var _bet: = 0
+var _built:= false
+var _chip:= 10
+var _bet:= 0
 
-
-var _presenting: = false
-var _notice: = ""
-var _notice_tint: = DIM
+var _presenting:= false
+var _notice:= ""
+var _notice_tint:= DIM
 
 var _felt: GradientTexture2D
 var _rules: Label
@@ -79,10 +60,10 @@ var _clear_button: Button
 var _history_row: Control
 var _reveal: Tween
 
-func _ready() -> void :
+func _ready() -> void:
 	resized.connect(_on_resized)
 
-func setup(service: NovaBlackjack, wallet: NovaCoin) -> void :
+func setup(service: NovaBlackjack, wallet: NovaCoin) -> void:
 	casino = service
 	coin = wallet
 	if casino != null:
@@ -92,21 +73,19 @@ func setup(service: NovaBlackjack, wallet: NovaCoin) -> void :
 			casino.state_changed.connect(_on_state)
 	build()
 
-func build() -> void :
+func build() -> void:
 	if _built:
 		return
 	_built = true
 	_make_felt()
 	_render()
 
-func refresh() -> void :
+func refresh() -> void:
 	if _built:
 		_refresh_all()
 
-
-
-func _make_felt() -> void :
-	var gradient: = Gradient.new()
+func _make_felt() -> void:
+	var gradient:= Gradient.new()
 	gradient.set_color(0, FELT_HIGH)
 	gradient.set_color(1, FELT_LOW)
 	_felt = GradientTexture2D.new()
@@ -117,44 +96,37 @@ func _make_felt() -> void :
 	_felt.width = 256
 	_felt.height = 256
 
-func _draw() -> void :
+func _draw() -> void:
 	if _felt != null:
 		draw_texture_rect(_felt, Rect2(Vector2.ZERO, size), false)
 	if size.y < 80.0 or size.x < 80.0:
 		return
 
+	var half:= size.x * 0.46
+	var sag:= maxf(size.y * 0.05, _s(14.0))
 
-
-
-	var half: = size.x * 0.46
-	var sag: = maxf(size.y * 0.05, _s(14.0))
-
-
-	var top: = size.y * 0.44
+	var top:= size.y * 0.44
 	if _middle != null and is_instance_valid(_middle) and _middle.size.y > 0.0:
 		top = _middle.global_position.y - global_position.y + _middle.size.y + _s(10.0)
-	var radius: = (half * half + sag * sag) / (2.0 * sag)
-	var center: = Vector2(size.x * 0.5, top + sag - radius)
-	var span: = asin(clampf(half / radius, 0.0, 1.0))
+	var radius:= (half * half + sag * sag) / (2.0 * sag)
+	var center:= Vector2(size.x * 0.5, top + sag - radius)
+	var span:= asin(clampf(half / radius, 0.0, 1.0))
 	draw_arc(center, radius, PI * 0.5 - span, PI * 0.5 + span, 96, Color(GOLD, 0.3), maxf(_s(1.6), 1.0), true)
-	draw_arc(center, radius - _s(7.0), PI * 0.5 - span * 0.96, PI * 0.5 + span * 0.96, 96, 
+	draw_arc(center, radius - _s(7.0), PI * 0.5 - span * 0.96, PI * 0.5 + span * 0.96, 96,
 		Color(GOLD, 0.12), maxf(_s(1.0), 1.0), true)
 
-
-
-func _render() -> void :
+func _render() -> void:
 	UiKit.clear(self)
 	_hand_rows.clear()
 	_bet_spots.clear()
 	_chip_buttons.clear()
 	_action_buttons.clear()
 
-	var page: = UiKit.pad(self, _i(16), _i(12), _i(16), _i(14))
+	var page:= UiKit.pad(self, _i(16), _i(12), _i(16), _i(14))
 	page.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-	var column: = UiKit.column(page, _i(8), true)
+	var column:= UiKit.column(page, _i(8), true)
 
-
-	var dealer_head: = UiKit.row(column, _i(8), true)
+	var dealer_head:= UiKit.row(column, _i(8), true)
 	dealer_head.add_child(UiKit.plain_label(_t("blackjack.dealer", "Dealer"), _i(13), FAINT))
 	_dealer_total = UiKit.plain_label("", _i(13), GOLD)
 	_dealer_total.size_flags_horizontal = Control.SIZE_EXPAND_FILL
@@ -167,11 +139,7 @@ func _render() -> void :
 	_dealer_row.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	column.add_child(_dealer_row)
 
-
-
-
 	column.add_child(_spacer())
-
 
 	_middle = UiKit.column(column, _i(2), true)
 	_middle.custom_minimum_size.y = _s(58.0)
@@ -188,23 +156,19 @@ func _render() -> void :
 	_result_detail.visible = false
 	_middle.add_child(_result_detail)
 
-
-
 	_middle.item_rect_changed.connect(queue_redraw)
 
 	column.add_child(_spacer())
 
-
 	_hands_box = UiKit.row(column, _i(10), true)
 	_hands_box.alignment = BoxContainer.ALIGNMENT_CENTER
 
-
-	var footer: = UiKit.column(column, _i(8), true)
+	var footer:= UiKit.column(column, _i(8), true)
 
 	_chip_row = UiKit.row(footer, _i(6), true)
 	_chip_row.add_child(UiKit.plain_label(_t("casino.chip", "Chip"), _i(12), FAINT))
 	for value in CHIPS:
-		var chip: = UiKit.sized_button(NovaCoinServiceScript.format_amount(value), Vector2(_s(58.0), _s(40.0)), _i(14))
+		var chip:= UiKit.sized_button(NovaCoinServiceScript.format_amount(value), Vector2(_s(58.0), _s(40.0)), _i(14))
 		chip.name = "Chip_%d" % value
 		chip.focus_mode = Control.FOCUS_NONE
 		chip.pressed.connect(_on_chip.bind(value))
@@ -218,8 +182,8 @@ func _render() -> void :
 
 	_action_row = UiKit.row(footer, _i(8), true)
 	for entry in ACTIONS:
-		var action: = str(entry["action"])
-		var button: = UiKit.sized_button(_t(str(entry["key"]), str(entry["fallback"])), 
+		var action:= str(entry["action"])
+		var button:= UiKit.sized_button(_t(str(entry["key"]), str(entry["fallback"])),
 			Vector2(0.0, _s(44.0)), _i(15), Control.SIZE_EXPAND_FILL)
 		button.name = "Action_" + action
 		button.focus_mode = Control.FOCUS_NONE
@@ -227,11 +191,11 @@ func _render() -> void :
 		_action_buttons[action] = button
 		_action_row.add_child(button)
 
-	var buttons: = UiKit.row(footer, _i(8), true)
+	var buttons:= UiKit.row(footer, _i(8), true)
 	_clear_button = UiKit.sized_button(_t("casino.clear", "Clear"), Vector2(_s(100.0), _s(42.0)), _i(14), Control.SIZE_EXPAND_FILL)
 	_clear_button.name = "ClearBet"
 	_clear_button.focus_mode = Control.FOCUS_NONE
-	_clear_button.pressed.connect( func() -> void :
+	_clear_button.pressed.connect( func() -> void:
 		_bet = 0
 		_refresh_all())
 	buttons.add_child(_clear_button)
@@ -247,65 +211,52 @@ func _render() -> void :
 
 	_refresh_all()
 
-
 func _spacer() -> Control:
-	var gap: = Control.new()
+	var gap:= Control.new()
 	gap.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	gap.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	return gap
 
-
-
-
-
-
 func _hand_panel(index: int, count: int) -> Control:
-	var panel: = UiKit.column(null, _i(4), true)
+	var panel:= UiKit.column(null, _i(4), true)
 	panel.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	var seat: = PanelContainer.new()
+	var seat:= PanelContainer.new()
 	seat.name = "Seat_%d" % index
 
+	var inner:= UiKit.pad_all(seat, _i(6))
 
-
-
-	var inner: = UiKit.pad_all(seat, _i(6))
-
-
-
-	var spot: = BetSpotScript.new()
+	var spot:= BetSpotScript.new()
 	spot.name = "BetSpot_%d" % index
 	inner.add_child(spot)
 	_bet_spots.append(spot)
-	var row: = CardRowScript.new()
+	var row:= CardRowScript.new()
 	row.name = "HandCards_%d" % index
 	row.card_height = _hand_card_height(count)
 	inner.add_child(row)
 	_hand_rows.append(row)
 	panel.add_child(seat)
 
-	var legend: = UiKit.row(panel, _i(6), true)
+	var legend:= UiKit.row(panel, _i(6), true)
 	legend.alignment = BoxContainer.ALIGNMENT_CENTER
-	var badge: = PanelContainer.new()
+	var badge:= PanelContainer.new()
 	badge.name = "HandBadge_%d" % index
 	badge.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	badge.add_theme_stylebox_override("panel", _badge_style(GOLD))
-	var total: = UiKit.plain_label("", _i(16), GOLD)
+	var total:= UiKit.plain_label("", _i(16), GOLD)
 	total.name = "HandTotal_%d" % index
 	badge.add_child(total)
 	legend.add_child(badge)
-	var bet: = UiKit.plain_label("", _i(12), DIM)
+	var bet:= UiKit.plain_label("", _i(12), DIM)
 	bet.name = "HandBet_%d" % index
 	bet.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	legend.add_child(bet)
 	return panel
 
-
-
 func _hand_card_height(count: int) -> float:
 	return _card_height() if count <= 1 else _card_height() * 0.84
 
 func _badge_style(tint: Color) -> StyleBoxFlat:
-	var style: = StyleBoxFlat.new()
+	var style:= StyleBoxFlat.new()
 	style.bg_color = Color(0, 0, 0, 0.28)
 	style.set_corner_radius_all(_i(10))
 	style.set_border_width_all(maxi(_i(1), 1))
@@ -316,9 +267,7 @@ func _badge_style(tint: Color) -> StyleBoxFlat:
 	style.content_margin_bottom = _s(2.0)
 	return style
 
-
-
-func _refresh_all() -> void :
+func _refresh_all() -> void:
 	if not _built:
 		return
 	_sync_hands()
@@ -327,9 +276,7 @@ func _refresh_all() -> void :
 	_refresh_history()
 	queue_redraw()
 
-
-
-func _sync_hands() -> void :
+func _sync_hands() -> void:
 	if _hands_box == null:
 		return
 	var hands: Array = casino.hand.get("hands", []) if casino != null else []
@@ -341,25 +288,25 @@ func _sync_hands() -> void :
 		for index in wanted:
 			_hands_box.add_child(_hand_panel(index, wanted))
 
-func _refresh_totals() -> void :
+func _refresh_totals() -> void:
 	if casino == null or _dealer_row == null:
 		return
 	var view: Dictionary = casino.hand
-	var playing: = casino.is_playing()
+	var playing:= casino.is_playing()
 	var dealer: Dictionary = view.get("dealer", {})
-	var hidden: = int(dealer.get("hidden", 0))
+	var hidden:= int(dealer.get("hidden", 0))
 	if view.is_empty():
 		_dealer_row.clear_hand()
 		_dealer_total.text = ""
 	else:
 		_dealer_row.show_hand(dealer.get("cards", []), hidden, true)
-		var shown: = int(dealer.get("total", 0))
+		var shown:= int(dealer.get("total", 0))
 		_dealer_total.text = _t("blackjack.hidden_total", "%d + ?") % shown if hidden > 0\
-		else _total_text(shown, bool(dealer.get("soft", false)), bool(dealer.get("bust", false)), 
+		else _total_text(shown, bool(dealer.get("soft", false)), bool(dealer.get("bust", false)),
 			bool(dealer.get("blackjack", false)), false)
 
 	var hands: Array = view.get("hands", [])
-	var active: = int(view.get("active", -1))
+	var active:= int(view.get("active", -1))
 	for index in _hand_rows.size():
 		var row: CardRow = _hand_rows[index]
 		var spot: BetSpot = _bet_spots[index] if index < _bet_spots.size() else null
@@ -381,13 +328,13 @@ func _refresh_totals() -> void :
 			if seat != null: seat.add_theme_stylebox_override("panel", _seat_style(false))
 			continue
 		row.show_hand(cards, 0, true)
-		var outcome: = str(hand.get("outcome", ""))
-		var tint: = _outcome_tint(outcome, GOLD)
+		var outcome:= str(hand.get("outcome", ""))
+		var tint:= _outcome_tint(outcome, GOLD)
 		if badge != null:
 			badge.visible = true
 			badge.add_theme_stylebox_override("panel", _badge_style(tint))
 		if total_label != null:
-			total_label.text = _total_text(int(hand.get("total", 0)), bool(hand.get("soft", false)), 
+			total_label.text = _total_text(int(hand.get("total", 0)), bool(hand.get("soft", false)),
 				bool(hand.get("bust", false)), bool(hand.get("blackjack", false)), playing)
 			total_label.add_theme_color_override("font_color", tint)
 		if bet_label != null:
@@ -395,9 +342,6 @@ func _refresh_totals() -> void :
 			bet_label.text = _t("blackjack.hand_bet", "bet %s") % NovaCoinServiceScript.format_amount(int(hand.get("bet", 0)))
 		if seat != null:
 			seat.add_theme_stylebox_override("panel", _seat_style(index == active))
-
-
-
 
 func _total_text(total: int, soft: bool, bust: bool, natural: bool, playing: bool) -> String:
 	if natural:
@@ -410,18 +354,14 @@ func _total_text(total: int, soft: bool, bust: bool, natural: bool, playing: boo
 		return _t("blackjack.total_soft", "soft %d") % total
 	return str(total)
 
-func _refresh_controls() -> void :
+func _refresh_controls() -> void:
 	if _deal_button == null or casino == null:
 		return
 
-
-
-
-
-	var in_hand: = casino.is_playing()
-	var done: = not casino.hand.is_empty() and not in_hand
-	var busy: = casino.busy or _presenting
-	var linked: = coin != null and coin.linked
+	var in_hand:= casino.is_playing()
+	var done:= not casino.hand.is_empty() and not in_hand
+	var busy:= casino.busy or _presenting
+	var linked:= coin != null and coin.linked
 
 	_chip_row.visible = not in_hand
 	_action_row.visible = in_hand
@@ -432,7 +372,6 @@ func _refresh_controls() -> void :
 	_bet_label.text = _t("blackjack.staked", "Bet: %s NC") % NovaCoinServiceScript.format_amount(_bet) if _bet > 0\
 	else _t("blackjack.no_bet", "Drop a chip in the box.")
 
-
 	var possible: Array = casino.options() if in_hand else []
 	for action in _action_buttons:
 		var button: Button = _action_buttons[action]
@@ -440,10 +379,6 @@ func _refresh_controls() -> void :
 		button.visible = in_hand
 		button.disabled = not allowed or busy
 		_style_pill(button, GOLD if action == "stand" else Color("8fd6ff"), allowed and not busy)
-
-
-
-
 
 	_clear_button.visible = not in_hand
 	_clear_button.disabled = _bet <= 0 or busy
@@ -454,15 +389,14 @@ func _refresh_controls() -> void :
 		_deal_button.text = _t("blackjack.again", "New hand")
 		_deal_button.disabled = busy
 	else:
-		var affordable: = linked and coin.balance >= _bet
+		var affordable:= linked and coin.balance >= _bet
 		_deal_button.text = _t("blackjack.dealing", "The dealer is dealing…") if casino.busy\
 		else (_t("blackjack.err_short_short", "Not enough coins") if linked and _bet > 0 and not affordable\
 		else _t("blackjack.deal", "Deal"))
 		_deal_button.disabled = _bet <= 0 or not affordable or busy
 	_style_pill(_deal_button, GOLD, not _deal_button.disabled)
 
-
-	var speak: = not _notice.is_empty()
+	var speak:= not _notice.is_empty()
 	_rules.visible = not speak
 	_result_title.visible = speak
 	_result_detail.visible = speak and not _result_detail.text.is_empty()
@@ -470,7 +404,7 @@ func _refresh_controls() -> void :
 		_result_title.text = _notice
 		_result_title.add_theme_color_override("font_color", _notice_tint)
 
-func _refresh_history() -> void :
+func _refresh_history() -> void:
 	if _history_row == null or casino == null or _presenting:
 		return
 	UiKit.clear(_history_row)
@@ -479,10 +413,10 @@ func _refresh_history() -> void :
 	_history_row.add_child(UiKit.plain_label(_t("blackjack.last", "Last hands"), _i(11), FAINT))
 	for entry in casino.history:
 		var row: Dictionary = entry
-		var outcome: = str(row.get("outcome", ""))
-		var pill: = UiKit.plain_label(" %d " % int(row.get("total", 0)), _i(11), Color("0b1a12"))
-		var box: = PanelContainer.new()
-		var style: = StyleBoxFlat.new()
+		var outcome:= str(row.get("outcome", ""))
+		var pill:= UiKit.plain_label(" %d " % int(row.get("total", 0)), _i(11), Color("0b1a12"))
+		var box:= PanelContainer.new()
+		var style:= StyleBoxFlat.new()
 		style.bg_color = _outcome_tint(outcome, PUSH)
 		style.set_corner_radius_all(_i(7))
 		style.set_content_margin_all(_s(3.0))
@@ -490,9 +424,7 @@ func _refresh_history() -> void :
 		box.add_child(pill)
 		_history_row.add_child(box)
 
-
-
-func _on_chip(value: int) -> void :
+func _on_chip(value: int) -> void:
 	_chip = value
 	if casino == null:
 		return
@@ -500,7 +432,6 @@ func _on_chip(value: int) -> void :
 		_say(_t("casino.link_where", "Your NovaCoin balance is the same here and in the shop."), DIM)
 		_refresh_controls()
 		return
-
 
 	if _bet + value > casino.max_bet:
 		_say(_t("blackjack.err_max", "A hand cannot be bet above %s NovaCoins.")
@@ -511,7 +442,7 @@ func _on_chip(value: int) -> void :
 	_notice = ""
 	_refresh_all()
 
-func _on_deal() -> void :
+func _on_deal() -> void:
 	if casino == null or _presenting:
 		return
 
@@ -535,52 +466,47 @@ func _on_deal() -> void :
 	_refresh_controls()
 	casino.deal(_bet)
 
-func _on_action(action: String) -> void :
+func _on_action(action: String) -> void:
 	if casino == null or _presenting or casino.busy:
 		return
 	_notice = ""
 	_refresh_controls()
 	casino.act(action)
 
-
-
-func _on_state() -> void :
+func _on_state() -> void:
 	if _built:
 		_refresh_all()
 
-func _on_hand_failed(message: String) -> void :
+func _on_hand_failed(message: String) -> void:
 	_presenting = false
 	_say(message, BAD)
 	_refresh_all()
 
-func _on_hand_changed(view: Dictionary) -> void :
+func _on_hand_changed(view: Dictionary) -> void:
 	if not _built:
 		return
 	_notice = ""
 	_result_detail.text = ""
 	_sync_hands()
 
-
-	var incoming: = _incoming_cards(view)
+	var incoming:= _incoming_cards(view)
 	if str(view.get("state", "")) == "playing":
 		_presenting = incoming > 0
 		_refresh_all()
 		if incoming > 0:
-			_after(0.18 + 0.16 * incoming, func() -> void :
+			_after(0.18 + 0.16 * incoming, func() -> void:
 				_presenting = false
 				_refresh_all())
 		return
 
-
 	_presenting = true
 	_refresh_all()
-	_after(0.45 + 0.16 * maxf(incoming, 1), func() -> void :
+	_after(0.45 + 0.16 * maxf(incoming, 1), func() -> void:
 		_presenting = false
 		if casino != null:
 			casino.settle()
 		_announce(view)
 		_refresh_all())
-
 
 func _incoming_cards(view: Dictionary) -> int:
 	var dealer: Dictionary = view.get("dealer", {})
@@ -591,34 +517,33 @@ func _incoming_cards(view: Dictionary) -> int:
 		total += maxi(int((hands[index] as Dictionary).get("cards", []).size()) - shown, 0)
 	return maxi(total, 0)
 
-func _announce(view: Dictionary) -> void :
-	var payout: = int(view.get("payout", 0))
-	var stake: = int(view.get("stake", 0))
+func _announce(view: Dictionary) -> void:
+	var payout:= int(view.get("payout", 0))
+	var stake:= int(view.get("stake", 0))
 	var hands: Array = view.get("hands", [])
 	var dealer: Dictionary = view.get("dealer", {})
 	var mine: Array = []
 	for raw in hands:
 		var hand: Dictionary = raw
-		mine.append(_total_text(int(hand.get("total", 0)), bool(hand.get("soft", false)), 
+		mine.append(_total_text(int(hand.get("total", 0)), bool(hand.get("soft", false)),
 			bool(hand.get("bust", false)), bool(hand.get("blackjack", false)), false))
 	_result_detail.text = _t("blackjack.detail", "You %s · Dealer %s") % [
-		" / ".join(mine), 
-		_total_text(int(dealer.get("total", 0)), bool(dealer.get("soft", false)), 
+		" / ".join(mine),
+		_total_text(int(dealer.get("total", 0)), bool(dealer.get("soft", false)),
 			bool(dealer.get("bust", false)), bool(dealer.get("blackjack", false)), false)]
 
-	var natural: = hands.size() == 1 and bool((hands[0] as Dictionary).get("blackjack", false)) and payout > stake
+	var natural:= hands.size() == 1 and bool((hands[0] as Dictionary).get("blackjack", false)) and payout > stake
 	if natural:
 		_say(_t("blackjack.won_natural", "Blackjack! Paid 3 to 2: %s NovaCoins.")
 			%NovaCoinServiceScript.format_amount(payout), GOOD)
 	elif hands.size() > 1:
-
 
 		var words: Array[String] = []
 		for raw in hands:
 			var hand: Dictionary = raw
 			words.append(_hand_word(str(hand.get("outcome", "")), bool(hand.get("bust", false))))
 		_say(_t("blackjack.split_summary", "Hands: %s — you take back %s NovaCoins out of %s bet.") % [
-			" / ".join(words), NovaCoinServiceScript.format_amount(payout), NovaCoinServiceScript.format_amount(stake)], 
+			" / ".join(words), NovaCoinServiceScript.format_amount(payout), NovaCoinServiceScript.format_amount(stake)],
 			GOOD if payout > stake else (PUSH if payout == stake else BAD))
 	elif payout > stake:
 		_say(_t("blackjack.won", "You win! You take %s NovaCoins.")
@@ -640,37 +565,33 @@ func _hand_word(outcome: String, bust: bool) -> String:
 		"push": return _t("blackjack.hand_push", "push")
 		_: return _t("blackjack.hand_lose", "lost")
 
-func _say(message: String, tint: Color) -> void :
+func _say(message: String, tint: Color) -> void:
 	_notice = message
 	_notice_tint = tint
 
-func _after(delay: float, what: Callable) -> void :
+func _after(delay: float, what: Callable) -> void:
 	if _reveal != null and _reveal.is_valid():
 		_reveal.kill()
 	_reveal = create_tween()
 	_reveal.tween_interval(delay)
 	_reveal.tween_callback(what)
 
-
-
-func _on_resized() -> void :
+func _on_resized() -> void:
 	if not _built:
 		return
 	if _dealer_row != null:
 		_dealer_row.set_card_height(_card_height())
-	var height: = _hand_card_height(_hand_rows.size())
+	var height:= _hand_card_height(_hand_rows.size())
 	for row in _hand_rows:
 		row.set_card_height(height)
 	queue_redraw()
 
-
-
 func _card_height() -> float:
-	var room: = size.y if size.y > 0.0 else _s(520.0)
+	var room:= size.y if size.y > 0.0 else _s(520.0)
 	return clampf(room * 0.26, _s(74.0), _s(168.0))
 
 func _seat_style(active: bool) -> StyleBoxFlat:
-	var style: = StyleBoxFlat.new()
+	var style:= StyleBoxFlat.new()
 	style.bg_color = SEAT if active else Color(0, 0, 0, 0.1)
 	style.set_corner_radius_all(_i(14))
 	style.set_border_width_all(maxi(_i(2), 1) if active else 0)
@@ -684,8 +605,8 @@ func _outcome_tint(outcome: String, fallback: Color) -> Color:
 		"lose", "bust": return BAD
 	return fallback
 
-func _style_pill(button: Button, tint: Color, filled: bool) -> void :
-	var style: = StyleBoxFlat.new()
+func _style_pill(button: Button, tint: Color, filled: bool) -> void:
+	var style:= StyleBoxFlat.new()
 	style.bg_color = tint if filled else Color(tint, 0.15)
 	style.set_corner_radius_all(_i(14))
 	style.set_border_width_all(maxi(_i(1), 1))
@@ -696,7 +617,7 @@ func _style_pill(button: Button, tint: Color, filled: bool) -> void :
 	style.content_margin_bottom = _s(6.0)
 	for state in ["normal", "hover", "pressed", "focus", "disabled"]:
 		button.add_theme_stylebox_override(state, style)
-	var ink: = Color("0b1a12") if filled else tint
+	var ink:= Color("0b1a12") if filled else tint
 	for state in ["font_color", "font_hover_color", "font_pressed_color", "font_focus_color"]:
 		button.add_theme_color_override(state, ink)
 	button.add_theme_color_override("font_disabled_color", Color(ink, 0.45))

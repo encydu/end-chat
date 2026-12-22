@@ -1,12 +1,12 @@
 class_name DesktopImageView
 extends Control
 
-const MIN_ZOOM: = 0.05
-const MAX_ZOOM: = 8.0
-var image_id: = ""
-var zoom: = 1.0
-var fit_mode: = true
-var pan: = Vector2.ZERO
+const MIN_ZOOM:= 0.05
+const MAX_ZOOM:= 8.0
+var image_id:= ""
+var zoom:= 1.0
+var fit_mode:= true
+var pan:= Vector2.ZERO
 var _stage: Control
 var _picture: TextureRect
 var _zoom_label: Label
@@ -14,24 +14,24 @@ var _details: Label
 var _missing: Label
 var _minus: Button
 var _plus: Button
-var _dragging: = false
-var _check_time: = 0.0
+var _dragging:= false
+var _check_time:= 0.0
 
-func _init() -> void :
+func _init() -> void:
 	set_meta("desktop_native_layout", true)
 	set_meta("desktop_disposable", true)
 
 func get_max_logical_width() -> float: return 10000.0
 
-func _ready() -> void :
-	var panel: = Panel.new()
+func _ready() -> void:
+	var panel:= Panel.new()
 	panel.add_theme_stylebox_override("panel", OsTheme.flat(Color("181020"), 0))
 	OsTheme.full_rect(panel)
 	add_child(panel)
-	var body: = UiKit.column(panel, 0)
+	var body:= UiKit.column(panel, 0)
 	OsTheme.full_rect(body)
-	var tools: = UiKit.row(UiKit.pad(body, 16, 10, 16, 10), 8)
-	var title: = OsTheme.label(_t("image_app", "Images"), 14, OsTheme.TEXT_DIM)
+	var tools:= UiKit.row(UiKit.pad(body, 16, 10, 16, 10), 8)
+	var title:= OsTheme.label(_t("image_app", "Images"), 14, OsTheme.TEXT_DIM)
 	title.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	tools.add_child(title)
 	_minus = _button("−", _t("image_zoom_out", "Zoom out"), func(): set_zoom(zoom / 1.25))
@@ -75,7 +75,7 @@ func _ready() -> void :
 	_reload()
 
 func _button(text: String, hint: String, action: Callable) -> Button:
-	var button: = Button.new()
+	var button:= Button.new()
 	button.text = text
 	button.tooltip_text = hint
 	button.custom_minimum_size = Vector2(34, 32)
@@ -84,9 +84,9 @@ func _button(text: String, hint: String, action: Callable) -> Button:
 	button.pressed.connect(action)
 	return button
 
-func _reload() -> void :
+func _reload() -> void:
 	_picture.texture = DesktopImageLibrary.texture(image_id)
-	var available: = _picture.texture != null
+	var available:= _picture.texture != null
 	_missing.visible = not available
 	_missing.text = _t("image_unavailable", "This photo is unavailable. Check that its content pack is installed in Premium Content.")
 	if DesktopImageLibrary.record(image_id).is_empty():
@@ -96,31 +96,31 @@ func _reload() -> void :
 	else: _details.text = _t("image_app", "Images")
 	fit()
 
-func fit() -> void :
+func fit() -> void:
 	fit_mode = true
 	pan = Vector2.ZERO
 	_layout()
 
-func set_zoom(value: float, anchor: Vector2 = Vector2(-1, -1)) -> void :
+func set_zoom(value: float, anchor: Vector2 = Vector2(-1, -1)) -> void:
 	if _picture.texture == null: return
 	if anchor.x < 0: anchor = _stage.size * 0.5
-	var image_point: = (anchor - _picture.position) / maxf(zoom, 0.001)
+	var image_point:= (anchor - _picture.position) / maxf(zoom, 0.001)
 	zoom = clampf(value, MIN_ZOOM, MAX_ZOOM)
 	fit_mode = false
-	var new_size: = _picture.texture.get_size() * zoom
+	var new_size:= _picture.texture.get_size() * zoom
 	pan = anchor - image_point * zoom - (_stage.size - new_size) * 0.5
 	_layout()
 
-func _layout() -> void :
+func _layout() -> void:
 	if _picture == null or _picture.texture == null:
 		if _plus != null: _plus.disabled = true;_minus.disabled = true
 		return
-	var original: = _picture.texture.get_size()
+	var original:= _picture.texture.get_size()
 	if fit_mode:
 		zoom = minf(1.0, minf(maxf(1, _stage.size.x - 32) / original.x, maxf(1, _stage.size.y - 32) / original.y))
 		pan = Vector2.ZERO
-	var extent: = original * zoom
-	var limit: = (extent - _stage.size) * 0.5
+	var extent:= original * zoom
+	var limit:= (extent - _stage.size) * 0.5
 	pan.x = clampf(pan.x, - maxf(0, limit.x), maxf(0, limit.x))
 	pan.y = clampf(pan.y, - maxf(0, limit.y), maxf(0, limit.y))
 	_picture.size = extent
@@ -130,7 +130,7 @@ func _layout() -> void :
 	_plus.disabled = zoom >= MAX_ZOOM
 	_stage.mouse_default_cursor_shape = Control.CURSOR_DRAG if extent.x > _stage.size.x or extent.y > _stage.size.y else Control.CURSOR_ARROW
 
-func _on_input(event: InputEvent) -> void :
+func _on_input(event: InputEvent) -> void:
 	if event is InputEventMouseButton:
 		if event.button_index in [MOUSE_BUTTON_WHEEL_UP, MOUSE_BUTTON_WHEEL_DOWN] and event.pressed:
 			set_zoom(zoom * (1.15 if event.button_index == MOUSE_BUTTON_WHEEL_UP else 1.0 / 1.15), event.position)
@@ -154,7 +154,7 @@ func _on_input(event: InputEvent) -> void :
 		_layout()
 		_stage.accept_event()
 
-func _process(delta: float) -> void :
+func _process(delta: float) -> void:
 
 	_check_time += delta
 	if _check_time < 0.5: return

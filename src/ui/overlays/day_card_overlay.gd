@@ -1,34 +1,28 @@
 class_name DayCardOverlay
 extends CinematicOverlay
 
+const HOLD:= 1.9
+const RISE:= 0.55
+const RULE_WIDTH:= 260.0
 
-
-
-
-
-
-const HOLD: = 1.9
-const RISE: = 0.55
-const RULE_WIDTH: = 260.0
-
-var _title: = ""
-var _subtitle: = ""
+var _title:= ""
+var _subtitle:= ""
 
 var _title_label: Label
 var _subtitle_label: Label
 var _rule: ColorRect
 
-func configure(title: String, subtitle: String = "") -> void :
+func configure(title: String, subtitle: String = "") -> void:
 	_title = title
 	_subtitle = subtitle
 
-func _build() -> void :
-	var center: = CenterContainer.new()
+func _build() -> void:
+	var center:= CenterContainer.new()
 	center.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	center.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	add_child(center)
 
-	var column: = VBoxContainer.new()
+	var column:= VBoxContainer.new()
 	column.alignment = BoxContainer.ALIGNMENT_CENTER
 	column.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	column.add_theme_constant_override("separation", _mf(22))
@@ -42,13 +36,11 @@ func _build() -> void :
 	_title_label.add_theme_color_override("font_color", Color.WHITE)
 	column.add_child(_title_label)
 
-
-
-	var rule_row: = CenterContainer.new()
+	var rule_row:= CenterContainer.new()
 	rule_row.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	column.add_child(rule_row)
-	var rule_width: = _m(RULE_WIDTH)
-	var rule_height: = maxf(_m(3.0), 3.0)
+	var rule_width:= _m(RULE_WIDTH)
+	var rule_height:= maxf(_m(3.0), 3.0)
 	_rule = ColorRect.new()
 	_rule.color = ACCENT
 	_rule.mouse_filter = Control.MOUSE_FILTER_IGNORE
@@ -66,12 +58,10 @@ func _build() -> void :
 		_subtitle_label.add_theme_color_override("font_color", Color("b9bcd0"))
 		column.add_child(_subtitle_label)
 
-func _play() -> void :
+func _play() -> void:
 
-
-
-	var rise: = RISE
-	var tween: = create_tween()
+	var rise:= RISE
+	var tween:= create_tween()
 	tween.set_parallel(true)
 	tween.set_trans(Tween.TRANS_CUBIC)
 	tween.set_ease(Tween.EASE_OUT)

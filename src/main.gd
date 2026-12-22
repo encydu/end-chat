@@ -67,26 +67,18 @@ const AchievementsScreenScript = preload("res://src/apps/achievements_screen.gd"
 
 const PathScreenScript = preload("res://src/apps/path_screen.gd")
 
+const NEXT_UPDATE_APPS:= OsAppCatalog.NEXT_UPDATE_APPS
 
+const NATIVE_VIEWS:= ["messages", "gallery", "stats", "settings", "saves", "story_tree", "slutify", "credits", "discord", "twerch", "wallpaper", "mira_live", "achievements", "path", "chaos"]
 
-const NEXT_UPDATE_APPS: = OsAppCatalog.NEXT_UPDATE_APPS
+const OWNED_SCENES:= {
+	"wallet": preload("res://src/apps/wallet_screen.tscn"),
+	"crypto": preload("res://src/apps/crypto_screen.tscn"),
+	"browser": preload("res://src/apps/browser_screen.tscn"),
+	"mail": preload("res://src/apps/mail_screen.tscn"),
+	"wixel": preload("res://src/apps/freelance_studio_screen.tscn"),
 
-
-
-
-
-const NATIVE_VIEWS: = ["messages", "gallery", "stats", "settings", "saves", "story_tree", "slutify", "credits", "discord", "twerch", "wallpaper", "mira_live", "achievements", "path", "chaos"]
-
-const OWNED_SCENES: = {
-	"wallet": preload("res://src/apps/wallet_screen.tscn"), 
-	"crypto": preload("res://src/apps/crypto_screen.tscn"), 
-	"browser": preload("res://src/apps/browser_screen.tscn"), 
-	"mail": preload("res://src/apps/mail_screen.tscn"), 
-	"wixel": preload("res://src/apps/freelance_studio_screen.tscn"), 
-
-
-
-	"story_tree": preload("res://src/apps/story_tree_screen.tscn"), 
+	"story_tree": preload("res://src/apps/story_tree_screen.tscn"),
 }
 
 var repository: StoryRepository
@@ -96,7 +88,6 @@ var preferences: DisplayPreferences
 var owned_states: OwnedAppStateRepository
 var onboarding: OnboardingState
 var shell: Control
-
 
 var novacoin: NovaCoin
 var novashop: NovaShop
@@ -114,97 +105,58 @@ var desktop_surface: DesktopSurface
 var park_root: Control
 var app_views: Dictionary = {}
 
-
 var cinematic: CinematicOverlay
 
 var monologue: MonologueOverlay
 
-var _monologue_thread: = ""
+var _monologue_thread:= ""
 
 var scene_overlay: SceneOverlay
 
-
 var live_overlay: LiveSceneOverlay
-var _live_thread: = ""
-var _live_shown: = ""
+var _live_thread:= ""
+var _live_shown:= ""
 
-
-var _live_stepping: = false
+var _live_stepping:= false
 
 var input_overlay: Control
 
 var ending: EndingOverlay
 
-
-
 var nova_overlay: Control
 
-
-var _settings_close_allowed: = false
+var _settings_close_allowed:= false
 
 var toasts: NotificationToastLayer
 
-
 var _intro_overlay: Control
 
+var _playtime:= 0.0
 
-var _playtime: = 0.0
+const AUTOSAVE_DELAY:= 1.5
+var _save_pending:= false
 
-
-
-
-
-const AUTOSAVE_DELAY: = 1.5
-var _save_pending: = false
-
-
-var _wiped: = false
-var _save_timer: = 0.0
-
+var _wiped:= false
+var _save_timer:= 0.0
 
 var _startup_report: Dictionary = {}
 
-
-
-
-
-var _rewinding: = false
-
+var _rewinding:= false
 
 var _jump_overlay: Control = null
 
+const JUMP_SLICE_PASSES:= 25
+const JUMP_FRAME_BUDGET_MS:= 24
 
+const JUMP_TIME_LIMIT_S:= 300.0
 
-
-
-const JUMP_SLICE_PASSES: = 25
-const JUMP_FRAME_BUDGET_MS: = 24
-
-
-
-const JUMP_TIME_LIMIT_S: = 300.0
-
-func _ready() -> void :
-
+func _ready() -> void:
 
 	HalloweenTheme.install(self, true)
 
-
 	UiKit.install_emoji_font()
 
-
 	StoryLanguageScript.active()
-
-
-
-
-
-
-
-
-
-
-
 
 	repository = StoryRepositoryScript.new()
 	if not repository.load_story("lucia_nier_ruth"):
@@ -220,26 +172,17 @@ func _ready() -> void :
 	onboarding = OnboardingStateScript.new();onboarding.load_state()
 	_restore_last_session()
 
-
 	GalleryCollectionScript.synchronize(engine, saves)
-
-
 
 	AchievementsScript.catch_up(engine, saves)
 	print("[story] day 1: %d steps — mc_lucia can advance: %s" % [
-		repository.get_block("CH0_LUCIA_PAGI").size(), 
+		repository.get_block("CH0_LUCIA_PAGI").size(),
 		"yes" if engine.can_advance("mc_lucia") else "no"])
 	if onboarding.has_identity():
 		engine.player_first_name = onboarding.first_name;engine.player_last_name = onboarding.last_name
 	park_root = Control.new();park_root.name = "ParkRoot";park_root.visible = false;add_child(park_root)
 
-
-
 	add_child(MusicPlayerScript.new())
-
-
-
-
 
 	preferences.changed.connect(_on_mode_changed)
 	engine.changed.connect(_on_engine_changed)
@@ -251,25 +194,17 @@ func _ready() -> void :
 	engine.app_enabled.connect(_on_app_enabled)
 	Engine.set_meta("ec_notification_sink", Callable(self, "_notify"))
 
-
 	Engine.set_meta("ec_nova_hint", Callable(self, "_on_nova_hint"))
-
-
-
 
 	Engine.set_meta("ec_prologue_skip", Callable(self, "_skip_prologue"))
 	Engine.set_meta("ec_route_choice_skip", Callable(self, "_skip_to_route_choice"))
 
-
 	Engine.set_meta("ec_tester_jump", Callable(self, "_tester_jump"))
 	_sync_playtest_app()
-
 
 	Engine.set_meta("ec_open_app", Callable(self, "_open_app"))
 
 	Engine.set_meta("ec_repair_story", Callable(self, "_repair_story"))
-
-
 
 	bug_report = BugReportScript.new()
 	bug_report.name = "BugReport"
@@ -304,36 +239,19 @@ func _ready() -> void :
 	add_child(achievement_sync)
 	Engine.set_meta("ec_achievement_sync", achievement_sync)
 
-
-
 	_build_shell()
-
 
 	if not _startup_report.is_empty():
 		call_deferred("_announce_restore", _startup_report)
-	var flow: = OnboardingFlowScript.new()
+	var flow:= OnboardingFlowScript.new()
 	flow.preferences = preferences
 	flow.configure(onboarding, engine)
 	flow.completed.connect(_on_onboarding_completed)
 	add_child(flow)
 
-
-
-
-
-
-
-
-
 	_refresh_story_languages()
 
-
-
-
-
-
-
-func _refresh_story_languages() -> void :
+func _refresh_story_languages() -> void:
 	if StoryLanguageScript.installed_codes().is_empty():
 		return
 	var updater: StoryLanguageScript = StoryLanguageScript.new()
@@ -342,36 +260,24 @@ func _refresh_story_languages() -> void :
 	await updater.update_installed()
 	updater.queue_free()
 
-
-func _on_story_language_updated(code: String, _layers: Array) -> void :
+func _on_story_language_updated(code: String, _layers: Array) -> void:
 	if code == StoryLanguageScript.active():
 		_reload_story_texts.call_deferred()
 
-
-
-
-
-
-func _restore_last_session() -> void :
+func _restore_last_session() -> void:
 	saves.adopt_legacy()
-	var slot: = saves.latest_slot_id()
+	var slot:= saves.latest_slot_id()
 	if slot.is_empty():
 		owned_states.seed_if_empty()
 		return
-	var payload: = saves.read(slot)
+	var payload:= saves.read(slot)
 
-
-
-
-
-	var fresh_machine: = not FileAccess.file_exists(UiPreferences.path())
+	var fresh_machine:= not FileAccess.file_exists(UiPreferences.path())
 	if not GameSnapshot.apply(payload.get("sections", {}), engine, owned_states, onboarding, preferences, fresh_machine):
-
 
 		owned_states.seed_if_empty()
 		push_warning("Save ignored: %s" % slot)
 		return
-
 
 	if not fresh_machine and onboarding != null\
 	and onboarding.language != UiPreferences.get_language_id():
@@ -382,41 +288,23 @@ func _restore_last_session() -> void :
 	if not SaveCompatibility.is_noteworthy(_startup_report):
 		_startup_report = {}
 
+const BACKGROUND_TICK:= 0.5
 
+const STORY_STEP_DELAY:= 2.2
 
+var _background_timer:= 0.0
+const ACHIEVEMENT_TICK:= 1.0
+var _achievement_timer:= 0.0
+var _story_timer:= 0.0
 
+var _background_ready:= false
 
-
-
-
-
-
-const BACKGROUND_TICK: = 0.5
-
-
-const STORY_STEP_DELAY: = 2.2
-
-var _background_timer: = 0.0
-const ACHIEVEMENT_TICK: = 1.0
-var _achievement_timer: = 0.0
-var _story_timer: = 0.0
-
-
-
-
-var _background_ready: = false
-
-func _process(delta: float) -> void :
-
+func _process(delta: float) -> void:
 
 	if _rewinding: return
 	_advance_autosave(delta)
 
-
-
-
-
-	var held: = (cinematic != null and is_instance_valid(cinematic))\
+	var held:= (cinematic != null and is_instance_valid(cinematic))\
 	or (live_overlay != null and is_instance_valid(live_overlay))
 	if held != StoryContextScript.is_story_held():
 		StoryContextScript.set_story_hold(held)
@@ -427,14 +315,12 @@ func _process(delta: float) -> void :
 	if _background_timer > 0.0: return
 	_background_timer = BACKGROUND_TICK
 
-
 	_achievement_timer -= BACKGROUND_TICK
 	if _achievement_timer <= 0.0:
 		_achievement_timer = ACHIEVEMENT_TICK
 		AchievementsScript.evaluate(engine)
 
 	var device_id: String = DeviceDirectory.current_device_id()
-
 
 	CryptoStateScript.advance_market(device_id)
 
@@ -445,36 +331,21 @@ func _process(delta: float) -> void :
 		_story_timer = STORY_STEP_DELAY
 		_tick_story()
 
-
-
-
-
 	_check_ending()
 
-
-
-
-func _tick_story() -> void :
-
+func _tick_story() -> void:
 
 	if StoryContextScript.is_story_held(): return
-	var reading: = ""
+	var reading:= ""
 	var view: Variant = app_views.get("messages")
 	if view is Control and is_instance_valid(view) and view.visible:
-
-
 
 		reading = str(view.call("reading_thread")) if view.has_method("reading_thread")\
 		else str(view.selected_thread)
 
-
-
-
-
-
-	var auto_send: = UiPreferences.get_auto_send()
+	var auto_send:= UiPreferences.get_auto_send()
 	for thread_id in engine.unlocked_threads:
-		var id: = str(thread_id)
+		var id:= str(thread_id)
 		if not engine.get_pending_choice(id).is_empty(): continue
 		if not engine.get_pending_monologue(id).is_empty(): continue
 		if not engine.get_pending_scene(id).is_empty(): continue
@@ -483,8 +354,8 @@ func _tick_story() -> void :
 			var automatic: Array = engine.repository.get_thread(id).get("auto_advance_closed_blocks", [])
 			if not automatic.has(engine.thread_block(id)): continue
 		var step: Dictionary = engine.next_stop_step(id)
-		var kind: = str(step.get("kind", ""))
-		var from_player: = kind in ["message", "image"]\
+		var kind:= str(step.get("kind", ""))
+		var from_player:= kind in ["message", "image"]\
 		and engine.is_player_sender(str(step.get("sender", "")))
 		if not engine.can_background_advance(id, reading): continue
 
@@ -493,23 +364,21 @@ func _tick_story() -> void :
 		if not from_player: _announce_message(id, step)
 		return
 
-
-
-func _announce_message(thread_id: String, step: Dictionary) -> void :
+func _announce_message(thread_id: String, step: Dictionary) -> void:
 	if str(step.get("kind", "")) not in ["message", "image"]: return
 	var view: Variant = app_views.get("messages")
 	if view is Control and is_instance_valid(view) and view.visible: return
-	var body: = _step_text(step)
+	var body:= _step_text(step)
 	if str(step.get("kind", "")) == "image":
 		body = TextCatalog.ui_text("notification.photo", "Photo")
 	_notify({
-		"title": engine.get_profile_name(str(step.get("sender", ""))), 
-		"body": body, 
-		"app_id": "messages", 
-		"thread": thread_id, 
+		"title": engine.get_profile_name(str(step.get("sender", ""))),
+		"body": body,
+		"app_id": "messages",
+		"thread": thread_id,
 	})
 
-func _build_shell() -> void :
+func _build_shell() -> void:
 	Engine.set_meta("ec_phone_mode", preferences.is_phone())
 	if preferences.is_phone():
 		shell = PhoneShell.new()
@@ -520,15 +389,13 @@ func _build_shell() -> void :
 		desktop_surface = null
 	else:
 		shell = OsDesktopShell.new()
-		var screen_root: = Control.new();screen_root.name = "Stage";screen_root.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+		var screen_root:= Control.new();screen_root.name = "Stage";screen_root.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 		shell.add_child(screen_root)
 		add_child(shell)
 		desktop_surface = DesktopSurfaceScript.new()
 		screen_root.add_child(desktop_surface)
 		shell.set_desktop_screen(desktop_surface)
 		desktop_surface.app_activated.connect(_open_app)
-
-
 
 	if preferences.is_phone():
 		shell.close_guard = _can_close_app
@@ -540,20 +407,15 @@ func _build_shell() -> void :
 	shell.notification_activated.connect(_on_notification_activated)
 	shell.move_to_front()
 
-
 	_build_report_badge()
 	_build_novacoin_badge()
 	_build_wallpaper_badge()
 	_build_toast_layer()
 
-
-
 	if _intro_overlay != null and is_instance_valid(_intro_overlay):
 		_intro_overlay.move_to_front()
 
-
-
-func _build_report_badge() -> void :
+func _build_report_badge() -> void:
 	_report_panel = null
 	if bug_report == null or shell == null or not shell.has_method("add_status_widget"):
 		return
@@ -561,11 +423,11 @@ func _build_report_badge() -> void :
 	shell.add_status_widget(_report_badge)
 	_report_badge.pressed.connect(_toggle_report_panel)
 
-func _toggle_report_panel() -> void :
+func _toggle_report_panel() -> void:
 	if shell == null or _report_badge == null or not is_instance_valid(_report_badge):
 		return
 	if _report_panel == null or not is_instance_valid(_report_panel):
-		var unit: = 1.0
+		var unit:= 1.0
 		if preferences.is_phone() and shell.has_method("get_ui_scale"):
 			unit = shell.get_ui_scale()
 		_report_panel = BugReportPanelScript.create(bug_report, unit)
@@ -582,19 +444,13 @@ func _toggle_report_panel() -> void :
 	and _report_badge != null and is_instance_valid(_report_badge):
 		shell.position_flyout(_report_panel, _report_badge.get_global_rect())
 
-
-
-
-
-func _build_wallpaper_badge() -> void :
+func _build_wallpaper_badge() -> void:
 	if shell == null or preferences.is_phone() or not shell.has_method("add_status_widget"): return
-	var badge: = WallpaperBadgeScript.create()
+	var badge:= WallpaperBadgeScript.create()
 	shell.add_status_widget(badge)
 	badge.pressed.connect(_open_app.bind("wallpaper"))
 
-
-
-func _build_novacoin_badge() -> void :
+func _build_novacoin_badge() -> void:
 	_novacoin_panel = null
 	if novacoin == null or shell == null or not shell.has_method("add_status_widget"):
 		return
@@ -602,33 +458,29 @@ func _build_novacoin_badge() -> void :
 	shell.add_status_widget(_novacoin_badge)
 	_novacoin_badge.pressed.connect(_toggle_novacoin_panel)
 
-
 	if not novacoin.balance_moved.is_connected(_show_coin_move):
 		novacoin.balance_moved.connect(_show_coin_move)
 
-
-
-
-func _show_coin_move(delta: int) -> void :
+func _show_coin_move(delta: int) -> void:
 	if delta == 0 or shell == null or not is_instance_valid(shell):
 		return
 	if _novacoin_badge == null or not is_instance_valid(_novacoin_badge):
 		return
 	if not shell.has_method("add_overlay") or not shell.has_method("position_flyout"):
 		return
-	var unit: = 1.0
+	var unit:= 1.0
 	if preferences.is_phone() and shell.has_method("get_ui_scale"):
 		unit = shell.get_ui_scale()
-	var toast: = NovaCoinToastScript.create(delta, unit)
+	var toast:= NovaCoinToastScript.create(delta, unit)
 	shell.add_overlay(toast)
 	shell.position_flyout(toast, _novacoin_badge.get_global_rect())
 	toast.play()
 
-func _toggle_novacoin_panel() -> void :
+func _toggle_novacoin_panel() -> void:
 	if shell == null or _novacoin_badge == null or not is_instance_valid(_novacoin_badge):
 		return
 	if _novacoin_panel == null or not is_instance_valid(_novacoin_panel):
-		var unit: = 1.0
+		var unit:= 1.0
 		if preferences.is_phone() and shell.has_method("get_ui_scale"):
 			unit = shell.get_ui_scale()
 		_novacoin_panel = NovaCoinPanelScript.create(novacoin, unit)
@@ -641,16 +493,12 @@ func _toggle_novacoin_panel() -> void :
 	shell.position_flyout(_novacoin_panel, _novacoin_badge.get_global_rect())
 	novacoin.refresh()
 
-
 	await get_tree().process_frame
 	if _novacoin_panel != null and is_instance_valid(_novacoin_panel) and _novacoin_panel.visible\
 	and _novacoin_badge != null and is_instance_valid(_novacoin_badge):
 		shell.position_flyout(_novacoin_panel, _novacoin_badge.get_global_rect())
 
-
-
-
-func _build_toast_layer() -> void :
+func _build_toast_layer() -> void:
 	if toasts != null and is_instance_valid(toasts):
 		toasts.queue_free()
 	toasts = NotificationToastScript.new()
@@ -659,13 +507,10 @@ func _build_toast_layer() -> void :
 	add_child(toasts)
 	_place_toasts()
 
-
 	if not get_viewport().size_changed.is_connected(_place_toasts):
 		get_viewport().size_changed.connect(_place_toasts)
 
-
-
-func _place_toasts() -> void :
+func _place_toasts() -> void:
 	if toasts == null or not is_instance_valid(toasts) or shell == null: return
 	if preferences.is_phone() and shell.has_method("get_device_rect"):
 		toasts.configure(true, shell.get_status_bar_height(), shell.get_device_rect(), shell.get_ui_scale())
@@ -673,31 +518,25 @@ func _place_toasts() -> void :
 		toasts.configure(false, OsTheme.TOP_BAR_HEIGHT)
 	toasts.move_to_front()
 
-func _open_app(app_id: String) -> void :
+func _open_app(app_id: String) -> void:
 	if app_id == "files" and shell is OsDesktopShell:
 		shell.open_files()
 		return
 	if not OsAppCatalog.has_app(app_id):
 		JournalScript.write_problem("app", "open refused: %s is not in the catalogue" % app_id)
 		return
-	var view: = _get_app_view(app_id)
+	var view:= _get_app_view(app_id)
 	if view == null:
 		JournalScript.write_problem("app", "cannot open: %s has no screen" % app_id)
 		return
-	JournalScript.write("app", "ouvre %s" % app_id, 
+	JournalScript.write("app", "ouvre %s" % app_id,
 		{"day": engine.day if engine != null else 0, "time": engine.clock if engine != null else ""})
 	AchievementsScript.note_app(app_id)
 	shell.open_app(app_id, view, OsAppCatalog.title(app_id))
 
-
-
-
 func _open_media_in_desktop(media_id: String) -> bool:
 	if preferences.is_phone() or not (shell is OsDesktopShell) or not is_instance_valid(shell): return false
 	return (shell as OsDesktopShell).open_image(DesktopImageLibrary.PREFIX + media_id) != null
-
-
-
 
 func _open_card_in_desktop(item_id: String) -> bool:
 	if preferences.is_phone() or not (shell is OsDesktopShell) or not is_instance_valid(shell): return false
@@ -707,14 +546,10 @@ func _get_app_view(app_id: String) -> Control:
 	if app_views.has(app_id) and is_instance_valid(app_views[app_id]): return app_views[app_id]
 	var view: Control
 
-
-
 	if NEXT_UPDATE_APPS.has(app_id):
 		view = NextUpdateViewScript.new()
 	elif app_id == "quests":
-		var quests: = QuestsScreenScript.new()
-
-
+		var quests:= QuestsScreenScript.new()
 
 		quests.quest_started.connect(_on_quest_started)
 		view = quests
@@ -760,13 +595,11 @@ func _get_app_view(app_id: String) -> Control:
 		view.wallpaper_requested.connect(_open_app.bind("wallpaper"))
 		view.display_requested.connect(_apply_display_settings)
 		view.restart_requested.connect(_restart_for_language)
-	
 
-		view.close_confirmed.connect( func() -> void :
+		view.close_confirmed.connect( func() -> void:
 			_settings_close_allowed = true
 			if shell != null: shell.close_app("settings")
 			_settings_close_allowed = false)
-
 
 	if view is SavesView:
 		view.attach(saves, engine)
@@ -775,8 +608,6 @@ func _get_app_view(app_id: String) -> Control:
 		view.delete_requested.connect(_on_slot_delete_requested)
 		view.rename_requested.connect(_on_slot_rename_requested)
 
-
-
 	if view.has_signal("studio_requested"):
 		view.studio_requested.connect(_on_studio_requested)
 
@@ -784,7 +615,7 @@ func _get_app_view(app_id: String) -> Control:
 		view.site_requested.connect(_on_site_requested)
 
 	if view.has_signal("close_requested"):
-		view.close_requested.connect( func() -> void :
+		view.close_requested.connect( func() -> void:
 			if shell != null: shell.close_app(app_id))
 	if view.has_signal("ghostlink_installed"):
 		view.ghostlink_installed.connect(_on_ghostlink_installed)
@@ -794,20 +625,10 @@ func _get_app_view(app_id: String) -> Control:
 	if view.has_signal("cinematic_requested"):
 		view.cinematic_requested.connect(_release_cinematic)
 
-
-
-
-
 	if view.has_method("attach_rewind"):
 		view.attach_rewind(_capture_game, _restore_game)
 	app_views[app_id] = view
 	return view
-
-
-
-
-
-
 
 func _capture_game() -> Dictionary:
 	return GameSnapshot.collect(engine, owned_states, onboarding, preferences)
@@ -819,54 +640,36 @@ func _restore_game(sections: Dictionary) -> bool:
 	_refresh_all_views()
 	return true
 
-
-
-
-
-
-
-
-func _on_payment_requested(item: Dictionary) -> void :
-	var thread: = str(item.get("thread", ""))
+func _on_payment_requested(item: Dictionary) -> void:
+	var thread:= str(item.get("thread", ""))
 	if thread.is_empty(): thread = "mc_mira"
 
-
-
-
 	if engine.get_pending_payment(thread).is_empty(): return
-	var amount: = float(item.get("amount", 0.0))
-	var device: = DeviceDirectory.current_device_id()
+	var amount:= float(item.get("amount", 0.0))
+	var device:= DeviceDirectory.current_device_id()
 	if not WalletState.can_afford(device, amount):
 		_report_saves(TextCatalog.ui_text("messages.payment_poor", "Not enough money for this request."))
 		return
-	WalletState.debit(device, amount, 
-		str(item.get("label", "Transfert")), 
-		engine.get_profile_name(str(item.get("sender", ""))), 
+	WalletState.debit(device, amount,
+		str(item.get("label", "Transfert")),
+		engine.get_profile_name(str(item.get("sender", ""))),
 		engine.clock, "transfer")
 	engine.settle_payment(thread, true)
 	AchievementsScript.bump("story_payments_paid")
 	AchievementsScript.bump("story_payments_paid_amount", amount)
 
-func _on_site_requested(url: String) -> void :
-
-
-
+func _on_site_requested(url: String) -> void:
 
 	if engine != null:
-		var waiting: = engine.thread_waiting_for_link(url)
+		var waiting:= engine.thread_waiting_for_link(url)
 		if not waiting.is_empty(): engine.acknowledge_link(waiting)
-
-
-
 
 		if not waiting.is_empty() and url.to_lower().contains(TesterJump.GHOSTLINK_SITE)\
 		and bool(engine.flags.get("ghostlink_installed", false)):
-			var resumed: = "CH7D_INSTALLED" if bool(engine.flags.get("laura_route_domination", false)) else "CH3_LAURA_SOFTWARE_INSTALLED"
+			var resumed:= "CH7D_INSTALLED" if bool(engine.flags.get("laura_route_domination", false)) else "CH3_LAURA_SOFTWARE_INSTALLED"
 			if not engine.repository.get_block(resumed).is_empty():
 				engine.route_thread(waiting, resumed)
 				engine.changed.emit()
-
-
 
 	if url.begins_with("twerch") and url.ends_with("/live"):
 		_open_app("mira_live")
@@ -882,31 +685,27 @@ func _on_site_requested(url: String) -> void :
 	if browser is Control and is_instance_valid(browser) and browser.has_method("open_site"):
 		browser.call_deferred("open_site", url)
 
-
-
-
-
-func _on_ghostlink_installed() -> void :
+func _on_ghostlink_installed() -> void:
 	if engine == null: return
-	var story_id: = str(repository.story.get("id", ""))
-	var flag: = "lnr_ghostlink_installed" if story_id == "lucia_nier_ruth" else "ghostlink_installed"
+	var story_id:= str(repository.story.get("id", ""))
+	var flag:= "lnr_ghostlink_installed" if story_id == "lucia_nier_ruth" else "ghostlink_installed"
 	if bool(engine.flags.get(flag, false)): return
 	engine.flags[flag] = true
 	engine.call("_apply_effect", {"effect": "enable_app", "args": {"app": "ghostlink"}})
 	_notify({
-		"title": "GhostLink", 
-		"body": TextCatalog.ui_text("ghostlink.installed_body", "New application installed: GhostLink"), 
-		"app_id": "ghostlink", 
+		"title": "GhostLink",
+		"body": TextCatalog.ui_text("ghostlink.installed_body", "New application installed: GhostLink"),
+		"app_id": "ghostlink",
 	})
 	if story_id == "lucia_nier_ruth":
 		engine.changed.emit()
 		return
-	var after: = "CH7D_INSTALLED" if bool(engine.flags.get("laura_route_domination", false)) else "CH3_LAURA_SOFTWARE_INSTALLED"
+	var after:= "CH7D_INSTALLED" if bool(engine.flags.get("laura_route_domination", false)) else "CH3_LAURA_SOFTWARE_INSTALLED"
 	if not engine.repository.get_block(after).is_empty():
 		engine.route_thread("mc_laura", after)
 	engine.changed.emit()
 
-func _on_studio_requested(job_id: int) -> void :
+func _on_studio_requested(job_id: int) -> void:
 	if not OsAppCatalog.has_app("wixel"):
 		return
 	_open_app("wixel")
@@ -914,7 +713,7 @@ func _on_studio_requested(job_id: int) -> void :
 	if studio is Control and is_instance_valid(studio) and studio.has_method("start_job"):
 		studio.call_deferred("start_job", job_id)
 
-func _on_mode_changed() -> void :
+func _on_mode_changed() -> void:
 	if shell == null: return
 	_shell_to_park()
 	for app_id in NATIVE_VIEWS:
@@ -922,17 +721,17 @@ func _on_mode_changed() -> void :
 			var responsive_view: Control = app_views[app_id]
 			app_views.erase(app_id)
 			if is_instance_valid(responsive_view): responsive_view.queue_free()
-	var old_shell: = shell
+	var old_shell:= shell
 	shell = null
 	old_shell.queue_free()
 	call_deferred("_build_shell")
 
-func _shell_to_park() -> void :
+func _shell_to_park() -> void:
 	if shell != null and shell.has_method("close_all_apps"): shell.close_all_apps()
 	for view in app_views.values():
 		if is_instance_valid(view) and view.get_parent() != park_root: view.reparent(park_root, false)
 
-func _phone_back() -> void :
+func _phone_back() -> void:
 	if shell == null: return
 	var current: String = str(shell.get_focused_id()) if shell.has_method("get_focused_id") else ""
 	if current.is_empty(): return
@@ -941,22 +740,16 @@ func _phone_back() -> void :
 	if view is Control and is_instance_valid(view) and view.has_method("handle_back") and bool(view.call("handle_back")): return
 	shell.close_app(current)
 
-func _on_onboarding_completed(_mode: String, run_nova: bool) -> void :
+func _on_onboarding_completed(_mode: String, run_nova: bool) -> void:
 	_save_all()
-
-
-
-
 
 	if _should_play_boot_intro():
 		_show_boot_intro(run_nova)
 		return
 	_after_intro(run_nova)
 
-
-
-func _after_intro(run_nova: bool) -> void :
-	var go: = func() -> void :
+func _after_intro(run_nova: bool) -> void:
+	var go:= func() -> void:
 		if run_nova: call_deferred("_start_nova")
 		else: _start_background()
 	if _should_play_boot_intro() and UiPreferences.is_changelog_pending():
@@ -964,46 +757,36 @@ func _after_intro(run_nova: bool) -> void :
 		return
 	go.call()
 
-
-
-
-func _show_changelog(then: Callable) -> void :
-	var overlay: = ChangelogOverlayScript.new()
-	overlay.closed.connect( func() -> void :
+func _show_changelog(then: Callable) -> void:
+	var overlay:= ChangelogOverlayScript.new()
+	overlay.closed.connect( func() -> void:
 		UiPreferences.set_changelog_seen(str(ProjectSettings.get_setting("application/config/version", "")))
 		then.call())
 	_overlay_parent().add_child(overlay)
 	overlay.move_to_front()
 
-
-
-
 func _should_play_boot_intro() -> bool:
 	if bool(Engine.get_meta("ec_intro_forced", false)): return true
 	return DisplayServer.get_name() != "headless"
 
-
-
-
-
-func _show_boot_intro(run_nova: = false) -> void :
+func _show_boot_intro(run_nova:= false) -> void:
 	var intro: Control
 	if preferences.is_phone():
 		intro = PhoneLockScreen.new()
 	else:
-		var boot: = OsBootScreen.new()
+		var boot:= OsBootScreen.new()
 		boot.configure(onboarding.first_name, onboarding.last_name)
 		intro = boot
 	_intro_overlay = intro
-	intro.finished.connect( func() -> void :
+	intro.finished.connect( func() -> void:
 		_intro_overlay = null
 		_after_intro(run_nova))
 	add_child(intro)
 	intro.move_to_front()
 
-func _start_nova() -> void :
+func _start_nova() -> void:
 	if shell == null: return
-	var overlay: = MascotOverlayScript.new()
+	var overlay:= MascotOverlayScript.new()
 	nova_overlay = overlay
 	overlay.app_open_requested.connect(_open_app)
 	overlay.app_close_requested.connect( func(id: String): shell.close_app(id))
@@ -1016,58 +799,39 @@ func _start_nova() -> void :
 	var icon_source: Node = shell.home if shell is PhoneShell else desktop_surface
 	overlay.start(icon_source)
 
-
-func _show_day_card() -> void :
-	var title: = repository.day_title(engine.day_id)
+func _show_day_card() -> void:
+	var title:= repository.day_title(engine.day_id)
 	if title.is_empty():
 		_start_background()
 		return
-	var card: = DayCardOverlayScript.new()
+	var card:= DayCardOverlayScript.new()
 	card.configure(title, repository.day_subtitle(engine.day_id))
 
 	card.dismissed.connect(_start_background)
 	_show_cinematic(card)
 
-
-
-func _on_day_advanced(number: int) -> void :
+func _on_day_advanced(number: int) -> void:
 	if _rewinding: return
 	Salary.on_day_started(engine, number)
 
-
-
-func _on_day_started(day_id: String, _number: int) -> void :
+func _on_day_started(day_id: String, _number: int) -> void:
 	if _rewinding: return
-	var title: = repository.day_title(day_id)
+	var title:= repository.day_title(day_id)
 	if title.is_empty():
 		return
-	var card: = DayCardOverlayScript.new()
+	var card:= DayCardOverlayScript.new()
 	card.configure(title, repository.day_subtitle(day_id))
 	_show_cinematic(card)
 
-func _start_background() -> void :
+func _start_background() -> void:
 	_background_ready = true
-
-
 
 	_announce_ntr_route()
 
-
-
-
-
-
-
-
-
-
-
-
-func _check_ending() -> void :
+func _check_ending() -> void:
 	if onboarding == null or engine == null: return
 	if ending != null and is_instance_valid(ending): return
 	if engine.ending_seen_version == SaveMigrations.current_game_version(): return
-
 
 	if cinematic != null and is_instance_valid(cinematic): return
 	if nova_overlay != null and is_instance_valid(nova_overlay): return
@@ -1075,31 +839,27 @@ func _check_ending() -> void :
 	if not engine.is_story_exhausted(): return
 	_show_ending()
 
-func _show_ending() -> void :
+func _show_ending() -> void:
 	ending = EndingOverlayScript.new()
 
 	ending.configure(engine.unlocked_media.size(), repository.gallery_media.size())
-	ending.closed.connect( func() -> void : ending = null)
+	ending.closed.connect( func() -> void: ending = null)
 	_overlay_parent().add_child(ending)
 	ending.move_to_front()
-
-
-
 
 	engine.ending_seen_version = SaveMigrations.current_game_version()
 	_save_all()
 
-func _on_time_jumped(from_time: String, to_time: String) -> void :
+func _on_time_jumped(from_time: String, to_time: String) -> void:
 	if _rewinding: return
 	if not TimeJumpOverlayScript.worth_showing(from_time, to_time): return
-	var overlay: = TimeJumpOverlayScript.new()
+	var overlay:= TimeJumpOverlayScript.new()
 
-
-	var date_text: = engine.date_label() if TimeJumpOverlayScript.crosses_midnight(from_time, to_time) else ""
+	var date_text:= engine.date_label() if TimeJumpOverlayScript.crosses_midnight(from_time, to_time) else ""
 	overlay.configure(from_time, to_time, date_text)
 	_show_cinematic(overlay)
 
-func _show_cinematic(overlay: CinematicOverlay) -> void :
+func _show_cinematic(overlay: CinematicOverlay) -> void:
 	if cinematic != null and is_instance_valid(cinematic):
 		overlay.queue_free()
 		return
@@ -1108,17 +868,11 @@ func _show_cinematic(overlay: CinematicOverlay) -> void :
 	_overlay_parent().add_child(overlay)
 	overlay.move_to_front()
 
-
-
-
-
 func _overlay_parent() -> Node:
 	if preferences != null and preferences.is_phone()\
 	and shell != null and shell.has_method("get_overlay_host"):
 		return shell.get_overlay_host()
 	return self
-
-
 
 func get_phone_device_rect() -> Rect2:
 	if preferences != null and preferences.is_phone()\
@@ -1126,25 +880,16 @@ func get_phone_device_rect() -> Rect2:
 		return shell.get_device_rect()
 	return Rect2()
 
-
-
-
-
-
-
-func _apply_startup_display() -> void :
+func _apply_startup_display() -> void:
 	if preferences == null or UiMode.is_handheld(): return
 	if not preferences.display_setup_done:
 		DisplayServer.window_set_mode(DisplayServer.WINDOW_MODE_WINDOWED)
 	UiMode.apply_display()
 
-
-func _apply_display_settings(resolution: Vector2i, fullscreen: bool) -> void :
+func _apply_display_settings(resolution: Vector2i, fullscreen: bool) -> void:
 	if preferences == null: return
 	preferences.set_display(resolution, fullscreen)
 	UiMode.apply_display()
-
-
 
 func _can_close_app(app_id: String) -> bool:
 	if _settings_close_allowed: return true
@@ -1153,70 +898,34 @@ func _can_close_app(app_id: String) -> bool:
 		return bool(view.call("request_close"))
 	return true
 
+var _cinematic_gate:= false
 
-
-
-
-
-
-
-
-
-
-
-
-
-var _cinematic_gate: = false
-
-func _on_engine_changed() -> void :
-
+func _on_engine_changed() -> void:
 
 	if _rewinding: return
 	GalleryCollectionScript.capture(engine)
 	_save_all()
 	if shell != null: shell.refresh()
 
-
 	engine.pump_quests()
-
-
 
 	_sync_live_scene()
 	if not _cinematic_gate and _cinematic_waiting():
 
 		return
 
-
 	_show_pending_scene()
 	_show_pending_monologue()
 	_show_pending_input()
 
-
-
-
-
-
-
 	if not _cinematic_waiting() and not _cinematic_on_screen():
 		_cinematic_gate = false
-
 
 func _cinematic_on_screen() -> bool:
 	if scene_overlay != null and is_instance_valid(scene_overlay): return true
 	if live_overlay != null and is_instance_valid(live_overlay): return true
 	if input_overlay != null and is_instance_valid(input_overlay): return true
 	return monologue != null and is_instance_valid(monologue)
-
-
-
-
-
-
-
-
-
-
-
 
 func _cinematic_waiting() -> bool:
 	if engine == null: return false
@@ -1228,112 +937,80 @@ func _cinematic_waiting() -> bool:
 		if str(scene.get("kind", "")) == "live_scene":
 			return true
 
-
 		if scene.is_empty() or str(scene.get("kind", "")) in ["scene_end", "call"]:
 			continue
 		if _scene_is_played(scene):
 			return true
 	return false
 
-
-
-
-
-
 func _scene_is_played(scene: Dictionary) -> bool:
 	if preferences != null and preferences.is_phone(): return false
-	var scene_path: = str(scene.get("path", ""))
+	var scene_path:= str(scene.get("path", ""))
 	if not scene_path.is_empty(): return ResourceLoader.exists(scene_path)
 	return SceneOverlayScript.has_scene(str(scene.get("scene", "")))
 
-
-func _release_cinematic() -> void :
+func _release_cinematic() -> void:
 	if not _cinematic_waiting(): return
 	_cinematic_gate = true
 	_show_pending_scene()
 	_show_pending_monologue()
 	_show_pending_input()
 
-
-
-
-
-
-
-
-func _show_pending_scene() -> void :
-
+func _show_pending_scene() -> void:
 
 	if _sync_live_scene(): return
 	for thread_id in engine.unlocked_threads:
 		var pending: Dictionary = engine.get_pending_scene(str(thread_id))
 		if pending.is_empty() or str(pending.get("kind", "")) in ["call", "live_scene"]: continue
-		var thread: = str(thread_id)
+		var thread:= str(thread_id)
 		if str(pending.get("kind", "")) == "scene_end":
 			_close_scene(thread)
 			return
 		if scene_overlay != null and is_instance_valid(scene_overlay): return
-		var scene_id: = str(pending.get("scene", ""))
+		var scene_id:= str(pending.get("scene", ""))
 
-
-
-		var scene_path: = str(pending.get("path", ""))
+		var scene_path:= str(pending.get("path", ""))
 		var packed: Texture2D = null
 		if not scene_path.is_empty() and ResourceLoader.exists(scene_path):
 			packed = load(scene_path) as Texture2D
 		if preferences.is_phone() or (packed == null and not SceneOverlayScript.has_scene(scene_id)):
 			engine.acknowledge_scene(thread)
 			return
-		var overlay: = SceneOverlayScript.new()
+		var overlay:= SceneOverlayScript.new()
 		if packed != null: overlay.configure_texture(packed)
 		else: overlay.configure(scene_id)
 
-
-		overlay.revealed.connect( func() -> void : engine.acknowledge_scene(thread))
-		overlay.dismissed.connect( func() -> void : scene_overlay = null)
+		overlay.revealed.connect( func() -> void: engine.acknowledge_scene(thread))
+		overlay.dismissed.connect( func() -> void: scene_overlay = null)
 		scene_overlay = overlay
 		add_child(overlay)
 		overlay.move_to_front()
 		return
 
-
-
-
-
-
-
-
-
-
-
-
 func _sync_live_scene() -> bool:
 	if _live_stepping: return true
-	var thread: = _live_pending_thread()
-	var open: = live_overlay != null and is_instance_valid(live_overlay)
+	var thread:= _live_pending_thread()
+	var open:= live_overlay != null and is_instance_valid(live_overlay)
 	if thread.is_empty():
 		if open and not live_overlay.is_ending():
-			var finished_thread: = _live_thread
+			var finished_thread:= _live_thread
 			live_overlay.close_scene()
 			engine.finish_live(finished_thread)
 		return false
-	var resume: = engine.live_resume(thread)
+	var resume:= engine.live_resume(thread)
 	var step: Dictionary = resume.get("step", {})
 	if step.is_empty(): return false
-	var choice: = engine.get_pending_live_choice(thread)
-	var key: = "%s|%s" % [str(step.get("id", "")), "choice:" + str(choice.get("id", "")) if not choice.is_empty() else str(step.get("part", ""))]
+	var choice:= engine.get_pending_live_choice(thread)
+	var key:= "%s|%s" % [str(step.get("id", "")), "choice:" + str(choice.get("id", "")) if not choice.is_empty() else str(step.get("part", ""))]
 	if open and live_overlay.is_ending():
-
 
 		return true
 	if not open:
 
-
-
 		if not bool(resume.get("resume", false)) and not _cinematic_gate: return true
 		_open_live_overlay(thread)
 	if key == _live_shown and _live_thread == thread: return true
-	var already: = _live_shown.begins_with(str(step.get("id", "")) + "|")
+	var already:= _live_shown.begins_with(str(step.get("id", "")) + "|")
 	_live_thread = thread
 	_live_shown = key
 	if choice.is_empty() or not already:
@@ -1342,26 +1019,24 @@ func _sync_live_scene() -> bool:
 		live_overlay.show_choice(choice)
 	return true
 
-
-
 func _live_pending_thread() -> String:
 	if not _live_thread.is_empty() and engine.unlocked_threads.has(_live_thread):
 		if not engine.get_pending_live(_live_thread).is_empty() or not engine.get_pending_live_choice(_live_thread).is_empty():
 			return _live_thread
 	for thread_id in engine.unlocked_threads:
-		var id: = str(thread_id)
+		var id:= str(thread_id)
 		if not engine.get_pending_live(id).is_empty() or not engine.get_pending_live_choice(id).is_empty():
 			return id
 	return ""
 
-func _open_live_overlay(thread: String) -> void :
+func _open_live_overlay(thread: String) -> void:
 	var overlay: LiveSceneOverlay = LiveSceneOverlayScript.new()
 	overlay.set_compact_layout(preferences != null and preferences.is_phone())
 	overlay.reduced_motion = UiPreferences.reduced_effects()
 	overlay.progressed.connect(_on_live_progressed)
 	overlay.finished.connect(_on_live_finished)
 	overlay.choice_made.connect(_on_live_choice)
-	overlay.closed.connect( func() -> void :
+	overlay.closed.connect( func() -> void:
 		if live_overlay == overlay:
 			live_overlay = null
 			_live_shown = ""
@@ -1372,25 +1047,23 @@ func _open_live_overlay(thread: String) -> void :
 	_overlay_parent().add_child(overlay)
 	overlay.move_to_front()
 
-func _drop_live_overlay() -> void :
+func _drop_live_overlay() -> void:
 	if live_overlay != null and is_instance_valid(live_overlay):
 		live_overlay.queue_free()
 	live_overlay = null
 	_live_shown = ""
 	_live_thread = ""
 
-
-
 func _live_progress_for(resume: Dictionary) -> Dictionary:
-	var progress: = resume.duplicate()
+	var progress:= resume.duplicate()
 	var step: Dictionary = resume.get("step", {})
-	var names: = {}
-	var gl_names: = {}
-	var senders: = {}
+	var names:= {}
+	var gl_names:= {}
+	var senders:= {}
 	for line in (resume.get("earlier", []) as Array) + (step.get("lines", []) as Array):
-		var sender: = str((line as Dictionary).get("sender", ""))
+		var sender:= str((line as Dictionary).get("sender", ""))
 		if not sender.is_empty(): senders[sender] = true
-	var column_player: = str(step.get("column_player", ""))
+	var column_player:= str(step.get("column_player", ""))
 	senders[column_player] = true
 	for sender in senders:
 		names[sender] = engine.get_profile_name(str(sender)) if not repository.get_profile(str(sender)).is_empty() else str(sender)
@@ -1405,22 +1078,19 @@ func _live_progress_for(resume: Dictionary) -> Dictionary:
 	return progress
 
 func _live_text(entry: Dictionary, field: String) -> String:
-	var text: = TextCatalog.content_field(entry, field, "")
+	var text:= TextCatalog.content_field(entry, field, "")
 	return text.replace("{player}", engine.player_first_name).replace("{mc_surname}", engine.player_last_name).strip_edges()
 
-func _on_live_progressed(cursor: int, clock_s: int) -> void :
+func _on_live_progressed(cursor: int, clock_s: int) -> void:
 	if _live_thread.is_empty(): return
-
 
 	if live_overlay != null and is_instance_valid(live_overlay) and live_overlay.player != null\
 	and live_overlay.player.vibrates() and UiMode.is_handheld() and not UiPreferences.reduced_effects():
 		Input.vibrate_handheld(180)
 	engine.live_progressed(_live_thread, cursor, clock_s)
 
-
-
-func _on_live_finished() -> void :
-	var thread: = _live_thread
+func _on_live_finished() -> void:
+	var thread:= _live_thread
 	if thread.is_empty() or engine.get_pending_live(thread).is_empty(): return
 	_live_stepping = true
 	engine.acknowledge_scene(thread)
@@ -1428,8 +1098,8 @@ func _on_live_finished() -> void :
 	_live_stepping = false
 	_sync_live_scene()
 
-func _on_live_choice(index: int) -> void :
-	var thread: = _live_thread
+func _on_live_choice(index: int) -> void:
+	var thread:= _live_thread
 	if thread.is_empty() or engine.get_pending_live_choice(thread).is_empty(): return
 	_live_stepping = true
 	engine.choose(thread, index)
@@ -1437,24 +1107,17 @@ func _on_live_choice(index: int) -> void :
 	_live_stepping = false
 	_sync_live_scene()
 
-func _close_scene(thread: String) -> void :
+func _close_scene(thread: String) -> void:
 	if scene_overlay == null or not is_instance_valid(scene_overlay):
 		engine.acknowledge_scene(thread)
 		return
 	if scene_overlay.is_ending(): return
-	scene_overlay.dismissed.connect( func() -> void : engine.acknowledge_scene(thread))
+	scene_overlay.dismissed.connect( func() -> void: engine.acknowledge_scene(thread))
 	scene_overlay.close_scene()
 
-
-
-
-
-
-
-
-func _show_pending_monologue() -> void :
+func _show_pending_monologue() -> void:
 	var pending: Dictionary = {}
-	var thread: = ""
+	var thread:= ""
 	for thread_id in engine.unlocked_threads:
 		var candidate: Dictionary = engine.get_pending_monologue(str(thread_id))
 		if candidate.is_empty(): continue
@@ -1464,9 +1127,6 @@ func _show_pending_monologue() -> void :
 
 	if pending.is_empty():
 
-
-
-
 		call_deferred("_close_monologue_if_idle")
 		return
 
@@ -1475,49 +1135,38 @@ func _show_pending_monologue() -> void :
 		monologue.show_text(_monologue_text(pending), _monologue_speaker(pending))
 		return
 
-	var overlay: = MonologueOverlayScript.new()
+	var overlay:= MonologueOverlayScript.new()
 	overlay.configure(_monologue_text(pending), _monologue_speaker(pending))
 
-
-	overlay.acknowledged.connect( func() -> void :
-		var thread_read: = _monologue_thread
+	overlay.acknowledged.connect( func() -> void:
+		var thread_read:= _monologue_thread
 		engine.acknowledge_monologue(thread_read)
-
-
 
 		if engine.can_background_advance(thread_read, ""): engine.advance(thread_read))
 	monologue = overlay
 	_overlay_parent().add_child(overlay)
 	overlay.move_to_front()
 
-
-
-func _close_monologue_if_idle() -> void :
+func _close_monologue_if_idle() -> void:
 	if monologue == null or not is_instance_valid(monologue): return
 	for thread_id in engine.unlocked_threads:
 		if not engine.get_pending_monologue(str(thread_id)).is_empty(): return
 	monologue.close()
 	monologue = null
 
-
-
-
-
-func _show_pending_input() -> void :
+func _show_pending_input() -> void:
 	if scene_overlay == null or not is_instance_valid(scene_overlay): return
 	if input_overlay != null and is_instance_valid(input_overlay): return
 	for thread_id in engine.unlocked_threads:
 		var ask: Dictionary = engine.get_pending_input(str(thread_id))
 		if ask.is_empty(): continue
-		var thread: = str(thread_id)
-		var overlay: = InputOverlayScript.new()
-		overlay.configure(TextCatalog.content_field(ask, "prompt"), str(ask.get("default", "")), 
+		var thread:= str(thread_id)
+		var overlay:= InputOverlayScript.new()
+		overlay.configure(TextCatalog.content_field(ask, "prompt"), str(ask.get("default", "")),
 			int(ask.get("max_length", 60)), engine.get_profile_name(str(ask.get("sender", ""))))
-		overlay.submitted.connect( func(text: String) -> void :
+		overlay.submitted.connect( func(text: String) -> void:
 			input_overlay = null
 			engine.answer_input(thread, text)
-
-
 
 			if engine.can_background_advance(thread, ""): engine.advance(thread))
 		input_overlay = overlay
@@ -1528,30 +1177,16 @@ func _show_pending_input() -> void :
 func _monologue_text(step: Dictionary) -> String:
 	return _step_text(step)
 
-
-
-
-
-
-
-
-
-
 func _monologue_speaker(step: Dictionary) -> String:
 	if not bool(step.get("spoken", false)): return ""
-	var who: = str(step.get("sender", ""))
+	var who:= str(step.get("sender", ""))
 	if who.is_empty(): return ""
 	if who == "mc_second": return _second_identity()
 	return engine.get_profile_name(who)
 
-
-
-
-
-
 func _step_text(step: Dictionary) -> String:
-	var raw: = TextCatalog.content_field(step, "body")
-	var text: = raw.replace("{player}", engine.player_first_name).replace("{mc_surname}", engine.player_last_name)
+	var raw:= TextCatalog.content_field(step, "body")
+	var text:= raw.replace("{player}", engine.player_first_name).replace("{mc_surname}", engine.player_last_name)
 	if text.contains("{second_name}"):
 		text = text.replace("{second_name}", _second_identity())
 
@@ -1560,23 +1195,10 @@ func _step_text(step: Dictionary) -> String:
 	return text.strip_edges()
 
 func _second_identity() -> String:
-	var chosen: = SecondLineProfileScript.get_display_name("mc_main").strip_edges()
+	var chosen:= SecondLineProfileScript.get_display_name("mc_main").strip_edges()
 	return chosen if not chosen.is_empty() else TextCatalog.ui_text("messages.second_line", "Second line")
 
-
-
-
-
-
-
-
-
-
-
-
-
-
-func _wipe_everything() -> void :
+func _wipe_everything() -> void:
 	_save_pending = false
 	set_process(false)
 	UserPaths.wipe()
@@ -1585,26 +1207,15 @@ func _wipe_everything() -> void :
 	UiPreferences.forget_everything()
 	if owned_states != null: owned_states.reset()
 
-
-
-
 	_wiped = true
 	if _can_restart_process():
 		OS.set_restart_on_exit(true)
 		_quit_cleanly()
 		return
 
-
-
-
 	get_tree().reload_current_scene()
 
-
-
-
-
-func _restart_for_language() -> void :
-
+func _restart_for_language() -> void:
 
 	if onboarding != null:
 		onboarding.language = UiPreferences.get_language_id()
@@ -1614,33 +1225,21 @@ func _restart_for_language() -> void :
 		_quit_cleanly()
 		return
 
-
 	_write_slot(SaveRepositoryScript.AUTO_SLOT)
 	get_tree().reload_current_scene()
 
-
-
-
-func _reload_story_texts() -> void :
+func _reload_story_texts() -> void:
 	for id in app_views.keys():
 		var view: Variant = app_views[id]
 		if view is Control and is_instance_valid(view) and view.has_method("reload_texts"):
 			view.call("reload_texts")
 	_refresh_all_views()
 
-
-
-
-
 func _can_restart_process() -> bool:
 	if OS.has_feature("editor"): return false
 	return OS.get_name() in ["Windows", "macOS", "Linux", "FreeBSD", "NetBSD", "OpenBSD", "BSD"]
 
-
-
-
-
-func _reset_story() -> void :
+func _reset_story() -> void:
 	_keep_game_before_reset()
 	_playtime = 0.0;_save_pending = false
 	owned_states.reset();engine.reset();engine.age_confirmed = true
@@ -1650,39 +1249,32 @@ func _reset_story() -> void :
 		if view.has_method("refresh"): view.refresh()
 	_open_app("messages")
 
-func _keep_game_before_reset() -> void :
+func _keep_game_before_reset() -> void:
 	if saves == null or engine == null: return
-	var label: = TextCatalog.ui_text("saves.before_reset", "Before restarting")
+	var label:= TextCatalog.ui_text("saves.before_reset", "Before restarting")
 	for slot_id in SaveRepositoryScript.manual_slot_ids():
 		if saves.has_slot(slot_id): continue
 		if _write_slot(slot_id, label):
 			JournalScript.write("save", "game kept before restarting", {"emplacement": slot_id})
 			return
 		break
-	var archive_dir: = UserPaths.directory("reset-backups")
+	var archive_dir:= UserPaths.directory("reset-backups")
 	DirAccess.make_dir_recursive_absolute(ProjectSettings.globalize_path(archive_dir))
-	var stamp: = "%d-%d" % [int(Time.get_unix_time_from_system()), Time.get_ticks_usec()]
-	var archive: = FileAccess.open(archive_dir.path_join(stamp + ".json"), FileAccess.WRITE)
+	var stamp:= "%d-%d" % [int(Time.get_unix_time_from_system()), Time.get_ticks_usec()]
+	var archive:= FileAccess.open(archive_dir.path_join(stamp + ".json"), FileAccess.WRITE)
 	if archive == null: return
 	archive.store_string(JSON.stringify(_capture_game()))
 	archive.close()
 	JournalScript.write("save", "game kept before restarting (copy)", {"fichier": stamp})
 
-func _notify(entry: Dictionary) -> void :
+func _notify(entry: Dictionary) -> void:
 	if shell == null: return
 
 	shell.notify(entry)
 	if toasts != null and is_instance_valid(toasts): toasts.push(entry)
 
-
-	var player: = get_tree().root.get_node_or_null("/root/SoundPlayer") if get_tree() != null else null
+	var player:= get_tree().root.get_node_or_null("/root/SoundPlayer") if get_tree() != null else null
 	if player != null: player.play_notification()
-
-
-
-
-
-
 
 func _on_nova_hint(topic: String) -> bool:
 	if onboarding == null or not onboarding.nova_seen: return false
@@ -1706,51 +1298,29 @@ func _on_nova_hint(topic: String) -> bool:
 	call_deferred("_play_nova_steps", steps)
 	return true
 
-
-
-
-
-
-
-
-
-
-func _on_app_enabled(app_id: String) -> void :
+func _on_app_enabled(app_id: String) -> void:
 	if app_id != "quests": return
 	if onboarding == null or not onboarding.nova_seen: return
-
-
 
 	if SaveCompatibility.is_ntr_route(engine):
 		_announce_ntr_route()
 		return
-
-
 
 	if onboarding.quests_seen: return
 	onboarding.quests_seen = true
 	onboarding.save_state()
 	call_deferred("_wake_nova_for_quests")
 
-func _wake_nova_for_quests() -> void :
+func _wake_nova_for_quests() -> void:
 	if shell == null: return
 	shell.show_desktop()
 	_play_nova_steps(MascotTutorialScript.get_prologue_steps())
-
-
-
-
-
-
-
 
 func _announce_ntr_route() -> bool:
 	if engine == null or onboarding == null or not onboarding.nova_seen or onboarding.ntr_seen: return false
 	if not SaveCompatibility.is_ntr_route(engine) or not SaveCompatibility.quests_app_enabled(): return false
 
-
-
-	var explain: = not onboarding.quests_seen
+	var explain:= not onboarding.quests_seen
 	onboarding.ntr_seen = true
 	onboarding.quests_seen = true
 	onboarding.save_state()
@@ -1758,36 +1328,32 @@ func _announce_ntr_route() -> bool:
 	call_deferred("_wake_nova_for_ntr", explain)
 	return true
 
-func _wake_nova_for_ntr(explain_quests: bool) -> void :
+func _wake_nova_for_ntr(explain_quests: bool) -> void:
 	if shell == null: return
 	shell.show_desktop()
 	_play_nova_steps(MascotTutorialScript.get_ntr_steps(explain_quests, SaveCompatibility.ntr_content_ready(engine)))
 
-
-
-func _sync_playtest_app() -> void :
+func _sync_playtest_app() -> void:
 	var directory: Node = get_tree().root.get_node_or_null("DeviceDirectory") if get_tree() != null else null
 	if directory == null or not directory.has_method("set_application_enabled"): return
-	var tester: = TesterJumpScript.is_available()
+	var tester:= TesterJumpScript.is_available()
 	if tester == bool(directory.applications_for_current_device().get("playtest", false)): return
 	directory.set_application_enabled(str(directory.current_device_id()), "playtest", tester)
 	if shell != null and is_instance_valid(shell) and shell.has_method("refresh"):
 		shell.call("refresh")
 
-
 func _skip_to_route_choice() -> bool:
 
-
-	var stamp: = "%d-%d" % [int(Time.get_unix_time_from_system()), Time.get_ticks_usec()]
-	var archive_dir: = UserPaths.directory("route-choice-backups")
+	var stamp:= "%d-%d" % [int(Time.get_unix_time_from_system()), Time.get_ticks_usec()]
+	var archive_dir:= UserPaths.directory("route-choice-backups")
 	DirAccess.make_dir_recursive_absolute(ProjectSettings.globalize_path(archive_dir))
-	var archive: = FileAccess.open(archive_dir.path_join(stamp + ".json"), FileAccess.WRITE)
+	var archive:= FileAccess.open(archive_dir.path_join(stamp + ".json"), FileAccess.WRITE)
 	if archive == null: return false
 	archive.store_string(JSON.stringify(_capture_game()))
 	archive.close()
 	GalleryCollectionScript.capture(engine)
 	DeviceDirectory.select_device("mc_main")
-	var ok: = _skip_prologue("", true)
+	var ok:= _skip_prologue("", true)
 	if ok:
 		AchievementsScript.bump("route_skips")
 		_open_app("messages")
@@ -1798,16 +1364,14 @@ func _skip_to_route_choice() -> bool:
 
 func _skip_prologue(second_name: String, stop_at_route_choice: bool = false) -> bool:
 
-
-
 	JournalScript.write("prologue", "jump requested", {
-		"first name": second_name if not second_name.is_empty() else "(default)", 
-		"stop at route choice": stop_at_route_choice, 
-		"moteur": engine != null, 
-		"possible": engine != null and PrologueSkipScript.is_available(engine), 
-		"already done": engine != null and PrologueSkipScript.is_done(engine), 
-		"day": engine.day if engine != null else -1, 
-		"time": engine.clock if engine != null else "?", 
+		"first name": second_name if not second_name.is_empty() else "(default)",
+		"stop at route choice": stop_at_route_choice,
+		"moteur": engine != null,
+		"possible": engine != null and PrologueSkipScript.is_available(engine),
+		"already done": engine != null and PrologueSkipScript.is_done(engine),
+		"day": engine.day if engine != null else -1,
+		"time": engine.clock if engine != null else "?",
 	})
 	if engine == null or ( not PrologueSkipScript.route_choice_available(engine) if stop_at_route_choice else not PrologueSkipScript.is_available(engine)):
 		JournalScript.write_problem("prologue", "jump refused: nothing to jump in this save")
@@ -1819,7 +1383,6 @@ func _skip_prologue(second_name: String, stop_at_route_choice: bool = false) -> 
 	else:
 		result = PrologueSkipScript.skip(engine, DeviceDirectory.current_device_id(), {"display_name": second_name})
 	_rewinding = false
-
 
 	if monologue != null and is_instance_valid(monologue):
 		monologue.close()
@@ -1833,13 +1396,11 @@ func _skip_prologue(second_name: String, stop_at_route_choice: bool = false) -> 
 			"day": engine.day, "time": engine.clock, "restarted": bool(result.get("restarted", false))})
 		return false
 	JournalScript.write("prologue", "jump ok", {
-		"passes": int(result.get("passes", 0)), 
-		"restarted": bool(result.get("restarted", false)), 
+		"passes": int(result.get("passes", 0)),
+		"restarted": bool(result.get("restarted", false)),
 		"day": engine.day, "time": engine.clock})
-	print("[progress] %s in %d passes%s" % ["route choice reached" if stop_at_route_choice else "prologue done", int(result.get("passes", 0)), 
+	print("[progress] %s in %d passes%s" % ["route choice reached" if stop_at_route_choice else "prologue done", int(result.get("passes", 0)),
 		" (story restarted)" if bool(result.get("restarted", false)) else ""])
-
-
 
 	for open_view in app_views.values():
 		if open_view is Control and is_instance_valid(open_view) and open_view.has_method("clear_rewind"):
@@ -1852,46 +1413,21 @@ func _skip_prologue(second_name: String, stop_at_route_choice: bool = false) -> 
 	_write_slot(SaveRepositoryScript.AUTO_SLOT)
 	return true
 
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
 func _tester_jump(quest_id: String, step_index: int) -> Dictionary:
 	if engine == null:
 		JournalScript.write_problem("tester", "jump refused: no story loaded")
 		return {"ok": false}
 	if _jump_overlay != null and is_instance_valid(_jump_overlay):
 		return {"ok": false}
-	var timings: = {}
-	var clock: = Time.get_ticks_usec()
-	var limit_s: = _jump_time_limit()
-	var slowdown: = _jump_slowdown()
-	var before_jump: = _capture_game().duplicate(true)
+	var timings:= {}
+	var clock:= Time.get_ticks_usec()
+	var limit_s:= _jump_time_limit()
+	var slowdown:= _jump_slowdown()
+	var before_jump:= _capture_game().duplicate(true)
 	_rewinding = true
-	var steps: = TesterJumpScript.steps_of(engine, quest_id)
-	var target: = TesterJumpScript.step_title(steps[step_index]) if step_index < steps.size() else ""
-	var overlay: = JumpOverlayScript.new()
+	var steps:= TesterJumpScript.steps_of(engine, quest_id)
+	var target:= TesterJumpScript.step_title(steps[step_index]) if step_index < steps.size() else ""
+	var overlay:= JumpOverlayScript.new()
 	overlay.configure(target)
 	_jump_overlay = overlay
 	_overlay_parent().add_child(overlay)
@@ -1903,26 +1439,25 @@ func _tester_jump(quest_id: String, step_index: int) -> Dictionary:
 	await get_tree().process_frame
 
 	_close_messages_for_jump()
-	var quiet: = _enter_jump_mode(overlay)
+	var quiet:= _enter_jump_mode(overlay)
 	await get_tree().process_frame
 
 	clock = Time.get_ticks_usec()
 	var plan: Dictionary = TesterJumpScript.begin_jump(engine, DeviceDirectory.current_device_id(), quest_id, step_index, true)
 	timings["prepare"] = _jump_lap(clock, slowdown)
 	await get_tree().process_frame
-	var replay_started: = Time.get_ticks_msec()
-	var waited_ms: = 0
-	var frames: = 0
-	var worst_ms: = 0.0
-	var work_ms: = 0.0
-	var stop: = ""
-	var more: = true
+	var replay_started:= Time.get_ticks_msec()
+	var waited_ms:= 0
+	var frames:= 0
+	var worst_ms:= 0.0
+	var work_ms:= 0.0
+	var stop:= ""
+	var more:= true
 	while more:
-		var frame_started: = Time.get_ticks_usec()
-
+		var frame_started:= Time.get_ticks_usec()
 
 		while more:
-			var chunk_started: = Time.get_ticks_usec()
+			var chunk_started:= Time.get_ticks_usec()
 			more = TesterJumpScript.step_jump(plan, JUMP_SLICE_PASSES)
 			work_ms += _jump_lap(chunk_started, slowdown)
 			if not (plan.get("pending_choice", {}) as Dictionary).is_empty(): break
@@ -1932,7 +1467,7 @@ func _tester_jump(quest_id: String, step_index: int) -> Dictionary:
 		if not more: break
 		var pending: Dictionary = plan.get("pending_choice", {})
 		if not pending.is_empty():
-			var asked_at: = Time.get_ticks_msec()
+			var asked_at:= Time.get_ticks_msec()
 			var answer: int = await overlay.ask_prior_choice(pending)
 
 			waited_ms += Time.get_ticks_msec() - asked_at
@@ -1953,10 +1488,10 @@ func _tester_jump(quest_id: String, step_index: int) -> Dictionary:
 	timings["images du rejeu"] = frames
 	timings["pire image du rejeu"] = worst_ms
 	if not stop.is_empty():
-		var why: = "cancelled by player" if stop == "cancelled" else "too long (over %d s)" % int(limit_s)
-		JournalScript.write_problem("tester", "jump to %s step %d %s : save restored as it was" % [quest_id, step_index, why], 
+		var why:= "cancelled by player" if stop == "cancelled" else "too long (over %d s)" % int(limit_s)
+		JournalScript.write_problem("tester", "jump to %s step %d %s : save restored as it was" % [quest_id, step_index, why],
 			{"passes": int((plan.get("report", {}) as Dictionary).get("passes", 0)), "ms": int(timings["rejeu"])})
-		return await _abandon_jump(overlay, quiet, before_jump, {"ok": false, "cancelled": stop == "cancelled", "too_long": stop == "too_long", 
+		return await _abandon_jump(overlay, quiet, before_jump, {"ok": false, "cancelled": stop == "cancelled", "too_long": stop == "too_long",
 			"passes": int((plan.get("report", {}) as Dictionary).get("passes", 0)), "timings": timings})
 	clock = Time.get_ticks_usec()
 	var report: Dictionary = TesterJumpScript.finish_jump(plan)
@@ -1981,8 +1516,6 @@ func _tester_jump(quest_id: String, step_index: int) -> Dictionary:
 	_drop_live_overlay()
 	_cinematic_gate = false
 
-
-
 	for open_view in app_views.values():
 		if open_view is Control and is_instance_valid(open_view) and open_view.has_method("clear_rewind"):
 			open_view.call("clear_rewind")
@@ -1991,8 +1524,6 @@ func _tester_jump(quest_id: String, step_index: int) -> Dictionary:
 		messages.call("setup", engine)
 	timings["screens"] = _jump_lap(clock, slowdown)
 	await get_tree().process_frame
-
-
 
 	await _wake_after_jump(quiet, timings, slowdown)
 	clock = Time.get_ticks_usec()
@@ -2007,14 +1538,11 @@ func _tester_jump(quest_id: String, step_index: int) -> Dictionary:
 	_write_slot(SaveRepositoryScript.AUTO_SLOT)
 	timings["save"] = _jump_lap(clock, slowdown)
 	JournalScript.write("tester", "jump: timings (ms)", _rounded(timings))
-	print("[tester] jump to %s step %d: %s (%d passes)" % [quest_id, step_index, 
+	print("[tester] jump to %s step %d: %s (%d passes)" % [quest_id, step_index,
 		"ok" if bool(report.get("ok", false)) else "failed", int(report.get("passes", 0))])
 	if is_instance_valid(overlay): overlay.close()
 	_jump_overlay = null
 	return report
-
-
-
 
 func _abandon_jump(overlay: Control, quiet: Dictionary, before_jump: Dictionary, report: Dictionary) -> Dictionary:
 	if is_instance_valid(overlay):
@@ -2029,9 +1557,6 @@ func _abandon_jump(overlay: Control, quiet: Dictionary, before_jump: Dictionary,
 	if is_instance_valid(overlay): overlay.close()
 	_jump_overlay = null
 	return report
-
-
-
 
 func _enter_jump_mode(overlay: Control) -> Dictionary:
 	var parked: Array = []
@@ -2048,7 +1573,7 @@ func _enter_jump_mode(overlay: Control) -> Dictionary:
 		(view as Node).process_mode = Node.PROCESS_MODE_DISABLED
 	return {"parked": parked, "paused": paused}
 
-func _leave_jump_mode(quiet: Dictionary) -> void :
+func _leave_jump_mode(quiet: Dictionary) -> void:
 	for entry in quiet.get("parked", []):
 		var callable: Callable = entry["callable"]
 
@@ -2059,22 +1584,17 @@ func _leave_jump_mode(quiet: Dictionary) -> void :
 		if node is Node and is_instance_valid(node): (node as Node).process_mode = int(entry["mode"])
 	quiet.clear()
 
-
-
-
-
-
-func _wake_after_jump(quiet: Dictionary, timings: Dictionary, slowdown: float) -> void :
-	var views: = {}
+func _wake_after_jump(quiet: Dictionary, timings: Dictionary, slowdown: float) -> void:
+	var views:= {}
 	for view in app_views.values():
 		if view is Node and is_instance_valid(view): views[(view as Node).get_instance_id()] = true
 	for entry in quiet.get("parked", []):
 		var callable: Callable = entry["callable"]
 		if not callable.is_valid() or engine.changed.is_connected(callable): continue
 		engine.changed.connect(callable, int(entry["flags"]))
-		var target: = callable.get_object()
+		var target:= callable.get_object()
 		if target != null and views.has(target.get_instance_id()) and target.has_method("refresh"): continue
-		var clock: = Time.get_ticks_usec()
+		var clock:= Time.get_ticks_usec()
 		callable.call()
 		timings["listen " + str(callable.get_method())] = _jump_lap(clock, slowdown)
 		await get_tree().process_frame
@@ -2084,10 +1604,8 @@ func _wake_after_jump(quiet: Dictionary, timings: Dictionary, slowdown: float) -
 		(node as Node).process_mode = int(entry["mode"])
 		if not (node as Node).has_method("refresh"): continue
 
-
-
 		if node == app_views.get("playtest"): continue
-		var clock: = Time.get_ticks_usec()
+		var clock:= Time.get_ticks_usec()
 		(node as Node).call("refresh")
 		timings["screen " + str((node as Node).name)] = _jump_lap(clock, slowdown)
 		await get_tree().process_frame
@@ -2103,63 +1621,36 @@ func _was_paused(quiet: Dictionary, view: Object) -> bool:
 		if (entry["node"] as WeakRef).get_ref() == view: return true
 	return false
 
-
-
-
 func _jump_lap(started: int, slowdown: float) -> float:
-	var spent: = Time.get_ticks_usec() - started
+	var spent:= Time.get_ticks_usec() - started
 	if slowdown > 1.0: OS.delay_usec(int(float(spent) * (slowdown - 1.0)))
 	return float(Time.get_ticks_usec() - started) / 1000.0
 
 func _jump_time_limit() -> float:
-	var forced: = OS.get_environment("ENDCHAT_SAUT_LIMITE_S")
+	var forced:= OS.get_environment("ENDCHAT_SAUT_LIMITE_S")
 	return float(forced) if forced.is_valid_float() and float(forced) > 0.0 else JUMP_TIME_LIMIT_S
 
 func _jump_slowdown() -> float:
-	var forced: = OS.get_environment("ENDCHAT_SAUT_LENTEUR")
+	var forced:= OS.get_environment("ENDCHAT_SAUT_LENTEUR")
 	return clampf(float(forced), 1.0, 20.0) if forced.is_valid_float() else 1.0
 
 func _rounded(values: Dictionary) -> Dictionary:
-	var out: = {}
+	var out:= {}
 	for key in values: out[key] = snappedf(float(values[key]), 0.1) if values[key] is float else values[key]
 	return out
 
-
-
-
-
-
-func _close_messages_for_jump() -> void :
+func _close_messages_for_jump() -> void:
 	if shell != null: shell.close_app("messages")
 	var view: Variant = app_views.get("messages")
 	app_views.erase("messages")
 	if view is Control and is_instance_valid(view):
 		(view as Control).queue_free()
 
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
 func _repair_story() -> Dictionary:
 	if engine == null: return {"ok": false, "action": ""}
 	if PrologueSkipScript.is_available(engine):
 		return {"ok": _skip_prologue(""), "action": "prologue"}
 	DeviceDirectory.set_application_enabled(DeviceDirectory.current_device_id(), "quests", true)
-
-
-
 
 	engine.release_spent_steps()
 	engine.pump_quests()
@@ -2168,9 +1659,9 @@ func _repair_story() -> Dictionary:
 	_write_slot(SaveRepositoryScript.AUTO_SLOT)
 	return {"ok": true, "action": "quests"}
 
-func _play_nova_steps(steps: Array) -> void :
+func _play_nova_steps(steps: Array) -> void:
 	if shell == null or steps.is_empty(): return
-	var overlay: = MascotOverlayScript.new()
+	var overlay:= MascotOverlayScript.new()
 	nova_overlay = overlay
 	overlay.app_open_requested.connect(_open_app)
 	overlay.app_close_requested.connect( func(id: String): shell.close_app(id))
@@ -2179,37 +1670,33 @@ func _play_nova_steps(steps: Array) -> void :
 	var icon_source: Node = shell.home if shell is PhoneShell else desktop_surface
 	overlay.start_steps(icon_source, steps)
 
-func _on_notification_activated(payload: Dictionary) -> void :
-	var app_id: = str(payload.get("app_id", payload.get("app", "messages")))
+func _on_notification_activated(payload: Dictionary) -> void:
+	var app_id:= str(payload.get("app_id", payload.get("app", "messages")))
 	_open_app(app_id if OsAppCatalog.has_app(app_id) else "messages")
 
-func _on_power_action(action_id: String) -> void :
+func _on_power_action(action_id: String) -> void:
 	if action_id in ["shutdown", "quit", "power_off"]: _quit_cleanly()
 	elif action_id in ["restart", "reboot"]: get_tree().reload_current_scene()
 	elif action_id == "save_game": _quick_save()
 
-
 	elif action_id == "load_game": _open_app("saves")
 
-func _on_quick_action(action_id: String, value: Variant) -> void :
+func _on_quick_action(action_id: String, value: Variant) -> void:
 	match action_id:
 		"sfx_volume": UiPreferences.set_sfx_volume(float(value))
 		"music_volume":
-			var music: = MusicPlayerScript.instance()
+			var music:= MusicPlayerScript.instance()
 			if music != null: music.set_volume(float(value))
 		"open_slutify": _open_app("slutify")
 		"save_game": _quick_save()
 		"open_settings": _open_app("settings")
 		"open_saves": _open_app("saves")
 
-
-
-
-func _save_all() -> void :
+func _save_all() -> void:
 	_save_pending = true
 	_save_timer = AUTOSAVE_DELAY
 
-func _advance_autosave(delta: float) -> void :
+func _advance_autosave(delta: float) -> void:
 	if _rewinding: return
 	if not _save_pending: return
 	_save_timer -= delta
@@ -2223,27 +1710,24 @@ func _write_slot(slot_id: String, label: String = "") -> bool:
 	if slot_id == SaveRepositoryScript.AUTO_SLOT:
 		_save_pending = false
 	GalleryCollectionScript.capture(engine)
-	var sections: = GameSnapshot.collect(engine, owned_states, onboarding, preferences)
-	var written: = saves.write(slot_id, sections, _playtime, label, repository)
+	var sections:= GameSnapshot.collect(engine, owned_states, onboarding, preferences)
+	var written:= saves.write(slot_id, sections, _playtime, label, repository)
 	AchievementsScript.flush()
-	JournalScript.write("save", "wrote %s" % slot_id, 
-		{"ok": written, "day": engine.day, "time": engine.clock, 
+	JournalScript.write("save", "wrote %s" % slot_id,
+		{"ok": written, "day": engine.day, "time": engine.clock,
 		"busy quest": engine.busy_quest(), "armed": str(engine.armed_quests.keys())})
 	return written
 
-
-
-func _quick_save() -> void :
+func _quick_save() -> void:
 	if not _write_slot(SaveRepositoryScript.QUICK_SLOT):
 		_report_saves(TextCatalog.ui_text("saves.write_failed", "The save could not be written."))
 		return
 
-
 	_write_slot(SaveRepositoryScript.AUTO_SLOT)
 	_report_saves(TextCatalog.ui_text("saves.saved_quick", "Quick save done."))
 
-func _quick_load() -> void :
-	var slot: = SaveRepositoryScript.QUICK_SLOT
+func _quick_load() -> void:
+	var slot:= SaveRepositoryScript.QUICK_SLOT
 	if not saves.has_slot(slot):
 		slot = SaveRepositoryScript.AUTO_SLOT
 	if not saves.has_slot(slot):
@@ -2251,38 +1735,25 @@ func _quick_load() -> void :
 		return
 	_load_slot(slot)
 
-func _load_slot(slot_id: String) -> void :
+func _load_slot(slot_id: String) -> void:
 	JournalScript.write("save", "load %s" % slot_id)
-	var payload: = saves.read(slot_id)
-
-
-
-
+	var payload:= saves.read(slot_id)
 
 	if payload.is_empty() or not GameSnapshot.apply(payload.get("sections", {}), engine, owned_states, onboarding, null, false):
 		_report_saves(TextCatalog.ui_text("saves.load_failed", "This save could not be read."))
 		return
-
-
 
 	if onboarding != null:
 		onboarding.language = UiPreferences.get_language_id()
 		onboarding.save_state()
 	_playtime = float(payload.get("playtime", _playtime))
 
-
-
-	var report: = SaveCompatibility.reconcile(engine, str(payload.get("game_version", "")), true)
-
-
+	var report:= SaveCompatibility.reconcile(engine, str(payload.get("game_version", "")), true)
 
 	_announce_ntr_route()
 	GalleryCollectionScript.synchronize(engine, saves)
 	AchievementsScript.bump("saves_loaded")
 	AchievementsScript.evaluate(engine)
-
-
-
 
 	for open_view in app_views.values():
 		if open_view is Control and is_instance_valid(open_view) and open_view.has_method("clear_rewind"):
@@ -2295,103 +1766,85 @@ func _load_slot(slot_id: String) -> void :
 
 	_write_slot(SaveRepositoryScript.AUTO_SLOT)
 
-
-
-func _on_day_completed(_day_id: String) -> void :
-	var opened: = SaveCompatibility.open_next_day(engine)
+func _on_day_completed(_day_id: String) -> void:
+	var opened:= SaveCompatibility.open_next_day(engine)
 	if opened.is_empty(): return
 	_notify({
-		"title": TextCatalog.ui_text("saves.new_day_title", "New day"), 
-		"body": repository.day_title(opened), 
-		"app_id": "messages", 
+		"title": TextCatalog.ui_text("saves.new_day_title", "New day"),
+		"body": repository.day_title(opened),
+		"app_id": "messages",
 	})
 
-
-
-
-func _announce_restore(report: Dictionary) -> void :
+func _announce_restore(report: Dictionary) -> void:
 	_startup_report = {}
-	var new_day: = str(report.get("new_day", ""))
+	var new_day:= str(report.get("new_day", ""))
 	if not new_day.is_empty():
 		_notify({
-			"title": TextCatalog.ui_text("saves.new_day_title", "New day"), 
-			"body": TextCatalog.ui_text("saves.new_day_body", "%s is available. Your game continues right where you left it.") % repository.day_title(new_day), 
-			"app_id": "messages", 
+			"title": TextCatalog.ui_text("saves.new_day_title", "New day"),
+			"body": TextCatalog.ui_text("saves.new_day_body", "%s is available. Your game continues right where you left it.") % repository.day_title(new_day),
+			"app_id": "messages",
 		})
 		return
 	var repaired: Array = report.get("repaired_threads", [])
 	if not repaired.is_empty():
 		_notify({
-			"title": TextCatalog.ui_text("saves.repaired_title", "Save carried over"), 
-			"body": TextCatalog.ui_text("saves.repaired_body", "%d conversation(s) were repositioned after the content update.") % repaired.size(), 
-			"app_id": "saves", 
+			"title": TextCatalog.ui_text("saves.repaired_title", "Save carried over"),
+			"body": TextCatalog.ui_text("saves.repaired_body", "%d conversation(s) were repositioned after the content update.") % repaired.size(),
+			"app_id": "saves",
 		})
 		return
 	var added: Array = report.get("added_threads", [])
 	if not added.is_empty():
 		_notify({
-			"title": TextCatalog.ui_text("saves.updated_title", "Content added"), 
-			"body": TextCatalog.ui_text("saves.updated_body", "This version brings new conversations."), 
-			"app_id": "messages", 
+			"title": TextCatalog.ui_text("saves.updated_title", "Content added"),
+			"body": TextCatalog.ui_text("saves.updated_body", "This version brings new conversations."),
+			"app_id": "messages",
 		})
 
-
-
-func _report_saves(message: String) -> void :
+func _report_saves(message: String) -> void:
 	var view: Variant = app_views.get("saves")
 	if view is SavesView and is_instance_valid(view):
 		view.report(message)
 	_notify({
-		"title": OsAppCatalog.title("saves"), 
-		"body": message, 
-		"app_id": "saves", 
+		"title": OsAppCatalog.title("saves"),
+		"body": message,
+		"app_id": "saves",
 	})
 
-
-func _refresh_view(app_id: String) -> void :
+func _refresh_view(app_id: String) -> void:
 	var view: Variant = app_views.get(app_id)
 	if view is Control and is_instance_valid(view) and view.has_method("refresh"):
 		view.call("refresh")
 
-func _refresh_all_views() -> void :
+func _refresh_all_views() -> void:
 	for id in app_views.keys():
 		var view: Variant = app_views[id]
 		if view is Control and is_instance_valid(view) and view.has_method("refresh"):
 			view.call("refresh")
 	if shell != null and is_instance_valid(shell): shell.refresh()
 
-
-
 	if desktop_surface != null and is_instance_valid(desktop_surface):
 		desktop_surface.apply_widget_state()
 
-
-
-func _on_slot_save_requested(slot_id: String) -> void :
+func _on_slot_save_requested(slot_id: String) -> void:
 	if _write_slot(slot_id):
 		AchievementsScript.bump("saves_manual")
 		_report_saves(TextCatalog.ui_text("saves.saved_slot", "Game saved."))
 	else:
 		_report_saves(TextCatalog.ui_text("saves.write_failed", "The save could not be written."))
 
-func _on_slot_delete_requested(slot_id: String) -> void :
+func _on_slot_delete_requested(slot_id: String) -> void:
 	saves.erase(slot_id)
 	_report_saves(TextCatalog.ui_text("saves.deleted", "Save deleted."))
 
-func _on_slot_rename_requested(slot_id: String, label: String) -> void :
+func _on_slot_rename_requested(slot_id: String, label: String) -> void:
 	saves.set_label(slot_id, label)
 	_report_saves(TextCatalog.ui_text("saves.renamed", "Save renamed."))
 
-
-
-
-
-
-
-func _unhandled_key_input(event: InputEvent) -> void :
-	var key: = event as InputEventKey
+func _unhandled_key_input(event: InputEvent) -> void:
+	var key:= event as InputEventKey
 	if key == null or not key.pressed or key.echo or engine == null: return
-	var handled: = true
+	var handled:= true
 	match key.keycode:
 		KEY_F5: _quick_save()
 		KEY_F9: _quick_load()
@@ -2402,35 +1855,28 @@ func _unhandled_key_input(event: InputEvent) -> void :
 		_: handled = false
 	if handled: get_viewport().set_input_as_handled()
 
-func _quit_cleanly() -> void :
-
+func _quit_cleanly() -> void:
 
 	if not _wiped: _write_slot(SaveRepositoryScript.AUTO_SLOT)
 	get_tree().quit()
 
-func _notification(what: int) -> void :
+func _notification(what: int) -> void:
 	if what == NOTIFICATION_WM_CLOSE_REQUEST: _quit_cleanly()
 
-func _exit_tree() -> void :
+func _exit_tree() -> void:
 	for key in ["ec_story_engine", "ec_phone_mode", "ec_ui_preferences", "ec_notification_sink", "ec_nova_hint", "ec_repair_story", "ec_chaos"]:
 		if Engine.has_meta(key): Engine.remove_meta(key)
 
-func _show_fatal_error(message: String) -> void :
-	var label: = Label.new();label.text = message;label.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT);label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER;label.vertical_alignment = VERTICAL_ALIGNMENT_CENTER;add_child(label)
+func _show_fatal_error(message: String) -> void:
+	var label:= Label.new();label.text = message;label.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT);label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER;label.vertical_alignment = VERTICAL_ALIGNMENT_CENTER;add_child(label)
 
-
-
-
-
-
-func _on_quest_due(_quest_id: String, thread_id: String) -> void :
+func _on_quest_due(_quest_id: String, thread_id: String) -> void:
 	if _rewinding: return
 	_notify({
-		"title": engine.get_profile_name(_quest_character(thread_id)), 
-		"body": TextCatalog.ui_text("quests.notify_body", "New message"), 
-		"app_id": "messages", 
+		"title": engine.get_profile_name(_quest_character(thread_id)),
+		"body": TextCatalog.ui_text("quests.notify_body", "New message"),
+		"app_id": "messages",
 	})
-
 
 func _quest_character(thread_id: String) -> String:
 	for quest in repository.quests:
@@ -2439,7 +1885,7 @@ func _quest_character(thread_id: String) -> String:
 				return str(quest.get("character", ""))
 	return thread_id
 
-func _on_quest_started(thread_id: String, _block_id: String) -> void :
+func _on_quest_started(thread_id: String, _block_id: String) -> void:
 	_open_app("messages")
 	var view: Variant = app_views.get("messages")
 	if view is Control and is_instance_valid(view) and view.has_method("open_thread"):

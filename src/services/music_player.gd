@@ -1,58 +1,31 @@
 class_name MusicPlayer
 extends Node
 
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
 const UiPreferences = preload("res://src/services/ui_preferences.gd")
 const MusicLibraryScript = preload("res://src/domain/music_library.gd")
 const AchievementsScript = preload("res://src/services/achievements.gd")
-
 
 signal changed
 
 enum Repeat{OFF, ALL, ONE}
 
-const META_KEY: = "ec_music_player"
+const META_KEY:= "ec_music_player"
 
 var _stream_player: AudioStreamPlayer
 
-
 var _order: Array[int] = []
 
-var _cursor: = -1
-var _shuffle: = false
-var _repeat: = Repeat.ALL
-var _wanted_volume: = 0.7
-
+var _cursor:= -1
+var _shuffle:= false
+var _repeat:= Repeat.ALL
+var _wanted_volume:= 0.7
 
 static func instance() -> MusicPlayer:
 	if not Engine.has_meta(META_KEY): return null
 	var found: Variant = Engine.get_meta(META_KEY)
 	return found as MusicPlayer if is_instance_valid(found) else null
 
-
-
-
-
-
-
-
-func _init() -> void :
+func _init() -> void:
 	name = "MusicPlayer"
 	process_mode = Node.PROCESS_MODE_ALWAYS
 	_stream_player = AudioStreamPlayer.new()
@@ -66,20 +39,12 @@ func _init() -> void :
 	_repeat = _repeat_from(UiPreferences.get_music_repeat())
 	_rebuild_order()
 
-
-
 	_cue(UiPreferences.get_music_track())
 
-
-
-
-
-func _notification(what: int) -> void :
+func _notification(what: int) -> void:
 	if what != NOTIFICATION_PREDELETE: return
 	if Engine.has_meta(META_KEY) and Engine.get_meta(META_KEY) == self:
 		Engine.remove_meta(META_KEY)
-
-
 
 func current() -> Dictionary:
 	if _cursor < 0 or _cursor >= _order.size(): return {}
@@ -106,12 +71,10 @@ func shuffle() -> bool: return _shuffle
 func repeat_mode() -> int: return _repeat
 func volume() -> float: return _wanted_volume
 
-
-
-func play_track(track_id: String) -> void :
-	var index: = MusicLibraryScript.index_of(track_id)
+func play_track(track_id: String) -> void:
+	var index:= MusicLibraryScript.index_of(track_id)
 	if index < 0: return
-	var slot: = _order.find(index)
+	var slot:= _order.find(index)
 	if slot < 0:
 		_rebuild_order()
 		slot = _order.find(index)
@@ -121,14 +84,13 @@ func play_track(track_id: String) -> void :
 	_start()
 	AchievementsScript.bump("slutify_tracks")
 
-func toggle() -> void :
+func toggle() -> void:
 	if is_playing(): pause()
 	else: play()
 
-func play() -> void :
+func play() -> void:
 	if _stream_player == null: return
 	if _stream_player.stream == null:
-
 
 		if _order.is_empty(): _rebuild_order()
 		if _order.is_empty(): return
@@ -136,89 +98,78 @@ func play() -> void :
 		_load_current()
 	_start()
 
-func pause() -> void :
+func pause() -> void:
 	if _stream_player == null or not _stream_player.playing: return
 	_stream_player.stream_paused = true
 	changed.emit()
 
-func stop() -> void :
+func stop() -> void:
 	if _stream_player == null: return
 	_stream_player.stop()
 	changed.emit()
 
-
-
-
-func next() -> void :
+func next() -> void:
 	_step(1)
 	AchievementsScript.bump("slutify_tracks")
 
-
-
-
-func previous() -> void :
+func previous() -> void:
 	if is_playing() and position() > 3.0:
 		seek_to(0.0)
 		return
 	_step(-1)
 
-func seek(ratio: float) -> void :
+func seek(ratio: float) -> void:
 	seek_to(clampf(ratio, 0.0, 1.0) * duration())
 
-func seek_to(seconds: float) -> void :
+func seek_to(seconds: float) -> void:
 	if _stream_player == null or _stream_player.stream == null: return
-	var target: = clampf(seconds, 0.0, maxf(duration() - 0.05, 0.0))
+	var target:= clampf(seconds, 0.0, maxf(duration() - 0.05, 0.0))
 	if not _stream_player.playing: _start()
 	_stream_player.seek(target)
 	changed.emit()
 
-func set_volume(value: float) -> void :
+func set_volume(value: float) -> void:
 	_wanted_volume = clampf(value, 0.0, 1.0)
 	UiPreferences.set_music_volume(_wanted_volume)
 	_apply_volume()
 	changed.emit()
 
-func set_shuffle(value: bool) -> void :
+func set_shuffle(value: bool) -> void:
 	if _shuffle == value: return
 	_shuffle = value
 	UiPreferences.set_music_shuffle(value)
-	var playing_id: = current_id()
+	var playing_id:= current_id()
 	_rebuild_order()
 
-
 	if not playing_id.is_empty():
-		var slot: = _order.find(MusicLibraryScript.index_of(playing_id))
+		var slot:= _order.find(MusicLibraryScript.index_of(playing_id))
 		if slot >= 0: _cursor = slot
 	changed.emit()
 
-func cycle_repeat() -> void :
+func cycle_repeat() -> void:
 	_repeat = ((_repeat + 1) % 3) as Repeat
 	UiPreferences.set_music_repeat(_repeat_name(_repeat))
 	changed.emit()
 
-
-
-func refresh_library() -> void :
-	var playing_id: = current_id()
+func refresh_library() -> void:
+	var playing_id:= current_id()
 	MusicLibraryScript.rescan()
 	_rebuild_order()
-	var slot: = _order.find(MusicLibraryScript.index_of(playing_id)) if not playing_id.is_empty() else -1
+	var slot:= _order.find(MusicLibraryScript.index_of(playing_id)) if not playing_id.is_empty() else -1
 	_cursor = slot
 	if slot < 0 and _stream_player != null and _stream_player.playing:
 		_stream_player.stop()
 	changed.emit()
 
-
-
-func _step(direction: int) -> void :
+func _step(direction: int) -> void:
 	if _order.is_empty(): _rebuild_order()
 	if _order.is_empty(): return
-	var was_playing: = is_playing() or _stream_player.stream_paused
+	var was_playing:= is_playing() or _stream_player.stream_paused
 	_cursor = posmod(_cursor + direction, _order.size())
 	_load_current()
 	if was_playing: _start()
 
-func _start() -> void :
+func _start() -> void:
 	if _stream_player == null or _stream_player.stream == null: return
 	_apply_volume()
 	if _stream_player.stream_paused:
@@ -227,8 +178,8 @@ func _start() -> void :
 		_stream_player.play()
 	changed.emit()
 
-func _load_current() -> void :
-	var track: = current()
+func _load_current() -> void:
+	var track:= current()
 	if track.is_empty():
 		_stream_player.stop()
 		_stream_player.stream = null
@@ -238,18 +189,17 @@ func _load_current() -> void :
 	_stream_player.stream = MusicLibraryScript.stream(str(track["id"]))
 	UiPreferences.set_music_track(str(track["id"]))
 
-
-func _cue(track_id: String) -> void :
+func _cue(track_id: String) -> void:
 	if track_id.is_empty(): return
-	var index: = MusicLibraryScript.index_of(track_id)
+	var index:= MusicLibraryScript.index_of(track_id)
 	if index < 0: return
-	var slot: = _order.find(index)
+	var slot:= _order.find(index)
 	if slot < 0: return
 	_cursor = slot
 	_load_current()
 	changed.emit()
 
-func _on_finished() -> void :
+func _on_finished() -> void:
 	match _repeat:
 		Repeat.ONE:
 			_load_current()
@@ -259,7 +209,6 @@ func _on_finished() -> void :
 			_start()
 		_:
 
-
 			if _cursor + 1 >= _order.size():
 				_stream_player.stop()
 				changed.emit()
@@ -267,14 +216,13 @@ func _on_finished() -> void :
 				_step(1)
 				_start()
 
-func _rebuild_order() -> void :
+func _rebuild_order() -> void:
 	_order.clear()
 	for index in range(MusicLibraryScript.size()): _order.append(index)
 	if _shuffle: _order.shuffle()
 
-func _apply_volume() -> void :
+func _apply_volume() -> void:
 	if _stream_player == null: return
-
 
 	_stream_player.volume_db = -80.0 if _wanted_volume <= 0.001 else linear_to_db(_wanted_volume)
 
@@ -290,8 +238,7 @@ static func _repeat_name(value: int) -> String:
 		Repeat.ONE: return "one"
 		_: return "all"
 
-
 static func format_time(seconds: float) -> String:
 	if seconds <= 0.0 or not is_finite(seconds): return "0:00"
-	var total: = int(round(seconds))
+	var total:= int(round(seconds))
 	return "%d:%02d" % [total / 60, total % 60]

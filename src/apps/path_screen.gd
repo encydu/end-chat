@@ -1,32 +1,6 @@
 class_name PathScreen
 extends Control
 
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
 const S = preload("res://src/apps/path/path_style.gd")
 const G = preload("res://src/apps/path/path_glyph.gd")
 const Canvas = preload("res://src/apps/path/path_canvas.gd")
@@ -37,108 +11,95 @@ const TextureProviderScript = preload("res://src/services/texture_provider.gd")
 const ContentAudienceScript = preload("res://src/services/content_audience.gd")
 const UiPreferencesScript = preload("res://src/services/ui_preferences.gd")
 
+const PHONE_WIDTH:= 540.0
+const TRUNK:= "trunk"
 
-const PHONE_WIDTH: = 540.0
-const TRUNK: = "trunk"
+const TEXTS:= {
+	"title": "Path", "subtitle": "Where you stand with each of them",
+	"here": "You are here", "in_progress": "In progress", "steps": "%d / %d steps", "steps_n": "%d steps",
+	"photos_of": "%d / %d photos", "photos_n": "%d photos",
+	"your_choice": "Your choice", "not_taken": "Not taken", "choice_ahead": "A choice lies ahead",
+	"routes_n": "%d possible routes", "route_current": "Your route", "route_done": "Completed",
+	"route_ahead": "Not reached yet", "route_closed": "Not taken", "route_unwritten": "Not written yet",
+	"end_written": "More is coming", "end_unwritten": "Not written yet",
+	"path_of": "%s's path", "junction": "Fork · %d routes", "open": "See her path",
+	"other_route": "On a route you didn't take", "routes": "Routes", "back": "Back",
+	"no_follow": "Leads nowhere", "elsewhere": "Not on her path", "reserved_here": "What comes next is reserved",
+	"empty": "No story yet.",
+	"waiting": "Waiting", "wait_prologue": "Opens after the prologue", "wait_girl": "Waiting on %s",
+	"wait_story": "Waiting for the story to move on", "skipped": "Skipped", "closed_by": "Closed by your choice with %s",
+	"missed": "This choice was never made in this playthrough, so what follows stays closed.",
+	"choices_n": "%d possible answers", "same_route": "Same route", "skips_one": "Skips 1 step",
+	"skips_n": "Skips %d steps",
+	"ending_unwritten": "Her route isn't written yet", "ending_blocked": "Closed by another of your choices",
+	"ending_dead": "Your choice ended her story here", "only_on": "Depends on your answer",
 
-
-
-const TEXTS: = {
-	"title": "Path", "subtitle": "Where you stand with each of them", 
-	"here": "You are here", "in_progress": "In progress", "steps": "%d / %d steps", "steps_n": "%d steps", 
-	"photos_of": "%d / %d photos", "photos_n": "%d photos", 
-	"your_choice": "Your choice", "not_taken": "Not taken", "choice_ahead": "A choice lies ahead", 
-	"routes_n": "%d possible routes", "route_current": "Your route", "route_done": "Completed", 
-	"route_ahead": "Not reached yet", "route_closed": "Not taken", "route_unwritten": "Not written yet", 
-	"end_written": "More is coming", "end_unwritten": "Not written yet", 
-	"path_of": "%s's path", "junction": "Fork · %d routes", "open": "See her path", 
-	"other_route": "On a route you didn't take", "routes": "Routes", "back": "Back", 
-	"no_follow": "Leads nowhere", "elsewhere": "Not on her path", "reserved_here": "What comes next is reserved", 
-	"empty": "No story yet.", 
-	"waiting": "Waiting", "wait_prologue": "Opens after the prologue", "wait_girl": "Waiting on %s", 
-	"wait_story": "Waiting for the story to move on", "skipped": "Skipped", "closed_by": "Closed by your choice with %s", 
-	"missed": "This choice was never made in this playthrough, so what follows stays closed.", 
-	"choices_n": "%d possible answers", "same_route": "Same route", "skips_one": "Skips 1 step", 
-	"skips_n": "Skips %d steps", 
-	"ending_unwritten": "Her route isn't written yet", "ending_blocked": "Closed by another of your choices", 
-	"ending_dead": "Your choice ended her story here", "only_on": "Depends on your answer", 
-
-	"zoom_chip": "Inner paths", "zoom_inside": "Inside this step", "zoom_choices_n": "%d choices", "zoom_choice_one": "1 choice", 
-	"zoom_photos_only": "No choices in this step: here are its photos.", "zoom_nothing": "Nothing else to see in this step.", 
-	"zoom_end": "End of the step", "zoom_join": "The paths meet again", "zoom_unseen": "A choice to come", 
-	"zoom_missed": "Never came up", "zoom_missed_line": "In this playthrough, the conversation took another path.", 
-	"zoom_answers_n": "%d answers", "zoom_same": "Same outcome, whatever you answer.", "zoom_answer_n": "Answer %d", 
-	"zoom_no_photo": "No photos", "zoom_photo_one": "1 photo", "zoom_photo_of_one": "%d / 1 photo", "zoom_straight": "Goes straight on", "zoom_ends": "Ends the step", 
-	"zoom_rejoins": "Same outcome as another answer", "zoom_rejoins_label": "Same outcome as “%s”", 
-	"zoom_after_label": "After “%s”", "zoom_after_n": "After answer %d", 
+	"zoom_chip": "Inner paths", "zoom_inside": "Inside this step", "zoom_choices_n": "%d choices", "zoom_choice_one": "1 choice",
+	"zoom_photos_only": "No choices in this step: here are its photos.", "zoom_nothing": "Nothing else to see in this step.",
+	"zoom_end": "End of the step", "zoom_join": "The paths meet again", "zoom_unseen": "A choice to come",
+	"zoom_missed": "Never came up", "zoom_missed_line": "In this playthrough, the conversation took another path.",
+	"zoom_answers_n": "%d answers", "zoom_same": "Same outcome, whatever you answer.", "zoom_answer_n": "Answer %d",
+	"zoom_no_photo": "No photos", "zoom_photo_one": "1 photo", "zoom_photo_of_one": "%d / 1 photo", "zoom_straight": "Goes straight on", "zoom_ends": "Ends the step",
+	"zoom_rejoins": "Same outcome as another answer", "zoom_rejoins_label": "Same outcome as “%s”",
+	"zoom_after_label": "After “%s”", "zoom_after_n": "After answer %d",
 }
 
+const ZOOM_IN:= 0.62
+const ZOOM_OUT:= 0.42
 
-
-const ZOOM_IN: = 0.62
-const ZOOM_OUT: = 0.42
-
-
-const ZOOM_GROW_AT: = 0.4
-const ZOOM_GROW: = 0.85
+const ZOOM_GROW_AT:= 0.4
+const ZOOM_GROW:= 0.85
 const ZoomScript = preload("res://src/apps/path/path_zoom.gd")
 const MediaViewerScript = preload("res://src/ui/overlays/media_viewer.gd")
 
-
-
 var engine: StoryEngine
-var phone: = false
+var phone:= false
 
-var frozen: = false
-var clock: = 0.0
-var menu_in: = 1.0
-var open_p: = 0.0
-var unfold: = 1.0
-var scroll: = 0.0
-var scroll_x: = 0.0
-var swap_p: = 1.0
-var screen: = "menu"
-var hover_index: = -1
+var frozen:= false
+var clock:= 0.0
+var menu_in:= 1.0
+var open_p:= 0.0
+var unfold:= 1.0
+var scroll:= 0.0
+var scroll_x:= 0.0
+var swap_p:= 1.0
+var screen:= "menu"
+var hover_index:= -1
 
+var menu_builds:= 0
+var path_builds:= 0
+var card_updates:= 0
+var last_menu_ms:= 0.0
+var last_path_ms:= 0.0
 
-var menu_builds: = 0
-var path_builds: = 0
-var card_updates: = 0
-var last_menu_ms: = 0.0
-var last_path_ms: = 0.0
-
-var W: = PHONE_WIDTH
-var H: = 1000.0
-var _k: = 1.0
+var W:= PHONE_WIDTH
+var H:= 1000.0
+var _k:= 1.0
 var _stage: Control
-
-
 
 var _container: SubViewportContainer
 var _vp: SubViewport
-var _stage_phone: = false
+var _stage_phone:= false
 var _bg: Control
 var _stars: Array = []
-var _layout_key: = ""
-var _model_revision: = -1
+var _layout_key:= ""
+var _model_revision:= -1
 var _girls: Array = []
 var _girl_revisions: Dictionary = {}
-
 
 var _menu: Control
 var _menu_body: Control
 var _menu_header: Control
 var _cards: Array = []
-var _menu_scroll: = 0.0
-var _menu_height: = 0.0
+var _menu_scroll:= 0.0
+var _menu_height:= 0.0
 var _menu_pill: Control
 
-
-var _girl_index: = -1
+var _girl_index:= -1
 var _girl: Dictionary = {}
 var _plan: Dictionary = {}
 var _focus: Dictionary = {}
-var _accent: = Color("8e7dff")
+var _accent:= Color("8e7dff")
 var _path: Control
 var _scroll_box: Control
 var _content: Control
@@ -150,77 +111,71 @@ var _hero_portrait: TextureRect
 var _flyer: TextureRect
 var _sticky: Control
 var _here_pill: Control
-var _geom_dirty: = 0
-var _lit_total: = 0.0
-var _beacon_y: = -1.0
-var _reveal_top: = 0.0
-var _geom_sig: = 0.0
-var _swap_y: = 1000000000.0
-var _avatar_x: = 0.0
-var _swap_dir: = 1.0
-var _content_h: = 0.0
-var _lanes_w: = 0.0
-var _swap_from: = -1
-
+var _geom_dirty:= 0
+var _lit_total:= 0.0
+var _beacon_y:= -1.0
+var _reveal_top:= 0.0
+var _geom_sig:= 0.0
+var _swap_y:= 1000000000.0
+var _avatar_x:= 0.0
+var _swap_dir:= 1.0
+var _content_h:= 0.0
+var _lanes_w:= 0.0
+var _swap_from:= -1
 
 var _hits: Array = []
-var _press: = false
-var _press_pos: = Vector2.ZERO
-var _last_pos: = Vector2.ZERO
-var _dragging: = false
-var _drag_axis: = ""
-var _vel: = Vector2.ZERO
-var _scroll_goal: = -1.0
+var _press:= false
+var _press_pos:= Vector2.ZERO
+var _last_pos:= Vector2.ZERO
+var _dragging:= false
+var _drag_axis:= ""
+var _vel:= Vector2.ZERO
+var _scroll_goal:= -1.0
 var _lazy: Array = []
 
+var _open_dir:= 0
+var _unfold_run:= false
+var _menu_run:= false
+var _swap_run:= false
 
-var _open_dir: = 0
-var _unfold_run: = false
-var _menu_run: = false
-var _swap_run: = false
-
-
-var zoom_p: = 0.0
-var zoom_opens: = 0
-var _zoom_dir: = 0
+var zoom_p:= 0.0
+var zoom_opens:= 0
+var _zoom_dir:= 0
 var _zoom: Control
-var _zoom_step: = ""
+var _zoom_step:= ""
 var _zoom_lens: Control
 var _lens_box: StyleBoxFlat
 var _zoom_flyer: Label
-var _zoom_from: = Rect2()
-var _zoom_title_from: = Rect2()
-var _zoom_title_size: = 16.0
-var _zoom_focus: = Vector2.ZERO
+var _zoom_from:= Rect2()
+var _zoom_title_from:= Rect2()
+var _zoom_title_size:= 16.0
+var _zoom_focus:= Vector2.ZERO
 var _zoom_origin_label: Label
-var _zoom_unfold_run: = false
-var _zoom_swipe: = 0.0
+var _zoom_unfold_run:= false
+var _zoom_swipe:= 0.0
 var _viewer: Node
 var _left_back: Control
 
-
-
-func _init() -> void :
+func _init() -> void:
 	set_meta("desktop_native_layout", true)
 	mouse_filter = Control.MOUSE_FILTER_STOP
 	clip_contents = true
 	focus_mode = Control.FOCUS_NONE
 
-func setup(value: StoryEngine = null) -> void :
+func setup(value: StoryEngine = null) -> void:
 	if value != null: engine = value
 	if engine == null and Engine.has_meta("ec_story_engine"):
 		engine = Engine.get_meta("ec_story_engine") as StoryEngine
 	if is_inside_tree(): _sync(true)
 
-func set_compact_layout(compact: bool) -> void :
+func set_compact_layout(compact: bool) -> void:
 	if phone == compact and _stage != null: return
 	phone = compact
 	_layout_key = ""
 	if is_inside_tree(): call_deferred("_sync", true)
 
-func refresh() -> void :
+func refresh() -> void:
 	_sync(false)
-
 
 func handle_back() -> bool:
 
@@ -236,15 +191,14 @@ func handle_back() -> bool:
 		return true
 	return false
 
-func _ready() -> void :
+func _ready() -> void:
 	if engine == null and Engine.has_meta("ec_story_engine"):
 		engine = Engine.get_meta("ec_story_engine") as StoryEngine
 	set_process(is_visible_in_tree())
 
-
 	call_deferred("_sync", false)
 
-func _notification(what: int) -> void :
+func _notification(what: int) -> void:
 	if what == NOTIFICATION_VISIBILITY_CHANGED and is_inside_tree():
 		set_process(is_visible_in_tree())
 		if is_visible_in_tree():
@@ -256,7 +210,7 @@ func _notification(what: int) -> void :
 	elif what == NOTIFICATION_RESIZED and is_inside_tree():
 		call_deferred("_sync", false)
 
-func _ensure_stage() -> void :
+func _ensure_stage() -> void:
 	if _stage != null and _stage_phone == phone: return
 	if _stage != null:
 
@@ -301,30 +255,25 @@ func _ensure_stage() -> void :
 	_bg.draw.connect(_draw_night)
 	_stage.add_child(_bg)
 
-
-
-
-
-func _sync(force: bool) -> void :
+func _sync(force: bool) -> void:
 	if not is_inside_tree(): return
 	_ensure_stage()
-	var logical: = _logical_size()
-	var key: = "%s|%d|%d|%s" % [phone, int(logical.x), int(logical.y), UiPreferencesScript.get_language_id()]
-	var relayout: = key != _layout_key
-
+	var logical:= _logical_size()
+	var key:= "%s|%d|%d|%s" % [phone, int(logical.x), int(logical.y), UiPreferencesScript.get_language_id()]
+	var relayout:= key != _layout_key
 
 	if relayout and _menu != null and not is_visible_in_tree(): return
 	var model: Dictionary = PathServiceScript.model(engine) if engine != null else {"girls": [], "revision": -1}
 	var girls: Array = model.get("girls", [])
-	var revision: = int(model.get("revision", -1))
+	var revision:= int(model.get("revision", -1))
 	if not relayout and not force and revision == _model_revision and _menu != null: return
-	var same_girls: = girls.size() == _girls.size()
+	var same_girls:= girls.size() == _girls.size()
 	if same_girls:
 		for i in girls.size():
 			if str(girls[i].get("id", "")) != str(_girls[i].get("id", "")): same_girls = false
 	var changed: Array = []
 	for i in girls.size():
-		var id: = str(girls[i].get("id", ""))
+		var id:= str(girls[i].get("id", ""))
 		if int(girls[i].get("revision", -1)) != int(_girl_revisions.get(id, -2)): changed.append(i)
 	_girls = girls
 	_model_revision = revision
@@ -347,30 +296,30 @@ func _sync(force: bool) -> void :
 		_refresh_zoom(false)
 
 func _logical_size() -> Vector2:
-	var sz: = size
+	var sz:= size
 	if sz.x < 2.0 or sz.y < 2.0: sz = Vector2(1080, 1920) if phone else Vector2(1280, 860)
 	if phone:
-		var k: = sz.x / PHONE_WIDTH
+		var k:= sz.x / PHONE_WIDTH
 		return Vector2(PHONE_WIDTH, sz.y / k)
 	return sz
 
-func _apply_size(logical: Vector2) -> void :
+func _apply_size(logical: Vector2) -> void:
 	W = logical.x
 	H = logical.y
 	_k = size.x / W if size.x > 2.0 else 1.0
 	_stage.size = Vector2(W, H)
 	if _vp != null:
-		var px: = Vector2i(int(ceil(maxf(size.x, 2.0))), int(ceil(maxf(size.y, 2.0))))
+		var px:= Vector2i(int(ceil(maxf(size.x, 2.0))), int(ceil(maxf(size.y, 2.0))))
 		_container.position = Vector2.ZERO
 		_container.size = Vector2(px)
 		_vp.size = px
 		_vp.size_2d_override = Vector2i(int(W), int(ceil(H)))
 	_bg.size = _stage.size
 	_stars.clear()
-	var rng: = RandomNumberGenerator.new()
+	var rng:= RandomNumberGenerator.new()
 	rng.seed = 7
 	for i in (90 if phone else 120):
-		_stars.append({"p": Vector2(rng.randf() * W, rng.randf() * H * 1.6), "r": rng.randf_range(0.5, 1.5), 
+		_stars.append({"p": Vector2(rng.randf() * W, rng.randf() * H * 1.6), "r": rng.randf_range(0.5, 1.5),
 			"ph": rng.randf() * TAU, "d": rng.randf_range(0.15, 0.5)})
 
 func t(key: String) -> String:
@@ -389,16 +338,14 @@ func _summary(i: int) -> Dictionary:
 func _texture(path: String) -> Texture2D:
 	return TextureProviderScript.load_texture(path) if not path.is_empty() else null
 
-
-
-func _draw_night() -> void :
+func _draw_night() -> void:
 	_bg.draw_rect(Rect2(Vector2.ZERO, _bg.size), S.NIGHT)
-	var k: = open_p if screen == "path" else 0.0
-	var a: = Color("6d4cff").lerp(_accent, k)
-	var b: = Color("ff5fa2").lerp(_accent.lerp(Color("6d4cff"), 0.5), k)
-	var sc: = scroll if screen == "path" else _menu_scroll
-	var par: = sc * 0.12
-	var drift: = Vector2(sin(clock * 0.21), cos(clock * 0.17)) * 18.0
+	var k:= open_p if screen == "path" else 0.0
+	var a:= Color("6d4cff").lerp(_accent, k)
+	var b:= Color("ff5fa2").lerp(_accent.lerp(Color("6d4cff"), 0.5), k)
+	var sc:= scroll if screen == "path" else _menu_scroll
+	var par:= sc * 0.12
+	var drift:= Vector2(sin(clock * 0.21), cos(clock * 0.17)) * 18.0
 	if phone:
 		S.draw_glow(_bg, Vector2(W * 0.85, 120 - par) + drift, 420, Color(a, 0.3))
 		S.draw_glow(_bg, Vector2(W * 0.05, 620 - par) - drift, 380, Color(b, 0.13))
@@ -410,13 +357,11 @@ func _draw_night() -> void :
 	for s in _stars:
 		var p: Vector2 = s.p
 		p.y = fposmod(p.y - sc * float(s.d), H * 1.6) - H * 0.3
-		var tw: = 0.35 + 0.65 * (0.5 + 0.5 * sin(clock * 1.3 + float(s.ph)))
+		var tw:= 0.35 + 0.65 * (0.5 + 0.5 * sin(clock * 1.3 + float(s.ph)))
 		_bg.draw_circle(p, float(s.r), Color(1, 1, 1, 0.22 * tw), true, -1.0, true)
 
-
-
-func _build_menu() -> void :
-	var started: = Time.get_ticks_usec()
+func _build_menu() -> void:
+	var started:= Time.get_ticks_usec()
 	menu_builds += 1
 	if _menu != null:
 		_menu.queue_free()
@@ -437,13 +382,13 @@ func _build_menu() -> void :
 	_menu_header.size = Vector2(W, 140)
 	_menu_header.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_menu_body.add_child(_menu_header)
-	var x0: = 24.0 if phone else 56.0
-	var y0: = 22.0 if phone else 40.0
-	var title: = S.label(t("title"), 46 if phone else 44, S.INK, 700)
+	var x0:= 24.0 if phone else 56.0
+	var y0:= 22.0 if phone else 40.0
+	var title:= S.label(t("title"), 46 if phone else 44, S.INK, 700)
 	title.position = Vector2(x0, y0)
 	_menu_header.add_child(title)
-	var seen: = 0
-	var total: = 0
+	var seen:= 0
+	var total:= 0
 	for g in _girls:
 		seen += int(g.get("photos_unlocked", 0))
 		total += int(g.get("photos_total", 0))
@@ -451,19 +396,19 @@ func _build_menu() -> void :
 	_menu_header.add_child(_menu_pill)
 	_menu_pill.reset_size()
 	_menu_pill.position = Vector2(W - x0 - _menu_pill.size.x, y0 + 12)
-	var sub: = S.wrap(S.label(t("subtitle"), 17, S.DIM), 2)
+	var sub:= S.wrap(S.label(t("subtitle"), 17, S.DIM), 2)
 	sub.position = Vector2(x0 + 2, y0 + (62 if phone else 60))
 	sub.size.x = W - x0 * 2 - (0.0 if phone else 300.0)
 	_menu_header.add_child(sub)
 
 	if _girls.is_empty():
-		var empty: = S.wrap(S.label(t("empty"), 18, S.DIM), 3)
+		var empty:= S.wrap(S.label(t("empty"), 18, S.DIM), 3)
 		empty.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 		empty.position = Vector2(x0, H * 0.42)
 		empty.size.x = W - x0 * 2
 		_menu_body.add_child(empty)
 	for i in _girls.size():
-		var card: = _menu_card(i)
+		var card:= _menu_card(i)
 		_menu_body.add_child(card.slot)
 		_cards.append(card)
 	_menu_height = 0.0
@@ -474,58 +419,58 @@ func _build_menu() -> void :
 func _menu_slot_rect(i: int) -> Rect2:
 	if phone:
 		return Rect2(16, 142 + i * 256, W - 32, 256)
-	var n: = maxi(1, _girls.size())
-	var cols: = clampi(int(floor((W - 112.0 + 20.0) / 220.0)), 1, n)
-	var cw: = minf(300.0, (W - 112.0 - (cols - 1) * 20.0) / cols)
-	var row: = i / cols
-	var col: = i % cols
-	var used: = cols * cw + (cols - 1) * 20.0
-	var left: = (W - used) * 0.5
+	var n:= maxi(1, _girls.size())
+	var cols:= clampi(int(floor((W - 112.0 + 20.0) / 220.0)), 1, n)
+	var cw:= minf(300.0, (W - 112.0 - (cols - 1) * 20.0) / cols)
+	var row:= i / cols
+	var col:= i % cols
+	var used:= cols * cw + (cols - 1) * 20.0
+	var left:= (W - used) * 0.5
 	return Rect2(left + col * (cw + 20.0), 150 + row * 572, cw, 540)
 
-func _update_card(i: int) -> void :
+func _update_card(i: int) -> void:
 	if i < 0 or i >= _cards.size(): return
 	card_updates += 1
 	var old: Dictionary = _cards[i]
-	var index: = (old.slot as Control).get_index()
+	var index:= (old.slot as Control).get_index()
 	_hits = _hits.filter( func(h: Dictionary) -> bool: return not (str(h.kind) == "girl" and int(h.index) == i))
 	(old.slot as Control).queue_free()
-	var card: = _menu_card(i)
+	var card:= _menu_card(i)
 	_menu_body.add_child(card.slot)
 	_menu_body.move_child(card.slot, index)
 	_cards[i] = card
 
-	var seen: = 0
-	var total: = 0
+	var seen:= 0
+	var total:= 0
 	for g in _girls:
 		seen += int(g.get("photos_unlocked", 0))
 		total += int(g.get("photos_total", 0))
-	var label: = _menu_pill.find_child("Count", true, false) as Label
+	var label:= _menu_pill.find_child("Count", true, false) as Label
 	if label != null: label.text = "%d / %d" % [seen, total]
 
 func _photo_pill(seen: int, total: int, big: bool = false) -> PanelContainer:
-	var p: = S.panel(S.GLASS, 99, 12 if big else 9, 7 if big else 4, S.GLASS_STROKE)
-	var r: = S.hbox(7)
+	var p:= S.panel(S.GLASS, 99, 12 if big else 9, 7 if big else 4, S.GLASS_STROKE)
+	var r:= S.hbox(7)
 	p.add_child(r)
 	r.add_child(G.make("camera", 16 if big else 13, S.DIM))
-	var l: = S.label("%d / %d" % [seen, total], 15 if big else 13, S.INK, 600)
+	var l:= S.label("%d / %d" % [seen, total], 15 if big else 13, S.INK, 600)
 	l.name = "Count"
 	r.add_child(l)
 	return p
 
 func _chip(text: String, color: Color, size_: int = 13, filled: bool = false) -> PanelContainer:
 
-	var p: = S.panel(Color(S.NIGHT_2.lerp(color, 0.22 if filled else 0.16), 0.88), 99, 9, 3, Color(color, 0.5))
-	var r: = S.hbox(6)
+	var p:= S.panel(Color(S.NIGHT_2.lerp(color, 0.22 if filled else 0.16), 0.88), 99, 9, 3, Color(color, 0.5))
+	var r:= S.hbox(6)
 	p.add_child(r)
 	r.add_child(G.make("dot", size_ - 1, color))
 	r.add_child(S.label(text, size_, color.lightened(0.45), 600))
 	return p
 
 func _tier_pill(tier: int, size_: int = 12) -> PanelContainer:
-	var c: = S.tier_color(tier)
-	var p: = S.panel(Color(c, 0.16), 99, 8, 3, Color(c, 0.5))
-	var r: = S.hbox(5)
+	var c:= S.tier_color(tier)
+	var p:= S.panel(Color(c, 0.16), 99, 8, 3, Color(c, 0.5))
+	var r:= S.hbox(5)
 	p.add_child(r)
 	r.add_child(G.make("lock", size_ + 1, c.lightened(0.4)))
 	r.add_child(S.label(_tier_text(tier), size_, c.lightened(0.5), 700))
@@ -533,10 +478,10 @@ func _tier_pill(tier: int, size_: int = 12) -> PanelContainer:
 
 func _menu_card(i: int) -> Dictionary:
 	var g: Dictionary = _girls[i]
-	var sm: = _summary(i)
-	var accent: = S.girl_accent(i)
-	var slot_rect: = _menu_slot_rect(i)
-	var slot: = Control.new()
+	var sm:= _summary(i)
+	var accent:= S.girl_accent(i)
+	var slot_rect:= _menu_slot_rect(i)
+	var slot:= Control.new()
 	slot.name = "Girl_%s" % str(g.get("id", i))
 	slot.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	slot.position = slot_rect.position
@@ -549,18 +494,17 @@ func _menu_card(i: int) -> Dictionary:
 	else:
 		card_rect = Rect2(0, 70, slot_rect.size.x, 470)
 		pr_h = 560.0
-	var rad: = 30 if phone else 26
+	var rad:= 30 if phone else 26
 
-
-	var card: = Control.new()
+	var card:= Control.new()
 	card.position = card_rect.position
 	card.size = card_rect.size
 	card.clip_contents = true
 	card.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	card.draw.connect( func() -> void :
+	card.draw.connect( func() -> void:
 		card.draw_style_box(S.box(S.NIGHT_2.lerp(accent, 0.09), rad), Rect2(Vector2.ZERO, card.size)))
 	slot.add_child(card)
-	var light: = Control.new()
+	var light:= Control.new()
 	light.size = card.size
 	light.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	light.draw.connect(_draw_card_light.bind(light, accent, i))
@@ -568,17 +512,16 @@ func _menu_card(i: int) -> Dictionary:
 	S.rounded(light, card.size, rad)
 	card.add_child(light)
 
-
-	var pclip: = Control.new()
+	var pclip:= Control.new()
 	pclip.position = Vector2(0, card_rect.position.y - (54 if phone else 76))
 	pclip.size = Vector2(card_rect.size.x, card_rect.end.y - pclip.position.y)
 	pclip.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	slot.add_child(pclip)
-	var portrait: = TextureRect.new()
+	var portrait:= TextureRect.new()
 	portrait.texture = _texture(str(g.get("portrait", "")))
 	portrait.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 	portrait.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT
-	var asp: = 0.684
+	var asp:= 0.684
 	if portrait.texture != null and portrait.texture.get_height() > 0:
 		asp = float(portrait.texture.get_width()) / float(portrait.texture.get_height())
 	portrait.size = Vector2(pr_h * asp, pr_h)
@@ -589,15 +532,13 @@ func _menu_card(i: int) -> Dictionary:
 	portrait.pivot_offset = Vector2(portrait.size.x * 0.5, portrait.size.y)
 	portrait.mouse_filter = Control.MOUSE_FILTER_IGNORE
 
-
 	S.rounded(portrait, Vector2(pclip.size.x, pclip.size.y + 200.0), rad, Vector2( - portrait.position.x, -200.0))
 	pclip.add_child(portrait)
 
-
-	var info: = Control.new()
+	var info:= Control.new()
 	info.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	slot.add_child(info)
-	var col: = S.vbox(6)
+	var col:= S.vbox(6)
 	info.add_child(col)
 	col.add_child(S.one_line(S.label(str(g.get("name", "")), 34 if phone else 30, S.INK, 700)))
 	var card_info: Dictionary = sm.get("card", {})
@@ -606,36 +547,36 @@ func _menu_card(i: int) -> Dictionary:
 		col.add_child(S.wrap(S.label(t("other_route"), 14, S.FAINT), 2))
 	else:
 		if not str(card_info.get("name", "")).is_empty():
-			var chip_row: = S.hbox(0)
+			var chip_row:= S.hbox(0)
 			chip_row.add_child(_chip(str(card_info.name), S.route_color(str(card_info.get("color_kind", TRUNK)))))
 			col.add_child(chip_row)
 		col.add_child(S.spacer(2))
 		col.add_child(S.label(t("here").to_upper(), 11, Color(accent, 0.95), 700, 2))
-		var where: = str(here_step.get("title", ""))
+		var where:= str(here_step.get("title", ""))
 		if not str((g.get("position", {}) as Dictionary).get("fork", "")).is_empty(): where = t("choice_ahead")
 		elif where.is_empty(): where = _ending_text(g)
 		col.add_child(S.wrap(S.label(where, 17, S.INK, 600), 1 if phone else 2))
-	var stats: = S.hbox(14)
-	var st_col: = S.vbox(5)
-	var steps_total: = int(card_info.get("steps_total", 0))
-	var steps_done: = int(card_info.get("steps_done", 0))
+	var stats:= S.hbox(14)
+	var st_col:= S.vbox(5)
+	var steps_total:= int(card_info.get("steps_total", 0))
+	var steps_done:= int(card_info.get("steps_done", 0))
 	if steps_total > 0:
 		st_col.add_child(S.label(t("steps") % [steps_done, steps_total], 13, S.DIM, 600))
-		var bar: = Control.new()
+		var bar:= Control.new()
 		bar.custom_minimum_size = Vector2(110 if phone else 120, 5)
 		bar.mouse_filter = Control.MOUSE_FILTER_IGNORE
-		var ratio: = float(steps_done) / maxf(1.0, float(steps_total))
-		bar.draw.connect( func() -> void :
+		var ratio:= float(steps_done) / maxf(1.0, float(steps_total))
+		bar.draw.connect( func() -> void:
 			bar.draw_style_box(S.box(Color(1, 1, 1, 0.1), 3), Rect2(Vector2.ZERO, bar.size))
 			bar.draw_style_box(S.box(accent, 3), Rect2(Vector2.ZERO, Vector2(maxf(6.0, bar.size.x * ratio), bar.size.y))))
 		st_col.add_child(bar)
 		stats.add_child(st_col)
-	var cam: = S.hbox(5)
+	var cam:= S.hbox(5)
 	cam.add_child(G.make("camera", 14, S.DIM))
 	cam.add_child(S.label("%d / %d" % [int(g.get("photos_unlocked", 0)), int(g.get("photos_total", 0))], 13, S.INK, 600))
 	stats.add_child(cam)
 	if int(sm.get("locked", 0)) > 0:
-		var lk: = S.hbox(4)
+		var lk:= S.hbox(4)
 		lk.add_child(G.make("lock", 13, S.FAINT))
 		lk.add_child(S.label(str(int(sm.locked)), 13, S.DIM, 600))
 		stats.add_child(lk)
@@ -646,24 +587,23 @@ func _menu_card(i: int) -> Dictionary:
 		col.size.x = card_rect.size.x * 0.56
 		info.add_child(stats)
 		stats.position = Vector2(0, card_rect.size.y - 46)
-		var side_fade: = S.fade_rect(Vector2(card_rect.size.x * 0.75, card_rect.size.y), true)
+		var side_fade:= S.fade_rect(Vector2(card_rect.size.x * 0.75, card_rect.size.y), true)
 		S.rounded(side_fade, card_rect.size, rad)
 		card.add_child(side_fade)
 	else:
 
-
-		var fade_layer: = Control.new()
+		var fade_layer:= Control.new()
 		fade_layer.position = card_rect.position
 		fade_layer.size = card_rect.size
 		fade_layer.clip_contents = true
 		fade_layer.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		slot.add_child(fade_layer)
 		slot.move_child(fade_layer, info.get_index())
-		var fade: = S.fade_rect(Vector2(card_rect.size.x, 330), false)
+		var fade:= S.fade_rect(Vector2(card_rect.size.x, 330), false)
 		fade.position = Vector2(0, card_rect.size.y - 330)
 		S.rounded(fade, card_rect.size, rad, Vector2(0, - (card_rect.size.y - 330)))
 		fade_layer.add_child(fade)
-		var fade2: = S.fade_rect(Vector2(card_rect.size.x, 250), false)
+		var fade2:= S.fade_rect(Vector2(card_rect.size.x, 250), false)
 		fade2.position = Vector2(0, card_rect.size.y - 250)
 		S.rounded(fade2, card_rect.size, rad, Vector2(0, - (card_rect.size.y - 250)))
 		fade_layer.add_child(fade2)
@@ -677,7 +617,7 @@ func _menu_card(i: int) -> Dictionary:
 		col.add_child(S.spacer(6))
 
 		stats.remove_child(cam)
-		var line2: = S.hbox(14)
+		var line2:= S.hbox(14)
 		line2.add_child(cam)
 		for extra in stats.get_children():
 			if extra != st_col:
@@ -687,20 +627,20 @@ func _menu_card(i: int) -> Dictionary:
 		col.add_child(line2)
 		info.position = Vector2(18, card_rect.end.y - 56)
 		col.resized.connect(_pin_above.bind(col))
-	var edge: = Control.new()
+	var edge:= Control.new()
 	edge.position = card_rect.position
 	edge.size = card_rect.size
 	edge.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	slot.add_child(edge)
-	edge.draw.connect( func() -> void :
-		var hov: = hover_index == i
+	edge.draw.connect( func() -> void:
+		var hov:= hover_index == i
 		var b: StyleBoxFlat = S.box(Color.TRANSPARENT, rad, Color(accent, 0.75) if hov else Color(1, 1, 1, 0.1), 2 if hov else 1).duplicate()
 		b.draw_center = false
 		edge.draw_style_box(b, Rect2(Vector2.ZERO, edge.size)))
 	var hint: Control = null
 	if not phone:
 		hint = S.panel(Color(S.NIGHT, 0.7), 99, 10, 5, Color(accent, 0.5))
-		var open_row: = S.hbox(6)
+		var open_row:= S.hbox(6)
 		hint.add_child(open_row)
 		open_row.add_child(S.label(t("open"), 12, accent.lightened(0.35), 700))
 		open_row.add_child(G.make("arrow_right", 13, accent.lightened(0.35)))
@@ -710,17 +650,14 @@ func _menu_card(i: int) -> Dictionary:
 
 		info.position.y -= 34
 	_hits.append({"kind": "girl", "index": i, "node": edge})
-	return {"slot": slot, "card": card, "light": light, "portrait": portrait, "pclip": pclip, "info": info, 
+	return {"slot": slot, "card": card, "light": light, "portrait": portrait, "pclip": pclip, "info": info,
 		"edge": edge, "hint": hint, "base_y": slot.position.y, "accent": accent, "rect": card_rect}
 
-
-func _pin_above(col: Control) -> void :
+func _pin_above(col: Control) -> void:
 	if is_instance_valid(col): col.position.y = - col.size.y
 
-func _pin_routes(routes: Control, floor_y: float) -> void :
+func _pin_routes(routes: Control, floor_y: float) -> void:
 	if is_instance_valid(routes): routes.position.y = maxf(floor_y, H - 24.0 - routes.size.y)
-
-
 
 func _ending_text(g: Dictionary) -> String:
 	match str(g.get("ending", "written")):
@@ -728,15 +665,15 @@ func _ending_text(g: Dictionary) -> String:
 		"blocked":
 			for r in g.get("routes", []):
 				for st in (r as Dictionary).get("steps", []):
-					var line: = _closed_by_line(st)
+					var line:= _closed_by_line(st)
 					if (st as Dictionary).has("closed_by") and not line.is_empty(): return line
 			return t("ending_blocked")
 		"dead_end": return t("ending_dead")
 	return t("end_written")
 
-func _draw_card_light(light: Control, accent: Color, i: int) -> void :
-	var sz: = light.size
-	var hov: = hover_index == i
+func _draw_card_light(light: Control, accent: Color, i: int) -> void:
+	var sz:= light.size
+	var hov:= hover_index == i
 	if phone:
 		S.draw_glow(light, Vector2(sz.x * 0.78, sz.y * 0.35), 210, Color(accent, 0.5 if hov else 0.4))
 		S.draw_glow(light, Vector2(sz.x * 0.1, sz.y * 1.05), 170, Color(accent, 0.12))
@@ -744,21 +681,18 @@ func _draw_card_light(light: Control, accent: Color, i: int) -> void :
 		S.draw_glow(light, Vector2(sz.x * 0.5, sz.y * 0.3), 230, Color(accent, 0.55 if hov else 0.38))
 		S.draw_glow(light, Vector2(sz.x * 0.5, sz.y * 1.0), 200, Color(accent, 0.18))
 
-	var ph: = fmod(clock + i * 1.3, 7.0) / 1.1
+	var ph:= fmod(clock + i * 1.3, 7.0) / 1.1
 	if ph < 1.0:
-		var x: = lerpf( - sz.x * 0.4, sz.x * 1.4, ph)
-		var pts: = PackedVector2Array([Vector2(x, 0), Vector2(x + 46, 0), Vector2(x - 74, sz.y), Vector2(x - 120, sz.y)])
+		var x:= lerpf( - sz.x * 0.4, sz.x * 1.4, ph)
+		var pts:= PackedVector2Array([Vector2(x, 0), Vector2(x + 46, 0), Vector2(x - 74, sz.y), Vector2(x - 120, sz.y)])
 		light.draw_colored_polygon(pts, Color(1, 1, 1, 0.05 * sin(ph * PI)))
-
-
 
 func girl_index_of(girl_id: String) -> int:
 	for i in _girls.size():
 		if str(_girls[i].get("id", "")) == girl_id: return i
 	return -1
 
-
-func open_girl(i: int, animated: bool = true) -> void :
+func open_girl(i: int, animated: bool = true) -> void:
 	if i < 0 or i >= _girls.size(): return
 	_girl_index = i
 	_accent = S.girl_accent(i)
@@ -782,14 +716,14 @@ func open_girl(i: int, animated: bool = true) -> void :
 		unfold = 1.0
 		_open_dir = 0
 
-func go_back(animated: bool = true) -> void :
+func go_back(animated: bool = true) -> void:
 	if screen != "path": return
 	if animated and not frozen:
 		_open_dir = -1
 	else:
 		_close_path_now()
 
-func _close_path_now() -> void :
+func _close_path_now() -> void:
 	_close_zoom_now()
 	screen = "menu"
 	open_p = 0.0
@@ -811,34 +745,32 @@ func _close_path_now() -> void :
 	if _flyer != null: _flyer.visible = false
 	_bg.queue_redraw()
 
-
-func focus_option(fork_id: String, index: int) -> void :
+func focus_option(fork_id: String, index: int) -> void:
 	if screen != "path": return
-	var before: = -1
+	var before:= -1
 	for r in _rows:
 		if str((r.plan as Dictionary).get("fork", "")) == fork_id and str(r.kind) == "fork":
 			before = int((r.plan as Dictionary).get("focus", -1))
 	_focus[fork_id] = index
 	_rebuild_with_swap(fork_id, 1.0 if index > before else -1.0)
 
-
-func focus_route(route_id: String) -> void :
+func focus_route(route_id: String) -> void:
 	if screen != "path": return
-	var routes: = {}
+	var routes:= {}
 	for r in _girl.get("routes", []): routes[str(r.id)] = r
-	var forks: = {}
+	var forks:= {}
 	for f in _girl.get("forks", []): forks[str(f.id)] = f
-	var cursor: = route_id
-	var guard: = 0
+	var cursor:= route_id
+	var guard:= 0
 	while not cursor.is_empty() and cursor != TRUNK and routes.has(cursor) and guard < 16:
 		guard += 1
-		var fork_id: = str(routes[cursor].get("fork", ""))
+		var fork_id:= str(routes[cursor].get("fork", ""))
 		if forks.has(fork_id):
 			var options: Array = forks[fork_id].get("options", [])
 			for j in options.size():
 				if str(options[j].get("route", "")) == cursor: _focus[fork_id] = j
 
-			var up: = str(forks[fork_id].get("parent_fork", ""))
+			var up:= str(forks[fork_id].get("parent_fork", ""))
 			if forks.has(up):
 				var upo: Array = forks[up].get("options", [])
 				for j in upo.size():
@@ -853,8 +785,8 @@ func focus_route(route_id: String) -> void :
 			_scroll_to(maxf(0.0, _row_top(r) - (220.0 if phone else 120.0)))
 			break
 
-func _rebuild_with_swap(fork_id: String, direction: float = 1.0) -> void :
-	var keep: = scroll
+func _rebuild_with_swap(fork_id: String, direction: float = 1.0) -> void:
+	var keep:= scroll
 	_build_path(true)
 	scroll = keep
 	_swap_from = -1
@@ -870,12 +802,10 @@ func _rebuild_with_swap(fork_id: String, direction: float = 1.0) -> void :
 	swap_p = 0.0 if not frozen else 1.0
 	_swap_run = not frozen
 
-
-
-func _build_path(keep_scroll: bool) -> void :
-	var started: = Time.get_ticks_usec()
+func _build_path(keep_scroll: bool) -> void:
+	var started:= Time.get_ticks_usec()
 	path_builds += 1
-	var keep: = scroll
+	var keep:= scroll
 	if _path != null: _path.queue_free()
 	_rows.clear()
 	_lanes.clear()
@@ -897,21 +827,21 @@ func _build_path(keep_scroll: bool) -> void :
 	last_path_ms = float(Time.get_ticks_usec() - started) / 1000.0
 
 func _here_card() -> Dictionary:
-	var owner: = str(_plan.get("here_route", ""))
+	var owner:= str(_plan.get("here_route", ""))
 	for c in _plan.get("cards", []):
 		if str(c.route) == owner: return c
 	return {}
 
-func _hero_stats(col: VBoxContainer, horizontal: bool) -> void :
-	var card: = _here_card()
-	var sm: = Plan.summary(_girl, _girls)
+func _hero_stats(col: VBoxContainer, horizontal: bool) -> void:
+	var card:= _here_card()
+	var sm:= Plan.summary(_girl, _girls)
 	var rows: Array = []
 	if not card.is_empty():
-		var chip_row: = S.hbox(0)
+		var chip_row:= S.hbox(0)
 		chip_row.add_child(_chip(str(card.name), S.route_color(str(card.color_kind)), 14 if phone else 13, true))
 		col.add_child(chip_row)
 	col.add_child(S.spacer(6 if phone else 4))
-	var line: = S.hbox(8)
+	var line:= S.hbox(8)
 	col.add_child(line)
 	var steps_card: Dictionary = sm.get("card", {})
 	if int(steps_card.get("steps_total", 0)) > 0:
@@ -921,45 +851,44 @@ func _hero_stats(col: VBoxContainer, horizontal: bool) -> void :
 			col.add_child(line)
 	line.add_child(_photo_pill(int(_girl.get("photos_unlocked", 0)), int(_girl.get("photos_total", 0))))
 	if int(sm.get("locked", 0)) > 0:
-		var lk: = S.panel(S.GLASS, 99, 9, 4, S.GLASS_STROKE)
-		var lkr: = S.hbox(5)
+		var lk:= S.panel(S.GLASS, 99, 9, 4, S.GLASS_STROKE)
+		var lkr:= S.hbox(5)
 		lk.add_child(lkr)
 		lkr.add_child(G.make("lock", 13, S.DIM))
 		lkr.add_child(S.label(str(int(sm.locked)), 13, S.INK, 600))
 		line.add_child(lk)
 
 func _stat_block(text: String) -> Control:
-	var p: = S.panel(S.GLASS, 99, 10, 4, S.GLASS_STROKE)
+	var p:= S.panel(S.GLASS, 99, 10, 4, S.GLASS_STROKE)
 	p.add_child(S.label(text, 13, S.INK, 600))
 	return p
 
-func _build_path_phone() -> void :
+func _build_path_phone() -> void:
 	_scroll_box = _path
 	_content = Control.new()
 	_content.size = Vector2(W, 4000)
 	_content.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_path.add_child(_content)
 
-
-	var hero: = Control.new()
+	var hero:= Control.new()
 	hero.size = Vector2(W, 360)
 	hero.clip_contents = true
 	hero.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_content.add_child(hero)
-	var hl: = Control.new()
+	var hl:= Control.new()
 	hl.size = hero.size
 	hl.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	var accent: = _accent
-	hl.draw.connect( func() -> void : S.draw_glow(hl, Vector2(W * 0.72, 150), 260, Color(accent, 0.42)))
+	var accent:= _accent
+	hl.draw.connect( func() -> void: S.draw_glow(hl, Vector2(W * 0.72, 150), 260, Color(accent, 0.42)))
 	hero.add_child(hl)
 	_hero_portrait = _portrait_rect(560.0)
 	_hero_portrait.position = Vector2(W - _hero_portrait.size.x + 40, 20)
 	hero.add_child(_hero_portrait)
-	var fade: = S.fade_rect(Vector2(W, 150), false)
+	var fade:= S.fade_rect(Vector2(W, 150), false)
 	fade.position = Vector2(0, 210)
 	hero.add_child(fade)
 	hero.add_child(S.fade_rect(Vector2(W * 0.7, 360), true))
-	var col: = S.vbox(8)
+	var col:= S.vbox(8)
 	col.position = Vector2(24, 120)
 	col.custom_minimum_size.x = W * 0.6
 	col.size.x = W * 0.6
@@ -967,26 +896,25 @@ func _build_path_phone() -> void :
 	col.add_child(S.one_line(S.label(str(_girl.get("name", "")), 56, S.INK, 700)))
 	_hero_stats(col, true)
 
-
-	var y: = 372.0
+	var y:= 372.0
 	var cards: Array = _plan.get("cards", [])
 	if not cards.is_empty():
-		var grid: = GridContainer.new()
+		var grid:= GridContainer.new()
 		grid.columns = 2
 		grid.add_theme_constant_override("h_separation", 10)
 		grid.add_theme_constant_override("v_separation", 10)
 		grid.position = Vector2(16, y)
 		grid.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		_content.add_child(grid)
-		var cw: = (W - 32.0 - 10.0) * 0.5
+		var cw:= (W - 32.0 - 10.0) * 0.5
 		for c in cards:
-			var rc: = _route_card(c, cw)
+			var rc:= _route_card(c, cw)
 			grid.add_child(rc)
 			_hits.append({"kind": "route", "route": str(c.route), "node": rc})
 		y += grid.get_combined_minimum_size().y + 26.0
 	else:
 		y += 4.0
-	var head: = S.label((t("path_of") % str(_girl.get("name", ""))).to_upper(), 12, S.FAINT, 700, 2)
+	var head:= S.label((t("path_of") % str(_girl.get("name", ""))).to_upper(), 12, S.FAINT, 700, 2)
 	head.position = Vector2(24, y)
 	_content.add_child(head)
 
@@ -996,68 +924,67 @@ func _build_path_phone() -> void :
 	_content.add_child(_canvas)
 	var plan_lanes: Array = _plan.get("lanes", [])
 	if not plan_lanes.is_empty():
-		var lane: = _new_lane(plan_lanes[0], Vector2(0, y + 40.0), W)
+		var lane:= _new_lane(plan_lanes[0], Vector2(0, y + 40.0), W)
 		_fill_lane(lane)
 	_avatar = S.round_texture(_texture(str(_girl.get("avatar", ""))), 54.0)
 	_avatar.modulate.a = 0.0
 	_content.add_child(_avatar)
 
-
 	_sticky = Control.new()
 	_sticky.size = Vector2(W, 64)
 	_sticky.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_path.add_child(_sticky)
-	var bar_bg: = ColorRect.new()
+	var bar_bg:= ColorRect.new()
 	bar_bg.name = "Bg"
 	bar_bg.color = S.NIGHT
 	bar_bg.size = _sticky.size
 	bar_bg.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_sticky.add_child(bar_bg)
-	var bar_line: = ColorRect.new()
+	var bar_line:= ColorRect.new()
 	bar_line.color = Color(1, 1, 1, 0.07)
 	bar_line.position = Vector2(0, _sticky.size.y - 1)
 	bar_line.size = Vector2(W, 1)
 	bar_line.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	bar_bg.add_child(bar_line)
 
-	var bar_fade: = S.fade_rect(Vector2(W, 34), false, 1.0)
+	var bar_fade:= S.fade_rect(Vector2(W, 34), false, 1.0)
 	bar_fade.flip_v = true
 	bar_fade.position = Vector2(0, _sticky.size.y)
 	bar_bg.add_child(bar_fade)
-	var mini: = S.hbox(10)
+	var mini:= S.hbox(10)
 	mini.name = "Mini"
 	mini.position = Vector2(72, 12)
 	_sticky.add_child(mini)
 	mini.add_child(S.round_texture(_texture(str(_girl.get("avatar", ""))), 36.0))
-	var mc: = S.vbox(-2)
+	var mc:= S.vbox(-2)
 	mini.add_child(mc)
 	mc.add_child(S.label(str(_girl.get("name", "")), 17, S.INK, 700))
-	var card: = _here_card()
-	var sub: = str(card.get("name", ""))
+	var card:= _here_card()
+	var sub:= str(card.get("name", ""))
 	if int(card.get("steps_total", 0)) > 0:
 		sub = ("%s · " % sub if not sub.is_empty() else "") + t("steps") % [int(card.steps_done), int(card.steps_total)]
 	mc.add_child(S.label(sub, 12, S.DIM))
-	var back: = _back_button()
+	var back:= _back_button()
 	back.position = Vector2(14, 10)
 	_sticky.add_child(back)
 	_hits.append({"kind": "back", "node": back})
 
 func _portrait_rect(height: float) -> TextureRect:
-	var r: = TextureRect.new()
+	var r:= TextureRect.new()
 	r.texture = _texture(str(_girl.get("portrait", "")))
 	r.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 	r.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT
-	var asp: = 0.684
+	var asp:= 0.684
 	if r.texture != null and r.texture.get_height() > 0: asp = float(r.texture.get_width()) / float(r.texture.get_height())
 	r.size = Vector2(height * asp, height)
 	r.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	return r
 
 func _back_button() -> Control:
-	var b: = Control.new()
+	var b:= Control.new()
 	b.size = Vector2(44, 44)
 	b.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	b.draw.connect( func() -> void :
+	b.draw.connect( func() -> void:
 		b.draw_circle(Vector2(22, 22), 22, Color(S.NIGHT, 0.55), true, -1.0, true)
 		b.draw_circle(Vector2(22, 22), 21.5, Color(1, 1, 1, 0.14), false, 1.0, true)
 		G.draw_glyph(b, "chevron_left", Rect2(12, 12, 20, 20), S.INK, 2.0))
@@ -1072,60 +999,59 @@ func _route_status_text(c: Dictionary) -> String:
 	return t("route_ahead")
 
 func _route_card(c: Dictionary, width: float) -> Control:
-	var color: = S.route_color(str(c.color_kind))
-	var mine: = str(c.status) == "current"
-	var p: = S.panel(Color(color, 0.1) if mine else S.GLASS, 18, 14, 11, Color(color, 0.55) if mine else S.GLASS_STROKE)
+	var color:= S.route_color(str(c.color_kind))
+	var mine:= str(c.status) == "current"
+	var p:= S.panel(Color(color, 0.1) if mine else S.GLASS, 18, 14, 11, Color(color, 0.55) if mine else S.GLASS_STROKE)
 	p.custom_minimum_size.x = width
-	var v: = S.vbox(4)
+	var v:= S.vbox(4)
 	p.add_child(v)
-	var top: = S.hbox(7)
+	var top:= S.hbox(7)
 	v.add_child(top)
 	top.add_child(G.make("dot", 12, color))
 	top.add_child(S.one_line(S.label(str(c.name), 15, S.INK, 700)))
 	v.add_child(S.one_line(S.label(_route_status_text(c), 12, color.lightened(0.35) if mine else S.FAINT, 600)))
-	var cam: = S.hbox(5)
+	var cam:= S.hbox(5)
 	v.add_child(cam)
 	cam.add_child(G.make("camera", 13, S.DIM))
 	cam.add_child(S.label("%d / %d" % [int(c.photos_unlocked), int(c.photos_total)], 13, S.INK, 600))
-	var sp: = Control.new()
+	var sp:= Control.new()
 	sp.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	sp.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	cam.add_child(sp)
 	cam.add_child(S.label(t("steps_n") % int(c.steps_total), 12, S.FAINT, 600))
 
 	if int(c.tier) > 0 and str(c.status) != "closed":
-		var tr: = S.hbox(0)
+		var tr:= S.hbox(0)
 		tr.add_child(_tier_pill(int(c.tier), 11))
 		v.add_child(tr)
-	var bar: = Control.new()
+	var bar:= Control.new()
 	bar.custom_minimum_size = Vector2(0, 4)
 	bar.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	var ratio: = float(c.photos_unlocked) / maxf(1.0, float(c.photos_total))
-	bar.draw.connect( func() -> void :
+	var ratio:= float(c.photos_unlocked) / maxf(1.0, float(c.photos_total))
+	bar.draw.connect( func() -> void:
 		bar.draw_style_box(S.box(Color(1, 1, 1, 0.08), 2), Rect2(Vector2.ZERO, bar.size))
 		if ratio > 0.0:
 			bar.draw_style_box(S.box(color, 2), Rect2(Vector2.ZERO, Vector2(maxf(4.0, bar.size.x * ratio), bar.size.y))))
 	v.add_child(bar)
 	return p
 
-
 func _route_line(c: Dictionary) -> Control:
-	var color: = S.route_color(str(c.color_kind))
-	var mine: = str(c.status) == "current"
-	var p: = S.panel(Color(color, 0.1) if mine else S.GLASS, 14, 14, 8, Color(color, 0.55) if mine else S.GLASS_STROKE)
-	var h: = S.hbox(10)
+	var color:= S.route_color(str(c.color_kind))
+	var mine:= str(c.status) == "current"
+	var p:= S.panel(Color(color, 0.1) if mine else S.GLASS, 14, 14, 8, Color(color, 0.55) if mine else S.GLASS_STROKE)
+	var h:= S.hbox(10)
 	p.add_child(h)
 	h.add_child(G.make("dot", 12, color))
-	var v: = S.vbox(0)
+	var v:= S.vbox(0)
 	v.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	h.add_child(v)
 	v.add_child(S.one_line(S.label(str(c.name), 14, S.INK, 700)))
-	var status: = S.hbox(6)
+	var status:= S.hbox(6)
 	v.add_child(status)
 	status.add_child(S.one_line(S.label(_route_status_text(c), 11, color.lightened(0.35) if mine else S.FAINT, 600)))
 	if int(c.tier) > 0 and str(c.status) != "closed":
 		h.add_child(_tier_pill(int(c.tier), 11))
-	var cam: = S.hbox(5)
+	var cam:= S.hbox(5)
 	cam.custom_minimum_size.x = 78
 	cam.alignment = BoxContainer.ALIGNMENT_END
 	cam.add_child(G.make("camera", 13, S.DIM))
@@ -1136,20 +1062,20 @@ func _route_line(c: Dictionary) -> Control:
 func _left_width() -> float:
 	return 404.0 if W >= 1100.0 else 344.0
 
-func _build_path_desktop() -> void :
-	var lw: = _left_width()
+func _build_path_desktop() -> void:
+	var lw:= _left_width()
 
-	var left: = Control.new()
+	var left:= Control.new()
 	left.size = Vector2(lw, H)
 	left.clip_contents = true
 	left.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_path.add_child(left)
-	var ll: = Control.new()
+	var ll:= Control.new()
 	ll.size = left.size
 	ll.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	var accent: = _accent
-	var hh: = H
-	ll.draw.connect( func() -> void :
+	var accent:= _accent
+	var hh:= H
+	ll.draw.connect( func() -> void:
 		S.draw_glow(ll, Vector2(lw * 0.62, 250), 300, Color(accent, 0.4))
 		ll.draw_line(Vector2(lw - 1, 0), Vector2(lw - 1, hh), Color(1, 1, 1, 0.06), 1.0))
 	left.add_child(ll)
@@ -1157,11 +1083,10 @@ func _build_path_desktop() -> void :
 	_hero_portrait.position = Vector2(lw - _hero_portrait.size.x + 46, 24)
 	left.add_child(_hero_portrait)
 
-
-	var fade: = S.fade_rect(Vector2(lw, 240), false, 1.0)
+	var fade:= S.fade_rect(Vector2(lw, 240), false, 1.0)
 	fade.position = Vector2(0, roundf(minf(280.0, H * 0.39)))
 	left.add_child(fade)
-	var solid: = ColorRect.new()
+	var solid:= ColorRect.new()
 	solid.color = S.NIGHT
 	solid.position = Vector2(0, fade.position.y + 240.0)
 	solid.size = Vector2(lw, H)
@@ -1169,12 +1094,12 @@ func _build_path_desktop() -> void :
 	left.add_child(solid)
 	left.add_child(S.fade_rect(Vector2(lw * 0.65, H), true))
 
-	var back: = _back_button()
+	var back:= _back_button()
 	back.position = Vector2(28, 28)
 	left.add_child(back)
 	_left_back = back
 	_hits.append({"kind": "back", "node": back})
-	var col: = S.vbox(8)
+	var col:= S.vbox(8)
 	col.position = Vector2(30, 92)
 	col.custom_minimum_size.x = lw - 60
 	col.size.x = lw - 60
@@ -1184,18 +1109,17 @@ func _build_path_desktop() -> void :
 
 	var cards: Array = _plan.get("cards", [])
 	if not cards.is_empty():
-		var routes: = S.vbox(8)
+		var routes:= S.vbox(8)
 		routes.custom_minimum_size.x = lw - 48
 		routes.size.x = lw - 48
 		routes.position = Vector2(24, 400)
 		left.add_child(routes)
 		routes.add_child(S.label(t("routes").to_upper(), 11, S.FAINT, 700, 2))
 		for c in cards:
-			var line: = _route_line(c)
+			var line:= _route_line(c)
 			routes.add_child(line)
 			_hits.append({"kind": "route", "route": str(c.route), "node": line})
 		routes.resized.connect(_pin_routes.bind(routes, 92.0 + 210.0))
-
 
 	_scroll_box = Control.new()
 	_scroll_box.position = Vector2(lw, 0)
@@ -1207,7 +1131,7 @@ func _build_path_desktop() -> void :
 	_content.size = Vector2(W - lw, 4000)
 	_content.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_scroll_box.add_child(_content)
-	var head: = S.label((t("path_of") % str(_girl.get("name", ""))).to_upper(), 11, S.FAINT, 700, 2)
+	var head:= S.label((t("path_of") % str(_girl.get("name", ""))).to_upper(), 11, S.FAINT, 700, 2)
 	head.position = Vector2(34, 32)
 	_content.add_child(head)
 	_canvas = Canvas.new()
@@ -1216,31 +1140,27 @@ func _build_path_desktop() -> void :
 	_canvas.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_content.add_child(_canvas)
 	for plan_lane in _plan.get("lanes", []):
-		var lane: = _new_lane(plan_lane, Vector2(14, 74), 286.0)
+		var lane:= _new_lane(plan_lane, Vector2(14, 74), 286.0)
 		_fill_lane(lane)
 	_avatar = S.round_texture(_texture(str(_girl.get("avatar", ""))), 46.0)
 	_avatar.modulate.a = 0.0
 	_content.add_child(_avatar)
 
-
-
-
 func _new_lane(plan_lane: Dictionary, pos: Vector2, width: float) -> Dictionary:
-	var v: = S.vbox(22 if phone else 16)
+	var v:= S.vbox(22 if phone else 16)
 	v.position = pos
 	v.custom_minimum_size.x = width
 	v.size.x = width
 	_content.add_child(v)
 	var parent_ctrl: Control = null
-	var parent_lane: = int(plan_lane.get("parent_lane", -1))
+	var parent_lane:= int(plan_lane.get("parent_lane", -1))
 	if parent_lane >= 0 and parent_lane < _lanes.size():
 		var pl: Dictionary = _lanes[parent_lane]
 
-
-		var pr: = int(plan_lane.get("parent_row", -1))
+		var pr:= int(plan_lane.get("parent_row", -1))
 		if pr >= 0 and pr < (pl.plan_map as Array).size(): parent_ctrl = (pl.plan_map[pr] as Dictionary).row
-	var lane: = {"box": v, "col": 0 if parent_lane < 0 else -1, "plan": plan_lane, "rows": [], "plan_map": [], "width": width, 
-		"kind": str(plan_lane.get("kind", TRUNK)), "parent_row": parent_ctrl, "opt_index": int(plan_lane.get("option", -1)), 
+	var lane:= {"box": v, "col": 0 if parent_lane < 0 else -1, "plan": plan_lane, "rows": [], "plan_map": [], "width": width,
+		"kind": str(plan_lane.get("kind", TRUNK)), "parent_row": parent_ctrl, "opt_index": int(plan_lane.get("option", -1)),
 		"closed": bool(plan_lane.get("closed", false)), "index": _lanes.size()}
 	_lanes.append(lane)
 	if parent_lane >= 0:
@@ -1253,7 +1173,7 @@ func _gutter() -> float:
 func _node_x() -> float:
 	return 50.0 if phone else 28.0
 
-func _fill_lane(lane: Dictionary) -> void :
+func _fill_lane(lane: Dictionary) -> void:
 	for pr in (lane.plan as Dictionary).get("rows", []):
 		var row: Dictionary = pr
 		match str(row.kind):
@@ -1265,16 +1185,16 @@ func _fill_lane(lane: Dictionary) -> void :
 			"end", "end_empty": _end_row(lane, row)
 
 func _add_row(lane: Dictionary, content: Control, kind: String, plan_row: Dictionary, anchor: float, extra: Dictionary = {}) -> Dictionary:
-	var m: = MarginContainer.new()
+	var m:= MarginContainer.new()
 	m.set_meta("path_row", true)
 	m.add_theme_constant_override("margin_left", int(_gutter()))
 	m.add_theme_constant_override("margin_right", 16 if phone else 14)
 	m.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	m.add_child(content)
 	(lane.box as Control).add_child(m)
-	var ck: = str(plan_row.get("color_kind", lane.kind))
-	var row: = {"row": m, "lane": lane, "kind": kind, "anchor": anchor, "color": S.route_color(ck), "plan": plan_row, 
-		"lit": bool(plan_row.get("lit", false)), "closed": bool(plan_row.get("closed", false)), 
+	var ck:= str(plan_row.get("color_kind", lane.kind))
+	var row:= {"row": m, "lane": lane, "kind": kind, "anchor": anchor, "color": S.route_color(ck), "plan": plan_row,
+		"lit": bool(plan_row.get("lit", false)), "closed": bool(plan_row.get("closed", false)),
 		"here": bool(plan_row.get("here", false)), "tier": 0, "at": -1.0, "index": _rows.size()}
 	row.merge(extra, true)
 	(lane.rows as Array).append(row)
@@ -1282,21 +1202,21 @@ func _add_row(lane: Dictionary, content: Control, kind: String, plan_row: Dictio
 	_rows.append(row)
 	return row
 
-func _route_row(lane: Dictionary, pr: Dictionary) -> void :
-	var c: = S.route_color(str(pr.color_kind))
-	var closed: = bool(pr.closed)
-	var v: = S.vbox(3)
-	var top: = S.hbox(8)
+func _route_row(lane: Dictionary, pr: Dictionary) -> void:
+	var c:= S.route_color(str(pr.color_kind))
+	var closed:= bool(pr.closed)
+	var v:= S.vbox(3)
+	var top:= S.hbox(8)
 	v.add_child(top)
 	top.add_child(S.one_line(S.label(str(pr.name).to_upper(), 13 if phone else 12, S.GHOST if closed else c.lightened(0.3), 700, 2)))
-	var meta: = HFlowContainer.new()
+	var meta:= HFlowContainer.new()
 	meta.add_theme_constant_override("h_separation", 8)
 	meta.add_theme_constant_override("v_separation", 4)
 	meta.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	v.add_child(meta)
 	if int(pr.steps_total) > 0:
 		meta.add_child(S.label(t("steps") % [int(pr.steps_done), int(pr.steps_total)], 12, S.FAINT, 600))
-		var cam: = S.hbox(5)
+		var cam:= S.hbox(5)
 		cam.add_child(G.make("camera", 12, S.FAINT))
 		cam.add_child(S.label("%d / %d" % [int(pr.photos_unlocked), int(pr.photos_total)], 12, S.FAINT, 600))
 		meta.add_child(cam)
@@ -1315,37 +1235,37 @@ func _step_kind(pr: Dictionary) -> String:
 		"closed", "skipped": return "closed"
 	return "todo"
 
-func _step_row(lane: Dictionary, pr: Dictionary) -> void :
+func _step_row(lane: Dictionary, pr: Dictionary) -> void:
 	var s: Dictionary = pr.step
-	var kind: = _step_kind(pr)
-	var c: = S.route_color(str(pr.color_kind))
-	var closed: = bool(pr.closed) or kind == "closed"
-	var v: = S.vbox(6)
-	var title_size: = 16 if phone else 14
-	var photos_total: = int(s.get("photos_total", 0))
-	var photos_open: = int(s.get("photos_unlocked", 0))
-	var tier: = int(s.get("tier", 0))
+	var kind:= _step_kind(pr)
+	var c:= S.route_color(str(pr.color_kind))
+	var closed:= bool(pr.closed) or kind == "closed"
+	var v:= S.vbox(6)
+	var title_size:= 16 if phone else 14
+	var photos_total:= int(s.get("photos_total", 0))
+	var photos_open:= int(s.get("photos_unlocked", 0))
+	var tier:= int(s.get("tier", 0))
 	var row: Dictionary = {}
 	match kind:
 		"done":
 			v.add_child(_title_line(S.wrap(S.label(str(s.get("title", "")), title_size, S.DIM if closed else S.INK, 600), 2), s))
-			var meta: = S.hbox(10)
+			var meta:= S.hbox(10)
 			v.add_child(meta)
 			if photos_total > 0:
-				var cam: = S.hbox(5)
+				var cam:= S.hbox(5)
 				cam.add_child(G.make("camera", 13, S.FAINT))
-				var full: = photos_open >= photos_total
+				var full:= photos_open >= photos_total
 				cam.add_child(S.label("%d / %d" % [photos_open, photos_total], 12, S.DIM if full else S.WARM, 600))
 				meta.add_child(cam)
-				var tsz: = Vector2(30, 40)
+				var tsz:= Vector2(30, 40)
 				meta.add_child(_thumb_row(s, tsz, mini(4, _thumbs_that_fit(tsz.x, 5.0, 70.0)), 6))
 			row = _add_row(lane, v, "done", pr, 11.0 if phone else 10.0)
 		"current":
-			var status: = str(s.get("status", ""))
-			var p: = S.panel(Color(c, 0.09), 22, 16, 14, Color(c, 0.55))
-			var pv: = S.vbox(6)
+			var status:= str(s.get("status", ""))
+			var p:= S.panel(Color(c, 0.09), 22, 16, 14, Color(c, 0.55))
+			var pv:= S.vbox(6)
 			p.add_child(pv)
-			var eye: = HFlowContainer.new()
+			var eye:= HFlowContainer.new()
 			eye.add_theme_constant_override("h_separation", 8)
 			eye.mouse_filter = Control.MOUSE_FILTER_IGNORE
 			pv.add_child(eye)
@@ -1361,74 +1281,69 @@ func _step_row(lane: Dictionary, pr: Dictionary) -> void :
 			for line in _wait_lines(s):
 				pv.add_child(S.wrap(S.label(line, 13, S.DIM, 600), 3))
 			if photos_total > 0:
-				var cam: = S.hbox(6)
+				var cam:= S.hbox(6)
 				cam.add_child(G.make("camera", 14, S.DIM))
 				cam.add_child(S.label(t("photos_of") % [photos_open, photos_total], 13, S.INK, 600))
 				pv.add_child(cam)
 				pv.add_child(S.spacer(2))
-				var tsz: = Vector2(62, 82) if phone else Vector2(34, 46)
+				var tsz:= Vector2(62, 82) if phone else Vector2(34, 46)
 				pv.add_child(_thumb_row(s, tsz, _thumbs_that_fit(tsz.x, 10.0 if phone else 7.0, 32.0), 10 if phone else 7))
 			v.add_child(p)
 			row = _add_row(lane, v, "current", pr, 26.0, {"tier": tier if status == "locked" else 0})
 		_:
-			var locked: = kind == "tier"
-			var col: = S.GHOST if closed else (S.DIM if not locked else Color(S.DIM, 0.85))
+			var locked:= kind == "tier"
+			var col:= S.GHOST if closed else (S.DIM if not locked else Color(S.DIM, 0.85))
 
 			v.add_child(_title_line(S.wrap(S.label(str(s.get("title", "")), title_size, col, 600), 2), s))
-			var meta: = HFlowContainer.new()
+			var meta:= HFlowContainer.new()
 			meta.add_theme_constant_override("h_separation", 8)
 			meta.add_theme_constant_override("v_separation", 4)
 			meta.mouse_filter = Control.MOUSE_FILTER_IGNORE
 			v.add_child(meta)
 			if locked: meta.add_child(_tier_pill(tier, 11 if not phone else 12))
 			if str(s.get("status", "")) == "skipped":
-				var tag: = S.panel(Color(1, 1, 1, 0.06), 99, 8, 2)
+				var tag:= S.panel(Color(1, 1, 1, 0.06), 99, 8, 2)
 				tag.add_child(S.label(t("skipped"), 11, S.FAINT, 700))
 				meta.add_child(tag)
-			var cam: = S.hbox(5)
+			var cam:= S.hbox(5)
 			cam.add_child(G.make("camera", 13, S.GHOST if closed else S.FAINT))
 			cam.add_child(S.label(t("photos_n") % photos_total, 12, S.GHOST if closed else S.FAINT, 600))
 			meta.add_child(cam)
 			if _only_on_step_fork(s) and str(s.get("status", "")) != "skipped" and kind != "closed":
-				var tag: = S.panel(Color(1, 1, 1, 0.05), 99, 8, 2)
+				var tag:= S.panel(Color(1, 1, 1, 0.05), 99, 8, 2)
 				tag.add_child(S.label(t("only_on"), 11, S.FAINT, 700))
 				meta.add_child(tag)
 
-			var by_line: = _closed_by_line(s)
+			var by_line:= _closed_by_line(s)
 			if not by_line.is_empty():
 				v.add_child(S.wrap(S.label(by_line, 12, S.FAINT, 600), 3))
 			row = _add_row(lane, v, "tier" if locked else ("closed" if closed else "todo"), pr, 11.0 if phone else 10.0, {"tier": tier})
 
-
 	if not row.is_empty() and zoomable_step(s):
 		_hits.append({"kind": "step", "step": str(s.get("id", "")), "node": row.row})
 
-
-
 func _title_line(title: Label, s: Dictionary) -> Control:
 	if not zoomable_step(s): return title
-	var h: = S.hbox(8)
+	var h:= S.hbox(8)
 	h.add_child(title)
-	var c: = S.FAINT
+	var c:= S.FAINT
 	if bool(s.get("subpaths", false)):
-		var chip: = S.panel(Color(1, 1, 1, 0.06), 99, 7, 2, Color(1, 1, 1, 0.08))
+		var chip:= S.panel(Color(1, 1, 1, 0.06), 99, 7, 2, Color(1, 1, 1, 0.08))
 		chip.size_flags_vertical = Control.SIZE_SHRINK_BEGIN
-		var cr: = S.hbox(4)
+		var cr:= S.hbox(4)
 		chip.add_child(cr)
 		cr.add_child(G.make("fork", 12, S.DIM))
 
 		if phone: cr.add_child(S.label(t("zoom_chip"), 11, S.DIM, 700))
 		h.add_child(chip)
 	else:
-		var chev: = G.make("chevron_right", 14, c)
+		var chev:= G.make("chevron_right", 14, c)
 		chev.size_flags_vertical = Control.SIZE_SHRINK_BEGIN
 		h.add_child(chev)
 	return h
 
 static func zoomable_step(s: Dictionary) -> bool:
 	return bool(s.get("subpaths", false)) or int(s.get("photos_total", 0)) > 0
-
-
 
 func _wait_lines(s: Dictionary) -> Array:
 	var out: Array = []
@@ -1443,14 +1358,11 @@ func _wait_lines(s: Dictionary) -> Array:
 				var titles: PackedStringArray = []
 				for st in w.get("steps", []):
 					if st is Dictionary and not str(st.get("title", "")).is_empty(): titles.append("« %s »" % str(st.title))
-				var line: = t("wait_girl") % str(w.get("name", ""))
+				var line:= t("wait_girl") % str(w.get("name", ""))
 				if not titles.is_empty(): line += " : " + ", ".join(titles)
 				out.append(line)
 			_: out.append(t("wait_story"))
 	return out
-
-
-
 
 func _only_on_step_fork(s: Dictionary) -> bool:
 	var only: Variant = s.get("only_on", {})
@@ -1459,8 +1371,6 @@ func _only_on_step_fork(s: Dictionary) -> bool:
 		if str((f as Dictionary).get("id", "")) == str(only.get("fork", "")):
 			return str(f.get("kind", "route")) == "step"
 	return false
-
-
 
 func _closed_by_line(s: Dictionary) -> String:
 	var by: Variant = s.get("closed_by", [])
@@ -1473,17 +1383,15 @@ func _closed_by_line(s: Dictionary) -> String:
 	if names.is_empty(): return t("ending_blocked")
 	return t("closed_by") % " / ".join(names)
 
-
-
 func _thumbs_that_fit(w: float, gap: float, reserved: float) -> int:
-	var lane_w: = W if phone else 286.0
-	var avail: = lane_w - _gutter() - (16.0 if phone else 14.0) - reserved - 34.0
+	var lane_w:= W if phone else 286.0
+	var avail:= lane_w - _gutter() - (16.0 if phone else 14.0) - reserved - 34.0
 	return clampi(int(floor((avail + gap) / (w + gap))), 1, 6)
 
 func _thumb_row(s: Dictionary, sz: Vector2, max_n: int, radius: float) -> HBoxContainer:
-	var h: = S.hbox(5 if sz.x < 40 else 8)
+	var h:= S.hbox(5 if sz.x < 40 else 8)
 	var photos: Array = s.get("photos", [])
-	var n: = mini(photos.size(), max_n)
+	var n:= mini(photos.size(), max_n)
 	for i in n:
 		var ph: Dictionary = photos[i]
 		if str(ph.get("state", "")) == "unlocked" and not str(ph.get("path", "")).is_empty():
@@ -1494,21 +1402,19 @@ func _thumb_row(s: Dictionary, sz: Vector2, max_n: int, radius: float) -> HBoxCo
 		h.add_child(S.label("+%d" % (photos.size() - max_n), 12, S.FAINT, 700))
 	return h
 
-
 func _thumb(path: String, sz: Vector2, radius: float) -> Control:
-	var holder: = Control.new()
+	var holder:= Control.new()
 	holder.custom_minimum_size = sz
 	holder.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	var acc: = _accent
-	holder.draw.connect( func() -> void :
+	var acc:= _accent
+	holder.draw.connect( func() -> void:
 		holder.draw_style_box(S.box(S.NIGHT_2.lerp(acc, 0.12), int(radius)), Rect2(Vector2.ZERO, sz))
-
 
 		if holder.has_meta("missing"):
 			holder.draw_style_box(S.box(S.NIGHT_2.lerp(acc, 0.16), int(radius), Color(1, 1, 1, 0.1)), Rect2(Vector2.ZERO, sz))
-			var gl: = minf(sz.x, sz.y) * 0.42
+			var gl:= minf(sz.x, sz.y) * 0.42
 			G.draw_glyph(holder, "camera", Rect2((sz - Vector2(gl, gl)) * 0.5, Vector2(gl, gl)), Color(1, 1, 1, 0.35), maxf(1.2, gl / 9.0)))
-	var tr: = TextureRect.new()
+	var tr:= TextureRect.new()
 	tr.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 	tr.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_COVERED
 	tr.size = sz
@@ -1518,25 +1424,23 @@ func _thumb(path: String, sz: Vector2, radius: float) -> Control:
 	_lazy.append({"node": tr, "path": path})
 	return holder
 
-
-
 func _glass_tile(sz: Vector2, radius: float, locked: bool) -> Control:
-	var c: = Control.new()
+	var c:= Control.new()
 	c.custom_minimum_size = sz
 	c.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	var acc: = _accent
-	c.draw.connect( func() -> void :
+	var acc:= _accent
+	c.draw.connect( func() -> void:
 		c.draw_style_box(S.box(S.NIGHT_2.lerp(acc, 0.16), int(radius), Color(1, 1, 1, 0.1)), Rect2(Vector2.ZERO, sz))
 		S.draw_glow(c, sz * Vector2(0.35, 0.3), minf(sz.x, sz.y) * 0.45, Color(acc, 0.22))
 		S.draw_glow(c, sz * Vector2(0.7, 0.75), minf(sz.x, sz.y) * 0.4, Color(Color("ff5fa2"), 0.12))
-		var gl: = minf(sz.x, sz.y) * 0.42
+		var gl:= minf(sz.x, sz.y) * 0.42
 		G.draw_glyph(c, "lock" if locked else "camera", Rect2((sz - Vector2(gl, gl)) * 0.5, Vector2(gl, gl)), Color(1, 1, 1, 0.35), maxf(1.2, gl / 9.0)))
 	return c
 
-func _end_row(lane: Dictionary, pr: Dictionary) -> void :
-	var empty: = str(pr.kind) == "end_empty"
-	var c: = S.route_color(str(pr.color_kind))
-	var v: = S.vbox(3)
+func _end_row(lane: Dictionary, pr: Dictionary) -> void:
+	var empty:= str(pr.kind) == "end_empty"
+	var c:= S.route_color(str(pr.color_kind))
+	var v:= S.vbox(3)
 	if empty:
 		v.add_child(S.label(str(pr.get("name", "")), 15 if phone else 14, S.DIM, 700))
 		v.add_child(S.wrap(S.label(t("end_unwritten"), 12, S.FAINT, 600), 2))
@@ -1544,30 +1448,30 @@ func _end_row(lane: Dictionary, pr: Dictionary) -> void :
 		v.add_child(S.wrap(S.label(t("end_written"), 15 if phone else 13, S.GHOST if bool(pr.closed) else c.lightened(0.3), 700), 2))
 	_add_row(lane, v, "end_empty" if empty else "end", pr, 12.0)
 
-func _fork_row(lane: Dictionary, pr: Dictionary) -> void :
+func _fork_row(lane: Dictionary, pr: Dictionary) -> void:
 	var options: Array = pr.options
-	var c: = S.route_color(str(pr.color_kind))
-	var v: = S.vbox(8)
+	var c:= S.route_color(str(pr.color_kind))
+	var v:= S.vbox(8)
 	if str(pr.kind) == "fork_closed":
 		v.add_child(S.wrap(S.label(t("junction") % options.size(), 13 if phone else 12, S.GHOST, 600), 2))
 		_add_row(lane, v, "fork_closed", pr, 9.0)
 		return
-	var here: = bool(pr.here)
-	var taken: = bool(pr.taken)
-	var reached: = bool(pr.reached)
-	var p: = S.panel(Color(c, 0.08) if here else Color(1, 1, 1, 0.045), 22, 14 if phone else 12, 14 if phone else 12, 
+	var here:= bool(pr.here)
+	var taken:= bool(pr.taken)
+	var reached:= bool(pr.reached)
+	var p:= S.panel(Color(c, 0.08) if here else Color(1, 1, 1, 0.045), 22, 14 if phone else 12, 14 if phone else 12,
 		Color(c, 0.55) if here else Color(1, 1, 1, 0.1))
-	var pv: = S.vbox(8)
+	var pv:= S.vbox(8)
 	p.add_child(pv)
 	v.add_child(p)
-	var eyebrow: = t("your_choice") if taken else t("choice_ahead")
+	var eyebrow:= t("your_choice") if taken else t("choice_ahead")
 	if here: eyebrow = t("here") + " · " + t("choice_ahead")
 	pv.add_child(S.wrap(S.label(eyebrow.to_upper(), 11, S.CHOICE if taken or here else S.DIM, 700, 2), 2))
 	if bool(pr.get("missed", false)):
 		pv.add_child(S.wrap(S.label(t("missed"), 13, S.DIM, 600), 3))
 	if not reached:
-		var n: = 0
-		var seen: = {}
+		var n:= 0
+		var seen:= {}
 		for o in options:
 			for tg in o.targets:
 				if not seen.has(str(tg.route)):
@@ -1576,34 +1480,25 @@ func _fork_row(lane: Dictionary, pr: Dictionary) -> void :
 		pv.add_child(S.label(t("routes_n") % n if n > 1 else t("choices_n") % options.size(), 13, S.FAINT, 600))
 	var opts: Array = []
 	for o in options:
-		var orow: = _option_row(o, pr)
+		var orow:= _option_row(o, pr)
 		pv.add_child(orow)
 		opts.append(orow)
 		_hits.append({"kind": "option", "fork": str(pr.fork), "index": int(o.index), "node": orow})
 	_add_row(lane, v, "fork", pr, 22.0 if phone else 20.0, {"opts": opts})
 
-
-
-
-
-
-
-
-const BAND_TOP: = 16.0
+const BAND_TOP:= 16.0
 
 func _band_gap() -> float:
 	return 46.0 if phone else 38.0
 
-func _band_row(lane: Dictionary, pr: Dictionary) -> void :
+func _band_row(lane: Dictionary, pr: Dictionary) -> void:
 	var options: Array = pr.options
-	var with_lane: = options.filter( func(o): return bool(o.lane))
+	var with_lane:= options.filter( func(o): return bool(o.lane))
 	if with_lane.is_empty(): return
 
-
-
-	var by_route: = {}
+	var by_route:= {}
 	for o in with_lane:
-		var key: = _route_key(o)
+		var key:= _route_key(o)
 		if not by_route.has(key) or int(o.index) == int(pr.focus): by_route[key] = int(o.index)
 	var others: Array = []
 	var focused: Dictionary = {}
@@ -1612,14 +1507,14 @@ func _band_row(lane: Dictionary, pr: Dictionary) -> void :
 		if int(o.index) == int(pr.focus): focused = o
 		else: others.append(o)
 	if others.is_empty(): return
-	var gap: = _band_gap()
-	var band: = Control.new()
+	var gap:= _band_gap()
+	var band:= Control.new()
 	band.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	band.custom_minimum_size = Vector2(0, BAND_TOP + gap * (others.size() + (1 if not focused.is_empty() else 0)) + 6.0)
 	var pills: Array = []
 	var infos: Array = []
 	for o in others:
-		var pill: = _branch_pill(o, pr, false)
+		var pill:= _branch_pill(o, pr, false)
 		band.add_child(pill)
 		pills.append(pill)
 		infos.append(_branch_info(o, pr))
@@ -1629,58 +1524,55 @@ func _band_row(lane: Dictionary, pr: Dictionary) -> void :
 		focus_pill = _branch_pill(focused, pr, true)
 		band.add_child(focus_pill)
 	_place_band_pills(pills, focus_pill)
-	var focused_taken: = not focused.is_empty() and bool(focused.taken)
-	var row: = {"kind": "band", "fork": str(pr.fork), "color_kind": str(pr.color_kind), "closed": bool(pr.closed), 
+	var focused_taken:= not focused.is_empty() and bool(focused.taken)
+	var row:= {"kind": "band", "fork": str(pr.fork), "color_kind": str(pr.color_kind), "closed": bool(pr.closed),
 		"lit": bool(pr.lit) and focused_taken, "here": false}
-	_add_row(lane, band, "band", row, 6.0, {"pills": pills, "infos": infos, "others": others, 
+	_add_row(lane, band, "band", row, 6.0, {"pills": pills, "infos": infos, "others": others,
 		"focus_pill": focus_pill, "focus_info": _branch_info(focused, pr) if not focused.is_empty() else {}})
 
 func _route_key(o: Dictionary) -> String:
 	return ",".join((o.targets as Array).map( func(tg): return str(tg.route)))
 
-
-func _place_band_pills(pills: Array, focus_pill: Control) -> void :
-	var gap: = _band_gap()
-	var all: = pills.duplicate()
+func _place_band_pills(pills: Array, focus_pill: Control) -> void:
+	var gap:= _band_gap()
+	var all:= pills.duplicate()
 	if focus_pill != null: all.append(focus_pill)
 	for k in all.size():
-		var c: = all[k] as Control
+		var c:= all[k] as Control
 		c.reset_size()
 		c.position = Vector2(10.0, BAND_TOP + gap * (k + 0.5) - c.size.y * 0.5)
 
 func _branch_info(o: Dictionary, pr: Dictionary) -> Dictionary:
-	var color: = S.FAINT
-	var state: = ""
+	var color:= S.FAINT
+	var state:= ""
 	for tg in o.targets:
 		if str(tg.note) != "": continue
 		color = S.route_color(str(tg.color_kind))
 		state = str(tg.get("state", ""))
 		break
-	var dim: = bool(pr.closed) or state == "closed" or (bool(pr.taken) and not bool(o.taken))
+	var dim:= bool(pr.closed) or state == "closed" or (bool(pr.taken) and not bool(o.taken))
 	return {"color": color, "state": state, "dim": dim, "index": int(o.index)}
 
-
-
 func _branch_pill(o: Dictionary, pr: Dictionary, focused: bool) -> Control:
-	var info: = _branch_info(o, pr)
+	var info:= _branch_info(o, pr)
 	var color: Color = info.color
 	var names: PackedStringArray = []
-	var steps: = 0
-	var tier: = 0
+	var steps:= 0
+	var tier:= 0
 	for tg in o.targets:
 		if str(tg.note) != "": continue
 		names.append(str(tg.name))
 		steps += int(tg.steps)
 		tier = maxi(tier, int(tg.tier))
-	var pill: = S.panel(S.NIGHT_2.lerp(color, 0.2 if focused else 0.08), 99, 11, 6, Color(color, 0.8 if focused else 0.4))
+	var pill:= S.panel(S.NIGHT_2.lerp(color, 0.2 if focused else 0.08), 99, 11, 6, Color(color, 0.8 if focused else 0.4))
 	pill.set_meta("branch_pill", true)
-	var h: = S.hbox(6)
+	var h:= S.hbox(6)
 	pill.add_child(h)
 	if bool(o.taken):
 		h.add_child(G.make("check", 13, color.lightened(0.4)))
 	else:
 		h.add_child(G.make("dot", 11, color))
-	var fs: = 14 if phone else 13
+	var fs:= 14 if phone else 13
 	h.add_child(S.label(" · ".join(names), fs, color.lightened(0.45) if not bool(info.dim) else Color(color.lightened(0.3), 0.75), 700))
 	if steps > 0: h.add_child(S.label(t("steps_n") % steps, fs - 2, S.FAINT, 600))
 	if tier > 0 and not bool(info.dim): h.add_child(G.make("lock", fs - 1, S.tier_color(tier).lightened(0.3)))
@@ -1689,57 +1581,56 @@ func _branch_pill(o: Dictionary, pr: Dictionary, focused: bool) -> Control:
 
 func _option_row(o: Dictionary, pr: Dictionary) -> Control:
 	var targets: Array = o.targets
-	var reached: = bool(pr.reached)
-	var is_taken: = bool(o.taken)
-	var fork_taken: = bool(pr.taken)
-	var focused: = int(pr.focus) == int(o.index) and not fork_taken and bool(o.lane)
-	var main: = S.route_color(str(targets[0].color_kind)) if not targets.is_empty() else S.FAINT
-	var bg: = Color(main, 0.14) if is_taken else (Color(main, 0.07) if focused else Color(1, 1, 1, 0.03))
-	var border: = Color(main, 0.6) if is_taken else (Color(main, 0.35) if focused else Color(1, 1, 1, 0.08))
-	var p: = S.panel(bg, 14, 12, 10, border)
-	var h: = S.hbox(10)
+	var reached:= bool(pr.reached)
+	var is_taken:= bool(o.taken)
+	var fork_taken:= bool(pr.taken)
+	var focused:= int(pr.focus) == int(o.index) and not fork_taken and bool(o.lane)
+	var main:= S.route_color(str(targets[0].color_kind)) if not targets.is_empty() else S.FAINT
+	var bg:= Color(main, 0.14) if is_taken else (Color(main, 0.07) if focused else Color(1, 1, 1, 0.03))
+	var border:= Color(main, 0.6) if is_taken else (Color(main, 0.35) if focused else Color(1, 1, 1, 0.08))
+	var p:= S.panel(bg, 14, 12, 10, border)
+	var h:= S.hbox(10)
 	p.add_child(h)
 	if reached:
-		var mark: = Control.new()
+		var mark:= Control.new()
 		mark.custom_minimum_size = Vector2(22, 22)
 		mark.size_flags_vertical = Control.SIZE_SHRINK_BEGIN
 		mark.mouse_filter = Control.MOUSE_FILTER_IGNORE
-		mark.draw.connect( func() -> void :
+		mark.draw.connect( func() -> void:
 			if is_taken:
 				mark.draw_circle(Vector2(11, 11), 10, main, true, -1.0, true)
 				G.draw_glyph(mark, "check", Rect2(4, 4, 14, 14), S.NIGHT, 2.0)
 			else:
 				mark.draw_arc(Vector2(11, 11), 9, 0, TAU, 32, Color(S.FAINT, 0.7), 1.6, true))
 		h.add_child(mark)
-	var v: = S.vbox(4)
+	var v:= S.vbox(4)
 	v.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	h.add_child(v)
 
 	if o.has("label"):
-		v.add_child(S.wrap(S.label("« %s »" % str(o.label).trim_prefix("« ").trim_suffix(" »"), 15 if phone else 13, 
+		v.add_child(S.wrap(S.label("« %s »" % str(o.label).trim_prefix("« ").trim_suffix(" »"), 15 if phone else 13,
 			S.INK if is_taken or not fork_taken else S.DIM, 600), 3))
-	var rr: = HFlowContainer.new()
+	var rr:= HFlowContainer.new()
 	rr.add_theme_constant_override("h_separation", 8)
 	rr.add_theme_constant_override("v_separation", 4)
 	rr.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	v.add_child(rr)
-	var arrow: = S.hbox(6)
+	var arrow:= S.hbox(6)
 	if reached: arrow.add_child(G.make("arrow_right", 13, S.FAINT))
-	var steps: = 0
-	var photos: = 0
-	var tier: = 0
+	var steps:= 0
+	var photos:= 0
+	var tier:= 0
 	if targets.is_empty():
-		var what: = t("same_route")
+		var what:= t("same_route")
 		if bool(o.ends): what = t("no_follow")
 		elif int(o.get("skips", 0)) > 0: what = (t("skips_one") if int(o.skips) == 1 else t("skips_n") % int(o.skips))
 		arrow.add_child(S.label(what, 13, S.FAINT, 600))
 	rr.add_child(arrow)
 
-
-	var first: = true
+	var first:= true
 	for tg in targets:
-		var rc: = S.route_color(str(tg.color_kind))
-		var dim: = str(tg.note) != "" or (fork_taken and not is_taken)
+		var rc:= S.route_color(str(tg.color_kind))
+		var dim:= str(tg.note) != "" or (fork_taken and not is_taken)
 		var piece: HBoxContainer = arrow if first else S.hbox(6)
 		first = false
 		piece.add_child(G.make("dot", 11, rc if not dim else Color(rc, 0.55)))
@@ -1752,7 +1643,7 @@ func _option_row(o: Dictionary, pr: Dictionary) -> Control:
 			tier = maxi(tier, int(tg.tier))
 		if piece != arrow: rr.add_child(piece)
 	if steps > 0:
-		var meta: = S.hbox(5)
+		var meta:= S.hbox(5)
 		meta.add_child(S.label(t("steps_n") % steps, 12, S.FAINT, 600))
 		meta.add_child(S.label("·", 12, S.GHOST))
 		meta.add_child(G.make("camera", 12, S.FAINT))
@@ -1761,14 +1652,12 @@ func _option_row(o: Dictionary, pr: Dictionary) -> Control:
 	if tier > 0: rr.add_child(_tier_pill(tier, 11))
 	if fork_taken and not is_taken:
 
-		var tag: = S.panel(Color(1, 1, 1, 0.06), 99, 8, 2)
+		var tag:= S.panel(Color(1, 1, 1, 0.06), 99, 8, 2)
 		tag.add_child(S.label(t("not_taken"), 11, S.FAINT, 700))
 		rr.add_child(tag)
 	elif not fork_taken and bool(o.lane):
 		h.add_child(G.make("chevron_right", 16, S.FAINT))
 	return p
-
-
 
 func _row_top(r: Dictionary) -> float:
 	return ((r.lane as Dictionary).box as Control).position.y + (r.row as Control).position.y
@@ -1778,13 +1667,12 @@ func _row_info(ctrl: Control) -> Dictionary:
 		if r.row == ctrl: return r
 	return {}
 
-
 func _pos_in_content(ctrl: Control) -> Vector2:
-	var p: = Vector2.ZERO
+	var p:= Vector2.ZERO
 	var n: Node = ctrl
 	while n != null and n != _content:
 		if n is Control:
-			var c: = n as Control
+			var c:= n as Control
 
 			p += Vector2(0.0, c.position.y) if c.has_meta("path_row") else c.position
 		n = n.get_parent()
@@ -1793,47 +1681,40 @@ func _pos_in_content(ctrl: Control) -> Vector2:
 func _option_anchor(r: Dictionary, index: int) -> Vector2:
 	var opts: Array = r.get("opts", [])
 	if index < 0 or index >= opts.size(): return Vector2.ZERO
-	var ctrl: = opts[index] as Control
-	var pos: = _pos_in_content(ctrl)
+	var ctrl:= opts[index] as Control
+	var pos:= _pos_in_content(ctrl)
 	return Vector2(pos.x + ctrl.size.x + 4.0, pos.y + ctrl.size.y * 0.5)
-
-
 
 func _row_point(lane: Dictionary, r: Dictionary) -> Vector2:
 	return Vector2((lane.box as Control).position.x + _node_x(), _row_top(r) + float(r.anchor))
 
-
 func _band_of(fork_row: Dictionary) -> Dictionary:
 	var rows: Array = (fork_row.lane as Dictionary).rows
-	var i: = _index_in(rows, fork_row)
+	var i:= _index_in(rows, fork_row)
 	if i >= 0 and i + 1 < rows.size() and str(rows[i + 1].kind) == "band": return rows[i + 1]
 	return {}
-
-
 
 func _index_in(rows: Array, row: Dictionary) -> int:
 	for j in rows.size():
 		if is_same(rows[j], row): return j
 	return -1
 
-func _geometry() -> void :
+func _geometry() -> void:
 
-
-	var col_w: = 336.0
-	var col_bottoms: = {}
+	var col_w:= 336.0
+	var col_bottoms:= {}
 	for lane in _lanes:
 		if lane.parent_row == null: continue
-		var pr: = _row_info(lane.parent_row)
+		var pr:= _row_info(lane.parent_row)
 		if pr.is_empty(): continue
 		var start_y: float = _row_top(pr) + (pr.row as Control).size.y + 40.0
-		var band: = _band_of(pr)
+		var band:= _band_of(pr)
 		if not band.is_empty(): start_y = _row_top(band) + (band.row as Control).size.y + 30.0
-		var col: = 1
+		var col:= 1
 		while col_bottoms.has(col) and float(col_bottoms[col]) > start_y - 20.0: col += 1
 		lane.col = col
 		(lane.box as Control).position = Vector2(14 + col * col_w, start_y)
 		col_bottoms[col] = start_y + (lane.box as Control).size.y
-
 
 	if not phone:
 		for r in _rows:
@@ -1841,7 +1722,7 @@ func _geometry() -> void :
 			var fork_row: Dictionary = r.lane.rows[_index_in(r.lane.rows, r) - 1]
 			var order: Array = []
 			for k in (r.pills as Array).size():
-				var lane_k: = _lane_for(fork_row, int((r.infos as Array)[k].index))
+				var lane_k:= _lane_for(fork_row, int((r.infos as Array)[k].index))
 				order.append({"k": k, "col": int(lane_k.col) if not lane_k.is_empty() else 0})
 			order.sort_custom( func(a, b): return int(a.col) > int(b.col))
 			var pills: Array = []
@@ -1858,16 +1739,16 @@ func _geometry() -> void :
 	_lit_total = 0.0
 	_beacon_y = -1.0
 	_reveal_top = 1000000000.0
-	var bottom: = 0.0
+	var bottom:= 0.0
 	_lanes_w = 0.0
 	for lane in _lanes:
-		var box: = lane.box as Control
+		var box:= lane.box as Control
 		_lanes_w = maxf(_lanes_w, box.position.x + box.size.x)
 		var rows: Array = lane.rows
 		if rows.is_empty(): continue
-		var main: = int(lane.col) == 0
+		var main:= int(lane.col) == 0
 		var at: Array = []
-		var last_lit: = -1
+		var last_lit:= -1
 		for i in rows.size():
 			var r: Dictionary = rows[i]
 			at.append(_row_point(lane, r))
@@ -1875,60 +1756,56 @@ func _geometry() -> void :
 			bottom = maxf(bottom, _row_top(r) + (r.row as Control).size.y)
 		if main: _reveal_top = minf(_reveal_top, (at[0] as Vector2).y - 40.0)
 
-
 		if lane.parent_row != null:
-			var pr: = _row_info(lane.parent_row)
+			var pr:= _row_info(lane.parent_row)
 			if not pr.is_empty() and _band_of(pr).is_empty():
 
-
-				var from: = _row_point(pr.lane, pr)
-				var oc: = _option_anchor(pr, int(lane.opt_index))
+				var from:= _row_point(pr.lane, pr)
+				var oc:= _option_anchor(pr, int(lane.opt_index))
 				var conn: PackedVector2Array
 				if oc != Vector2.ZERO:
 					conn = _bezier_h(oc, at[0])
 					from = oc
 				else:
 					conn = _branch_curve(from, _row_top(pr) + (pr.row as Control).size.y + 10.0, at[0])
-				_canvas.paths.append({"pts": conn, "cum": Canvas.measure(conn), "color": (rows[0] as Dictionary).color, 
+				_canvas.paths.append({"pts": conn, "cum": Canvas.measure(conn), "color": (rows[0] as Dictionary).color,
 					"style": "branch", "dim": bool(lane.closed), "start_y": from.y})
 
-		var lit: = PackedVector2Array()
+		var lit:= PackedVector2Array()
 		var groups: Array = []
 		for i in range(1, at.size()):
 			var r: Dictionary = rows[i]
 			var prev: Dictionary = rows[i - 1]
 
-
-			var seg: = _segment(at[i - 1], at[i], i, false) if str(r.kind) != "band" and str(prev.kind) != "band"\
+			var seg:= _segment(at[i - 1], at[i], i, false) if str(r.kind) != "band" and str(prev.kind) != "band"\
 			else PackedVector2Array([at[i - 1], at[i]])
-			var style: = "branch"
+			var style:= "branch"
 			if main:
 				if i <= last_lit:
 					lit.append_array(seg if lit.is_empty() else seg.slice(1))
 					continue
 				style = "closed" if bool(r.closed) else "ahead"
-			var dim: = not main and (bool(lane.closed) or bool(r.closed))
+			var dim:= not main and (bool(lane.closed) or bool(r.closed))
 			if groups.is_empty() or str(groups[-1].style) != style or not (groups[-1].color as Color).is_equal_approx(r.color) or bool(groups[-1].dim) != dim:
 				groups.append({"style": style, "color": r.color, "pts": seg, "dim": dim})
 			else:
-
 
 				var grown: PackedVector2Array = groups[-1].pts
 				grown.append_array(seg.slice(1))
 				groups[-1].pts = grown
 		if lit.size() > 1:
-			var lit_cum: = Canvas.measure(lit)
+			var lit_cum:= Canvas.measure(lit)
 			_canvas.paths.append({"pts": lit, "cum": lit_cum, "color": (rows[last_lit] as Dictionary).color, "style": "lit", "motes": true})
 			_lit_total = maxf(_lit_total, lit_cum[lit_cum.size() - 1])
 		for gr in groups:
 			var pts: PackedVector2Array = gr.pts
 			if pts.size() > 1:
-				_canvas.paths.append({"pts": pts, "cum": Canvas.measure(pts), "color": gr.color, "style": gr.style, 
+				_canvas.paths.append({"pts": pts, "cum": Canvas.measure(pts), "color": gr.color, "style": gr.style,
 					"dim": gr.dim, "start_y": pts[0].y})
 
 		for i in rows.size():
 			var r: Dictionary = rows[i]
-			var has_band: = str(r.kind) == "fork" and not _band_of(r).is_empty()
+			var has_band:= str(r.kind) == "fork" and not _band_of(r).is_empty()
 			if bool(r.here) and main:
 				_avatar.position = (at[i] as Vector2) - _avatar.size * 0.5
 				_avatar_x = _avatar.position.x
@@ -1938,7 +1815,7 @@ func _geometry() -> void :
 			if has_band: continue
 			var nc: Color = r.color
 			if bool(r.closed) or ( not main and bool(lane.closed)): nc = S.GHOST
-			var nk: = "fork" if str(r.kind) == "band" else str(r.kind)
+			var nk:= "fork" if str(r.kind) == "band" else str(r.kind)
 			_canvas.nodes.append({"pos": at[i], "kind": nk, "color": nc, "tier": int(r.tier)})
 
 		for i in rows.size():
@@ -1948,7 +1825,6 @@ func _geometry() -> void :
 	if _swap_from >= 0 and _swap_from < _rows.size():
 		var sr: Dictionary = _rows[_swap_from]
 		_swap_y = _row_top(sr) + (sr.row as Control).size.y
-
 
 	_content_h = bottom + 180.0
 	_content.size.y = _content_h
@@ -1960,73 +1836,65 @@ func _lane_for(fork_row: Dictionary, option_index: int) -> Dictionary:
 		if l.parent_row == fork_row.row and int(l.opt_index) == option_index: return l
 	return {}
 
-
-
-
-
-func _band_branches(lane: Dictionary, rows: Array, at: Array, i: int) -> void :
+func _band_branches(lane: Dictionary, rows: Array, at: Array, i: int) -> void:
 	var r: Dictionary = rows[i]
 	var node: Vector2 = at[i]
 	var fork_row: Dictionary = rows[i - 1] if i > 0 else {}
 	var pills: Array = r.pills
 	for k in pills.size():
-		var c: = pills[k] as Control
+		var c:= pills[k] as Control
 		var info: Dictionary = (r.infos as Array)[k]
-		var p: = _pos_in_content(c)
-		var y: = p.y + c.size.y * 0.5
-		var end: = Vector2(p.x - 4.0, y)
-		var bend: = Vector2(node.x + 30.0, y)
-		var pts: = PackedVector2Array()
-		var c1: = node + Vector2(12.0, (y - node.y) * 0.3)
-		var c2: = bend - Vector2(16.0, 0.0)
+		var p:= _pos_in_content(c)
+		var y:= p.y + c.size.y * 0.5
+		var end:= Vector2(p.x - 4.0, y)
+		var bend:= Vector2(node.x + 30.0, y)
+		var pts:= PackedVector2Array()
+		var c1:= node + Vector2(12.0, (y - node.y) * 0.3)
+		var c2:= bend - Vector2(16.0, 0.0)
 		for q in 21:
-			var tt: = q / 20.0
-			var u: = 1.0 - tt
+			var tt:= q / 20.0
+			var u:= 1.0 - tt
 			pts.append(node * u * u * u + c1 * 3.0 * u * u * tt + c2 * 3.0 * u * tt * tt + bend * tt * tt * tt)
 		pts.append(end)
-		_canvas.paths.append({"pts": pts, "cum": Canvas.measure(pts), "color": info.color, "style": "branch", 
+		_canvas.paths.append({"pts": pts, "cum": Canvas.measure(pts), "color": info.color, "style": "branch",
 			"dim": bool(info.dim), "start_y": node.y})
 		if phone or fork_row.is_empty(): continue
-		var target: = _lane_for(fork_row, int(info.index))
+		var target:= _lane_for(fork_row, int(info.index))
 		if target.is_empty() or (target.rows as Array).is_empty(): continue
 		var first: Vector2 = _row_point(target, target.rows[0])
-		var from: = Vector2(p.x + c.size.x + 4.0, y)
-		var corner: = Vector2(first.x - 26.0, y)
-		var run: = PackedVector2Array([from, corner])
-		var d1: = corner + Vector2(20.0, 0.0)
-		var d2: = first - Vector2(0.0, maxf(20.0, (first.y - y) * 0.5))
+		var from:= Vector2(p.x + c.size.x + 4.0, y)
+		var corner:= Vector2(first.x - 26.0, y)
+		var run:= PackedVector2Array([from, corner])
+		var d1:= corner + Vector2(20.0, 0.0)
+		var d2:= first - Vector2(0.0, maxf(20.0, (first.y - y) * 0.5))
 		for q in range(1, 21):
-			var tt: = q / 20.0
-			var u: = 1.0 - tt
+			var tt:= q / 20.0
+			var u:= 1.0 - tt
 			run.append(corner * u * u * u + d1 * 3.0 * u * u * tt + d2 * 3.0 * u * tt * tt + first * tt * tt * tt)
-		_canvas.paths.append({"pts": run, "cum": Canvas.measure(run), "color": info.color, "style": "branch", 
+		_canvas.paths.append({"pts": run, "cum": Canvas.measure(run), "color": info.color, "style": "branch",
 			"dim": bool(info.dim), "start_y": node.y})
 	var fp: Control = r.focus_pill
 	if fp != null:
-		var p: = _pos_in_content(fp)
-		var y: = p.y + fp.size.y * 0.5
-		var tick: = PackedVector2Array([Vector2(node.x, y), Vector2(p.x - 4.0, y)])
+		var p:= _pos_in_content(fp)
+		var y:= p.y + fp.size.y * 0.5
+		var tick:= PackedVector2Array([Vector2(node.x, y), Vector2(p.x - 4.0, y)])
 		var finfo: Dictionary = r.focus_info
-		_canvas.paths.append({"pts": tick, "cum": Canvas.measure(tick), "color": finfo.get("color", r.color), "style": "branch", 
+		_canvas.paths.append({"pts": tick, "cum": Canvas.measure(tick), "color": finfo.get("color", r.color), "style": "branch",
 			"dim": false, "start_y": node.y})
 
-
-
-
-func _fork_extras(rows: Array, at: Array, i: int) -> void :
+func _fork_extras(rows: Array, at: Array, i: int) -> void:
 	var r: Dictionary = rows[i]
 	var pr: Dictionary = r.plan
 	var from: Vector2 = at[i]
 
 	if i + 1 < rows.size() and str((rows[i + 1] as Dictionary).kind) == "band": from = at[i + 1]
-	var taken: = bool(pr.taken)
+	var taken:= bool(pr.taken)
 	for o in pr.options:
-
 
 		var skip: Array = o.get("skip_ids", [])
 		if skip.is_empty(): continue
-		var land: = -1
-		var seen_skip: = false
+		var land:= -1
+		var seen_skip:= false
 		for j in range(i + 1, rows.size()):
 			var rj: Dictionary = rows[j]
 			if str((rj.plan as Dictionary).get("kind", "")) != "step": continue
@@ -2038,31 +1906,29 @@ func _fork_extras(rows: Array, at: Array, i: int) -> void :
 				break
 		if land < 0: continue
 
-
 		var to: Vector2 = at[land] - Vector2(0.0, 52.0 if bool((rows[land] as Dictionary).here) else 30.0)
 		_canvas.nodes.append({"pos": to, "kind": "junction", "color": r.color, "tier": 0})
 
-		var bulge: = (_gutter() - _node_x()) * (0.5 if phone else 0.72)
-		var by: = PackedVector2Array()
+		var bulge:= (_gutter() - _node_x()) * (0.5 if phone else 0.72)
+		var by:= PackedVector2Array()
 		for k in 33:
-			var tt: = k / 32.0
-			var u: = 1.0 - tt
-			var c1: = from + Vector2(bulge * 1.33, (to.y - from.y) * 0.2)
-			var c2: = to + Vector2(bulge * 1.33, - (to.y - from.y) * 0.2)
+			var tt:= k / 32.0
+			var u:= 1.0 - tt
+			var c1:= from + Vector2(bulge * 1.33, (to.y - from.y) * 0.2)
+			var c2:= to + Vector2(bulge * 1.33, - (to.y - from.y) * 0.2)
 			by.append(from * u * u * u + c1 * 3.0 * u * u * tt + c2 * 3.0 * u * tt * tt + to * tt * tt * tt)
-		_canvas.paths.append({"pts": by, "cum": Canvas.measure(by), "color": r.color, "style": "branch", 
+		_canvas.paths.append({"pts": by, "cum": Canvas.measure(by), "color": r.color, "style": "branch",
 			"dim": taken and not bool(o.taken), "start_y": from.y})
 
-
 func _branch_curve(from: Vector2, under: float, to: Vector2) -> PackedVector2Array:
-	var out: = PackedVector2Array()
-	var down: = Vector2(from.x, maxf(from.y + 4.0, under))
+	var out:= PackedVector2Array()
+	var down:= Vector2(from.x, maxf(from.y + 4.0, under))
 	for k in 6: out.append(from.lerp(down, k / 5.0))
-	var c1: = down + Vector2(0, 46)
-	var c2: = to - Vector2(0, maxf(40.0, (to.y - down.y) * 0.5))
+	var c1:= down + Vector2(0, 46)
+	var c2:= to - Vector2(0, maxf(40.0, (to.y - down.y) * 0.5))
 	for k in range(1, 29):
-		var tt: = k / 28.0
-		var u: = 1.0 - tt
+		var tt:= k / 28.0
+		var u:= 1.0 - tt
 		out.append(down * u * u * u + c1 * 3.0 * u * u * tt + c2 * 3.0 * u * tt * tt + to * tt * tt * tt)
 	return out
 
@@ -2071,53 +1937,51 @@ func _segment(a: Vector2, b: Vector2, i: int, curved: bool) -> PackedVector2Arra
 	return _wiggle(a, b, i)
 
 func _bezier_h(a: Vector2, b: Vector2) -> PackedVector2Array:
-	var out: = PackedVector2Array()
-	var c1: = a + Vector2(maxf(30.0, (b.x - a.x) * 0.9), 0)
-	var c2: = b - Vector2(0, maxf(30.0, (b.y - a.y) * 0.6))
+	var out:= PackedVector2Array()
+	var c1:= a + Vector2(maxf(30.0, (b.x - a.x) * 0.9), 0)
+	var c2:= b - Vector2(0, maxf(30.0, (b.y - a.y) * 0.6))
 	for k in 25:
-		var tt: = k / 24.0
-		var u: = 1.0 - tt
+		var tt:= k / 24.0
+		var u:= 1.0 - tt
 		out.append(a * u * u * u + c1 * 3.0 * u * u * tt + c2 * 3.0 * u * tt * tt + b * tt * tt * tt)
 	return out
 
 func _wiggle(a: Vector2, b: Vector2, i: int) -> PackedVector2Array:
-	var out: = PackedVector2Array()
-	var amp: = (9.0 if phone else 6.0) * (1.0 if i % 2 == 0 else -1.0)
-	var mid: = (a + b) * 0.5 + Vector2(amp, 0)
+	var out:= PackedVector2Array()
+	var amp:= (9.0 if phone else 6.0) * (1.0 if i % 2 == 0 else -1.0)
+	var mid:= (a + b) * 0.5 + Vector2(amp, 0)
 	for k in 13:
-		var tt: = k / 12.0
+		var tt:= k / 12.0
 		out.append(a.lerp(mid, tt).lerp(mid.lerp(b, tt), tt))
 	return out
 
 func _bezier(a: Vector2, b: Vector2, down_first: bool) -> PackedVector2Array:
-	var out: = PackedVector2Array()
-	var c1: = a + Vector2(0, (b.y - a.y) * 0.55) if down_first else a + Vector2(0, 60)
-	var c2: = b - Vector2(0, (b.y - a.y) * 0.45) if down_first else b + Vector2(40, -60)
+	var out:= PackedVector2Array()
+	var c1:= a + Vector2(0, (b.y - a.y) * 0.55) if down_first else a + Vector2(0, 60)
+	var c2:= b - Vector2(0, (b.y - a.y) * 0.45) if down_first else b + Vector2(40, -60)
 	for k in 25:
-		var tt: = k / 24.0
-		var u: = 1.0 - tt
+		var tt:= k / 24.0
+		var u:= 1.0 - tt
 		out.append(a * u * u * u + c1 * 3.0 * u * u * tt + c2 * 3.0 * u * tt * tt + b * tt * tt * tt)
 	return out
 
 func _closest_arc(pts: PackedVector2Array, cum: PackedFloat32Array, p: Vector2) -> float:
-	var best: = 0.0
-	var bd: = 1000000000.0
+	var best:= 0.0
+	var bd:= 1000000000.0
 	for i in pts.size():
-		var d: = pts[i].distance_squared_to(p)
+		var d:= pts[i].distance_squared_to(p)
 		if d < bd:
 			bd = d
 			best = cum[i]
 	return best
 
-
-
-func _process(delta: float) -> void :
+func _process(delta: float) -> void:
 	if not frozen:
 		clock += delta
 		_advance(delta)
 	apply_frame()
 
-func _advance(delta: float) -> void :
+func _advance(delta: float) -> void:
 	if _menu_run:
 		menu_in = minf(1.0, menu_in + delta / 0.75)
 		if menu_in >= 1.0: _menu_run = false
@@ -2150,8 +2014,8 @@ func _advance(delta: float) -> void :
 
 	if not _press:
 		if _scroll_goal >= 0.0:
-			var cur: = _cur_scroll()
-			var nxt: = lerpf(cur, _scroll_goal, 1.0 - exp( - delta * 9.0))
+			var cur:= _cur_scroll()
+			var nxt:= lerpf(cur, _scroll_goal, 1.0 - exp( - delta * 9.0))
 			if absf(nxt - _scroll_goal) < 0.5:
 				nxt = _scroll_goal
 				_scroll_goal = -1.0
@@ -2166,7 +2030,6 @@ func _advance(delta: float) -> void :
 	else:
 		_load_visible_thumbs()
 
-
 func _cur_scroll() -> float:
 	if zoom_active(): return _zoom.scroll
 	return scroll if screen == "path" else _menu_scroll
@@ -2180,20 +2043,19 @@ func _max_scroll_x() -> float:
 	if _scroll_box == null or phone: return 0.0
 	return maxf(0.0, _lanes_w + 20.0 - _scroll_box.size.x)
 
-func _set_scroll(value: float) -> void :
+func _set_scroll(value: float) -> void:
 	if zoom_active(): _zoom.scroll = clampf(value, 0.0, _max_scroll())
 	elif screen == "path": scroll = clampf(value, 0.0, _max_scroll())
 	else: _menu_scroll = clampf(value, 0.0, _max_scroll())
 
-func _scroll_to(y: float) -> void :
+func _scroll_to(y: float) -> void:
 	_vel = Vector2.ZERO
 	if frozen:
 		_set_scroll(y)
 		return
 	_scroll_goal = clampf(y, 0.0, _max_scroll())
 
-
-func apply_frame() -> void :
+func apply_frame() -> void:
 	if _stage == null: return
 	_bg.queue_redraw()
 	_apply_menu()
@@ -2206,7 +2068,6 @@ func apply_frame() -> void :
 				scroll = clampf(scroll, 0.0, _max_scroll())
 		elif _lanes_signature() != _geom_sig:
 
-
 			_geometry()
 			_geom_sig = _lanes_signature()
 		_apply_path()
@@ -2215,29 +2076,29 @@ func apply_frame() -> void :
 		_flyer.visible = false
 
 func _lanes_signature() -> float:
-	var sig: = 0.0
+	var sig:= 0.0
 	for l in _lanes: sig += ((l.box as Control).size.y + 1.0) * (1.0 + float(l.index) * 0.001)
 	return sig
 
-func _apply_menu() -> void :
+func _apply_menu() -> void:
 	if _menu == null: return
-	var out: = open_p if screen == "path" else 0.0
+	var out:= open_p if screen == "path" else 0.0
 	_menu.visible = out < 0.999
 	if not _menu.visible: return
 	_menu_body.position.y = - _menu_scroll
-	var hk: = S.ease_out(menu_in / 0.45)
+	var hk:= S.ease_out(menu_in / 0.45)
 	_menu_header.modulate.a = hk * (1.0 - smoothstep(0.0, 0.45, out))
 	_menu_header.position.y = (1.0 - hk) * -14.0
 	for i in _cards.size():
 		var c: Dictionary = _cards[i]
-		var k: = S.ease_back((menu_in * 0.75 - 0.08 - 0.06 * i) / 0.42)
-		var k2: = S.ease_out((menu_in * 0.75 - 0.16 - 0.06 * i) / 0.42)
-		var hov: = hover_index == i and not phone and screen == "menu"
-		var lift: = -8.0 if hov else 0.0
-		var leaving: = out if i != _girl_index else 0.0
+		var k:= S.ease_back((menu_in * 0.75 - 0.08 - 0.06 * i) / 0.42)
+		var k2:= S.ease_out((menu_in * 0.75 - 0.16 - 0.06 * i) / 0.42)
+		var hov:= hover_index == i and not phone and screen == "menu"
+		var lift:= -8.0 if hov else 0.0
+		var leaving:= out if i != _girl_index else 0.0
 		(c.slot as Control).position.y = float(c.base_y) + (1.0 - k) * 40.0 + lift + leaving * 30.0
 		(c.slot as Control).modulate.a = clampf(k * 1.3, 0.0, 1.0) * (1.0 - smoothstep(0.0, 0.4, out))
-		var breath: = 1.0 + 0.012 * sin(clock * TAU / 4.5 + i * 1.1)
+		var breath:= 1.0 + 0.012 * sin(clock * TAU / 4.5 + i * 1.1)
 		(c.portrait as Control).scale = Vector2(breath, breath) * (1.03 if hov else 1.0)
 		(c.portrait as Control).position.y = (1.0 - k2) * 26.0
 
@@ -2246,16 +2107,14 @@ func _apply_menu() -> void :
 		(c.edge as Control).queue_redraw()
 		if c.hint != null: (c.hint as Control).modulate.a = 1.0 if hov else 0.0
 
-func _apply_path() -> void :
-	var p: = open_p
+func _apply_path() -> void:
+	var p:= open_p
 	_path.modulate.a = smoothstep(0.3, 0.85, p)
 	if _content != null:
 		_content.position = Vector2( - scroll_x, - scroll)
 	if _canvas != null:
 
-
-
-		var reveal_y: = 1000000000.0
+		var reveal_y:= 1000000000.0
 		if unfold < 1.0: reveal_y = _reveal_top + (H * 1.15 + scroll) * S.ease_in_out(unfold)
 		_canvas.reveal = reveal_y
 		_canvas.ahead_alpha = smoothstep(0.0, 0.35, unfold)
@@ -2263,19 +2122,18 @@ func _apply_path() -> void :
 		_canvas.visible_y = Vector2(scroll, scroll + H)
 		if not _canvas.beacon.is_empty():
 			_canvas.beacon.alpha = 1.0 if unfold >= 1.0 else smoothstep(_beacon_y - 10.0, _beacon_y + 80.0, reveal_y)
-		var swap: = S.ease_out(swap_p)
-		var sliding: = _swap_from >= 0 and swap < 1.0
-		var swap_dx: = _swap_dir * W * 0.55 * (1.0 - swap)
+		var swap:= S.ease_out(swap_p)
+		var sliding:= _swap_from >= 0 and swap < 1.0
+		var swap_dx:= _swap_dir * W * 0.55 * (1.0 - swap)
 		_canvas.swap_y = _swap_y if sliding else 1000000000.0
 		_canvas.swap_dx = swap_dx
 		_canvas.swap_alpha = swap if sliding else 1.0
 		_canvas.queue_redraw()
 		for r in _rows:
-			var top: = _row_top(r)
-			var a: = 1.0 if unfold >= 1.0 else clampf((reveal_y - top) / 70.0, 0.0, 1.0)
+			var top:= _row_top(r)
+			var a:= 1.0 if unfold >= 1.0 else clampf((reveal_y - top) / 70.0, 0.0, 1.0)
 			if bool(r.lane.closed) and int(r.lane.col) != 0: a *= 0.78
-			var dx: = (1.0 - a) * 10.0 if unfold < 1.0 else 0.0
-
+			var dx:= (1.0 - a) * 10.0 if unfold < 1.0 else 0.0
 
 			if sliding and (int(r.index) > _swap_from or int(r.lane.col) != 0) and str(r.kind) != "band":
 				a *= swap
@@ -2293,21 +2151,20 @@ func _apply_path() -> void :
 		_hero_portrait.self_modulate.a = 1.0 if p >= 1.0 else 0.0
 	_apply_flyer()
 
-
-func _apply_here_pill() -> void :
+func _apply_here_pill() -> void:
 	if _content == null or _beacon_y < 0.0: return
 	if _here_pill == null:
-		var p: = S.panel(Color(S.NIGHT_2.lerp(_accent, 0.12), 1.0), 99, 8, 6, Color(_accent, 0.6))
-		var sb: = p.get_theme_stylebox("panel") as StyleBoxFlat
+		var p:= S.panel(Color(S.NIGHT_2.lerp(_accent, 0.12), 1.0), 99, 8, 6, Color(_accent, 0.6))
+		var sb:= p.get_theme_stylebox("panel") as StyleBoxFlat
 		if sb != null:
 			sb.shadow_color = Color(0, 0, 0, 0.55)
 			sb.shadow_size = 14
 			sb.shadow_offset = Vector2(0, 4)
-		var h: = S.hbox(9)
+		var h:= S.hbox(9)
 		p.add_child(h)
 		h.add_child(S.round_texture(_texture(str(_girl.get("avatar", ""))), 30.0))
 		h.add_child(S.label(t("here"), 14, S.INK, 700))
-		var arrow: = G.make("chevron_down", 16, _accent.lightened(0.3))
+		var arrow:= G.make("chevron_down", 16, _accent.lightened(0.3))
 		arrow.name = "Arrow"
 		h.add_child(arrow)
 		var host: Control = _path if phone else _scroll_box
@@ -2318,24 +2175,22 @@ func _apply_here_pill() -> void :
 	var host_size: Vector2 = (_here_pill.get_parent() as Control).size
 	if phone:
 
-
 		_here_pill.position = Vector2(host_size.x - _here_pill.size.x - 16.0, host_size.y - _here_pill.size.y - 24.0)
 	else:
 
 		_here_pill.position = Vector2(host_size.x - _here_pill.size.x - 24.0, host_size.y - _here_pill.size.y - 22.0)
-	var y: = _beacon_y - scroll
-	var off: = y < 60.0 or y > H - 60.0
+	var y:= _beacon_y - scroll
+	var off:= y < 60.0 or y > H - 60.0
 	var arrow = _here_pill.find_child("Arrow", true, false)
 	if arrow != null:
-		var want: = "chevron_up" if y < 60.0 else "chevron_down"
+		var want:= "chevron_up" if y < 60.0 else "chevron_down"
 		if arrow.kind != want:
 			arrow.kind = want
 			arrow.queue_redraw()
 	_here_pill.modulate.a = (1.0 if off else 0.0) * smoothstep(0.85, 1.0, unfold) * smoothstep(0.9, 1.0, open_p)
 	_here_pill.visible = _here_pill.modulate.a > 0.01
 
-
-func _apply_flyer() -> void :
+func _apply_flyer() -> void:
 	if screen != "path" or open_p >= 1.0 or _girl_index < 0 or _girl_index >= _cards.size() or _hero_portrait == null:
 		if _flyer != null: _flyer.visible = false
 		return
@@ -2344,9 +2199,9 @@ func _apply_flyer() -> void :
 		_flyer.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 		_flyer.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT
 		_flyer.mouse_filter = Control.MOUSE_FILTER_IGNORE
-		var sh: = Shader.new()
+		var sh:= Shader.new()
 		sh.code = "shader_type canvas_item;\nvoid fragment(){ vec4 c = texture(TEXTURE, UV); c.a *= smoothstep(1.0, 0.72, UV.y); COLOR = c * COLOR; }"
-		var m: = ShaderMaterial.new()
+		var m:= ShaderMaterial.new()
 		m.shader = sh
 		_flyer.material = m
 		_stage.add_child(_flyer)
@@ -2354,28 +2209,26 @@ func _apply_flyer() -> void :
 	var c: Dictionary = _cards[_girl_index]
 	_flyer.texture = (c.portrait as TextureRect).texture
 	_flyer.visible = true
-	var from: = _logical_rect(c.portrait as Control)
-	var to: = _logical_rect(_hero_portrait)
-	var k: = S.ease_in_out(open_p / 0.85)
+	var from:= _logical_rect(c.portrait as Control)
+	var to:= _logical_rect(_hero_portrait)
+	var k:= S.ease_in_out(open_p / 0.85)
 	_flyer.position = from.position.lerp(to.position, k)
 	_flyer.size = from.size.lerp(to.size, k)
 
-
-
-func _load_visible_thumbs() -> void :
+func _load_visible_thumbs() -> void:
 	if _lazy.is_empty() or screen != "path" or _scroll_box == null: return
-	var box: = _logical_rect(_scroll_box)
-	var view: = box.grow(box.size.y * 0.5)
-	var budget: = 2
-	var i: = 0
+	var box:= _logical_rect(_scroll_box)
+	var view:= box.grow(box.size.y * 0.5)
+	var budget:= 2
+	var i:= 0
 	while i < _lazy.size() and budget > 0:
 		var item: Dictionary = _lazy[i]
-		var node: = item.node as TextureRect
+		var node:= item.node as TextureRect
 		if not is_instance_valid(node):
 			_lazy.remove_at(i)
 			continue
 		if node.is_visible_in_tree() and view.intersects(_logical_rect(node)):
-			var tex: = _texture(str(item.path))
+			var tex:= _texture(str(item.path))
 			node.texture = tex
 			if tex == null and node.get_parent() is Control:
 				(node.get_parent() as Control).set_meta("missing", true)
@@ -2385,11 +2238,9 @@ func _load_visible_thumbs() -> void :
 			continue
 		i += 1
 
-
-
-func _gui_input(event: InputEvent) -> void :
+func _gui_input(event: InputEvent) -> void:
 	if event is InputEventMouseButton:
-		var mb: = event as InputEventMouseButton
+		var mb:= event as InputEventMouseButton
 		if mb.button_index == MOUSE_BUTTON_LEFT:
 			if mb.pressed:
 				_press = true
@@ -2400,7 +2251,7 @@ func _gui_input(event: InputEvent) -> void :
 				_vel = Vector2.ZERO
 				_scroll_goal = -1.0
 			else:
-				var was_drag: = _dragging
+				var was_drag:= _dragging
 				_press = false
 				_dragging = false
 
@@ -2408,13 +2259,13 @@ func _gui_input(event: InputEvent) -> void :
 				if not was_drag: _tap(_logical(mb.position))
 			accept_event()
 		elif mb.pressed and mb.button_index in [MOUSE_BUTTON_WHEEL_UP, MOUSE_BUTTON_WHEEL_DOWN, MOUSE_BUTTON_WHEEL_LEFT, MOUSE_BUTTON_WHEEL_RIGHT]:
-			var down: = mb.button_index == MOUSE_BUTTON_WHEEL_DOWN or mb.button_index == MOUSE_BUTTON_WHEEL_RIGHT
-			var step: = 90.0 * maxf(1.0, mb.factor) * (1.0 if down else -1.0)
-			var sideways: = mb.shift_pressed or mb.button_index in [MOUSE_BUTTON_WHEEL_LEFT, MOUSE_BUTTON_WHEEL_RIGHT]
+			var down:= mb.button_index == MOUSE_BUTTON_WHEEL_DOWN or mb.button_index == MOUSE_BUTTON_WHEEL_RIGHT
+			var step:= 90.0 * maxf(1.0, mb.factor) * (1.0 if down else -1.0)
+			var sideways:= mb.shift_pressed or mb.button_index in [MOUSE_BUTTON_WHEEL_LEFT, MOUSE_BUTTON_WHEEL_RIGHT]
 			if sideways and screen == "path" and not phone and not zoom_active():
 				scroll_x = clampf(scroll_x + step, 0.0, _max_scroll_x())
 			else:
-				var base: = _scroll_goal if _scroll_goal >= 0.0 else _cur_scroll()
+				var base:= _scroll_goal if _scroll_goal >= 0.0 else _cur_scroll()
 				_scroll_goal = clampf(base + step, 0.0, _max_scroll())
 			accept_event()
 		elif mb.pressed and mb.button_index == MOUSE_BUTTON_XBUTTON1 and zoom_active():
@@ -2422,13 +2273,13 @@ func _gui_input(event: InputEvent) -> void :
 			close_zoom(true)
 			accept_event()
 	elif event is InputEventMouseMotion:
-		var mm: = event as InputEventMouseMotion
+		var mm:= event as InputEventMouseMotion
 		if _press:
-			var at: = _logical(mm.position)
-			var d: = at - _last_pos
+			var at:= _logical(mm.position)
+			var d:= at - _last_pos
 			if not _dragging and at.distance_to(_press_pos) > 10.0:
 				_dragging = true
-				var total: = at - _press_pos
+				var total:= at - _press_pos
 				_drag_axis = "x" if absf(total.x) > absf(total.y) * 1.4 and ((screen == "path" and not phone) or zoom_active()) else "y"
 			if _dragging:
 				if _drag_axis == "x" and zoom_active():
@@ -2438,55 +2289,49 @@ func _gui_input(event: InputEvent) -> void :
 					scroll_x = clampf(scroll_x - d.x, 0.0, _max_scroll_x())
 				else:
 					_set_scroll(_cur_scroll() - d.y)
-				var dt: = maxf(0.001, get_process_delta_time())
+				var dt:= maxf(0.001, get_process_delta_time())
 				_vel = _vel.lerp(Vector2(d.x if _drag_axis == "x" else 0.0, d.y if _drag_axis == "y" else 0.0) / dt, 0.35)
 			_last_pos = at
 		else:
 			_hover(_logical(mm.position))
 		accept_event()
 
-
-
 func _logical(local: Vector2) -> Vector2:
 	return local * (W / size.x) if size.x > 1.0 else local
-
-
 
 func _logical_rect(node: Control) -> Rect2:
 	if node == null or _stage == null: return Rect2()
 	return (_stage.get_global_transform().affine_inverse() * node.get_global_transform()) * Rect2(Vector2.ZERO, node.size)
 
-
-
 func tap_point(node: Control, where: Vector2 = Vector2(0.5, 0.5)) -> Vector2:
-	var r: = _logical_rect(node)
+	var r:= _logical_rect(node)
 	return get_global_transform_with_canvas() * ((r.position + r.size * where) * (size.x / W))
 
 func _hit_at(gp: Vector2) -> Dictionary:
 	for i in range(_hits.size() - 1, -1, -1):
 		var h: Dictionary = _hits[i]
-		var node: = h.node as Control
+		var node:= h.node as Control
 		if not is_instance_valid(node) or not node.is_visible_in_tree(): continue
 		if node.modulate.a < 0.05 and str(h.kind) == "pill": continue
 		if str(h.kind) == "girl" and screen != "menu": continue
 		if str(h.kind) != "girl" and screen != "path": continue
-		var rect: = _logical_rect(node)
+		var rect:= _logical_rect(node)
 		if str(h.kind) == "back": rect = rect.grow(8.0)
 		if rect.has_point(gp): return h
 	return {}
 
-func _hover(gp: Vector2) -> void :
+func _hover(gp: Vector2) -> void:
 	if zoom_active():
 		var zh: Dictionary = _zoom.hit_at(gp)
 		if zh.is_empty() and str(_hit_at(gp).get("kind", "")) == "back": zh = {"kind": "back"}
 		mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND if not zh.is_empty() else Control.CURSOR_ARROW
 		return
-	var h: = _hit_at(gp)
+	var h:= _hit_at(gp)
 	mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND if not h.is_empty() else Control.CURSOR_ARROW
-	var idx: = int(h.index) if str(h.get("kind", "")) == "girl" else -1
+	var idx:= int(h.index) if str(h.get("kind", "")) == "girl" else -1
 	if idx != hover_index: hover_index = idx
 
-func _tap(gp: Vector2) -> void :
+func _tap(gp: Vector2) -> void:
 	if zoom_active():
 		if _zoom_dir != 0: return
 		var zh: Dictionary = _zoom.hit_at(gp)
@@ -2497,18 +2342,18 @@ func _tap(gp: Vector2) -> void :
 
 				if str(_hit_at(gp).get("kind", "")) == "back": close_zoom(true)
 		return
-	var h: = _hit_at(gp)
+	var h:= _hit_at(gp)
 	if h.is_empty(): return
 	match str(h.kind):
 		"girl":
 			if screen == "menu" and _open_dir == 0: open_girl(int(h.index), true)
 		"back": go_back(true)
 		"option":
-			var pr: = {}
+			var pr:= {}
 			for r in _rows:
 				if str(r.kind) == "fork" and str((r.plan as Dictionary).get("fork", "")) == str(h.fork): pr = r.plan
 			var options: Array = pr.get("options", [])
-			var idx: = int(h.index)
+			var idx:= int(h.index)
 			if idx >= 0 and idx < options.size() and bool(options[idx].lane) and idx != int(pr.get("focus", -1)):
 				focus_option(str(h.fork), idx)
 		"route": focus_route(str(h.route))
@@ -2517,20 +2362,10 @@ func _tap(gp: Vector2) -> void :
 		"lane":
 			var lane: Dictionary = _lanes[int(h.lane)] if int(h.lane) < _lanes.size() else {}
 			if lane.is_empty() or lane.parent_row == null: return
-			var pr: = _row_info(lane.parent_row)
+			var pr:= _row_info(lane.parent_row)
 			if not pr.is_empty(): focus_option(str((pr.plan as Dictionary).get("fork", "")), int(lane.opt_index))
 		"pill":
 			_scroll_to(maxf(0.0, _beacon_y - H * 0.45))
-
-
-
-
-
-
-
-
-
-
 
 func zoom_active() -> bool:
 	return _zoom != null and screen == "path"
@@ -2543,9 +2378,9 @@ func zoom_step() -> String:
 
 func open_zoom(step_id: String, animated: bool = true) -> bool:
 	if screen != "path" or _open_dir != 0 or _zoom != null or engine == null: return false
-	var r: = _step_row_of(step_id)
+	var r:= _step_row_of(step_id)
 	if r.is_empty(): return false
-	var data: = PathServiceScript.zoom(engine, step_id)
+	var data:= PathServiceScript.zoom(engine, step_id)
 	if not _zoomable(data): return false
 	_zoom_step = step_id
 	zoom_opens += 1
@@ -2564,11 +2399,11 @@ func open_zoom(step_id: String, animated: bool = true) -> bool:
 		_zoom.unfold = 1.0
 	return true
 
-func close_zoom(animated: bool = true) -> void :
+func close_zoom(animated: bool = true) -> void:
 	if _zoom == null: return
 	if animated and not frozen:
 
-		var r: = _step_row_of(_zoom_step)
+		var r:= _step_row_of(_zoom_step)
 		if not r.is_empty(): _capture_zoom_origin(r)
 		_zoom_dir = -1
 		_zoom_unfold_run = false
@@ -2582,7 +2417,7 @@ func _zoomable(data: Dictionary) -> bool:
 	if bool(data.get("subpaths", false)) and int(data.get("choices_total", 0)) > 0: return true
 	return int(data.get("photos_total", 0)) > 0
 
-func _close_zoom_now() -> void :
+func _close_zoom_now() -> void:
 	if _zoom_origin_label != null and is_instance_valid(_zoom_origin_label): _zoom_origin_label.self_modulate.a = 1.0
 	_zoom_origin_label = null
 	if _zoom != null and is_instance_valid(_zoom): _zoom.queue_free()
@@ -2602,8 +2437,7 @@ func _close_zoom_now() -> void :
 	if _left_back != null and is_instance_valid(_left_back): _left_back.modulate.a = 1.0
 	if _bg != null: _bg.visible = true
 
-
-func _forget_zoom() -> void :
+func _forget_zoom() -> void:
 	_zoom = null
 	_zoom_lens = null
 	_zoom_flyer = null
@@ -2612,15 +2446,13 @@ func _forget_zoom() -> void :
 	zoom_p = 0.0
 	_zoom_dir = 0
 
-
-
-func _refresh_zoom(relayout: bool) -> void :
+func _refresh_zoom(relayout: bool) -> void:
 	if _zoom == null: return
-	var r: = _step_row_of(_zoom_step)
+	var r:= _step_row_of(_zoom_step)
 	if r.is_empty():
 		_close_zoom_now()
 		return
-	var data: = PathServiceScript.zoom(engine, _zoom_step)
+	var data:= PathServiceScript.zoom(engine, _zoom_step)
 	if data.is_empty():
 		_close_zoom_now()
 		return
@@ -2629,7 +2461,7 @@ func _refresh_zoom(relayout: bool) -> void :
 		_zoom.data = data
 		_zoom.step = (r.plan as Dictionary).step
 		_zoom.phone = phone
-		var area: = _zoom_area()
+		var area:= _zoom_area()
 		_zoom.position = area.position
 		_zoom.build(area.size)
 		_zoom.scroll = keep
@@ -2638,11 +2470,11 @@ func _refresh_zoom(relayout: bool) -> void :
 
 func _zoom_area() -> Rect2:
 	if phone: return Rect2(0, 0, W, H)
-	var lw: = _left_width()
+	var lw:= _left_width()
 	return Rect2(lw, 0, W - lw, H)
 
-func _make_zoom(data: Dictionary, r: Dictionary) -> void :
-	var area: = _zoom_area()
+func _make_zoom(data: Dictionary, r: Dictionary) -> void:
+	var area:= _zoom_area()
 	if _zoom_lens == null:
 		_zoom_lens = Control.new()
 		_zoom_lens.name = "ZoomLens"
@@ -2681,43 +2513,39 @@ func _step_row_of(step_id: String) -> Dictionary:
 		if best.is_empty() or int(r.lane.col) == 0: best = r
 	return best
 
-
-
 func _route_name_of(route_id: String) -> String:
 	if not bool(_plan.get("has_forks", false)): return ""
 	for c in _plan.get("cards", []):
 		if (c.get("members", []) as Array).has(route_id): return str(c.name)
 	return ""
 
-
 func _fork_target(fork_id: String, index: int) -> Dictionary:
 	for f in _girl.get("forks", []):
 		if str((f as Dictionary).get("id", "")) != fork_id: continue
 		var options: Array = f.get("options", [])
 		if index < 0 or index >= options.size(): return {}
-		var route: = str((options[index] as Dictionary).get("route", ""))
+		var route:= str((options[index] as Dictionary).get("route", ""))
 		for rr in _girl.get("routes", []):
 			if str((rr as Dictionary).get("id", "")) == route:
 				return {"name": str(rr.get("name", "")), "color_kind": str(rr.get("kind", route))}
 	return {}
 
 func _content_to_stage(p: Vector2) -> Vector2:
-	var origin: = Vector2.ZERO
+	var origin:= Vector2.ZERO
 	if _scroll_box != null and _scroll_box != _path: origin = _scroll_box.position
 	return origin + Vector2( - scroll_x, - scroll) + p
 
-
-func _capture_zoom_origin(r: Dictionary) -> void :
-	var row: = r.row as Control
-	var lane_box: = (r.lane as Dictionary).box as Control
-	var top: = _pos_in_content(row)
-	var x0: = lane_box.position.x + _node_x() - 24.0
-	var rect: = Rect2(Vector2(x0, top.y - 8.0), Vector2(lane_box.position.x + row.size.x - x0, row.size.y + 16.0))
+func _capture_zoom_origin(r: Dictionary) -> void:
+	var row:= r.row as Control
+	var lane_box:= (r.lane as Dictionary).box as Control
+	var top:= _pos_in_content(row)
+	var x0:= lane_box.position.x + _node_x() - 24.0
+	var rect:= Rect2(Vector2(x0, top.y - 8.0), Vector2(lane_box.position.x + row.size.x - x0, row.size.y + 16.0))
 	_zoom_focus = rect.get_center()
 	_zoom_from = Rect2(_content_to_stage(rect.position), rect.size)
 	if _zoom_origin_label != null and is_instance_valid(_zoom_origin_label): _zoom_origin_label.self_modulate.a = 1.0
 	_zoom_origin_label = null
-	var title: = str(((r.plan as Dictionary).step as Dictionary).get("title", ""))
+	var title:= str(((r.plan as Dictionary).step as Dictionary).get("title", ""))
 	for l in row.find_children("*", "Label", true, false):
 		if (l as Label).text == title:
 			_zoom_origin_label = l
@@ -2728,24 +2556,23 @@ func _capture_zoom_origin(r: Dictionary) -> void :
 		_zoom_title_size = float(_zoom_origin_label.get_theme_font_size("font_size"))
 		_zoom_origin_label.self_modulate.a = 0.0
 
-func _apply_zoom() -> void :
+func _apply_zoom() -> void:
 	if _zoom == null:
 		if _zoom_lens != null: _zoom_lens.visible = false
 		if _zoom_flyer != null: _zoom_flyer.visible = false
 		return
-	var p: = zoom_p
-	var e: = S.ease_in_out(clampf(p / 0.72, 0.0, 1.0))
-	var area: = _zoom_area()
-	var dx: = _zoom_swipe * 0.35
+	var p:= zoom_p
+	var e:= S.ease_in_out(clampf(p / 0.72, 0.0, 1.0))
+	var area:= _zoom_area()
+	var dx:= _zoom_swipe * 0.35
 	if _content != null:
 
 		_content.pivot_offset = _zoom_focus
-		var sc: = 1.0 + 0.28 * e
+		var sc:= 1.0 + 0.28 * e
 		_content.scale = Vector2(sc, sc)
 		_content.modulate.a = 1.0 - smoothstep(0.0, 0.55, p)
 		_content.visible = p < 0.999
 	if _sticky != null: _sticky.modulate.a = 1.0 - smoothstep(0.0, 0.35, p)
-
 
 	if _left_back != null and is_instance_valid(_left_back): _left_back.modulate.a = 1.0 - smoothstep(0.0, 0.4, p)
 	if _here_pill != null:
@@ -2766,30 +2593,29 @@ func _apply_zoom() -> void :
 		_zoom_flyer = S.label("", 24, S.INK, 700)
 		_zoom_flyer.name = "ZoomTitleFlyer"
 		_stage.add_child(_zoom_flyer)
-	var show: = p > 0.001 and p < 0.999 and title != null and _zoom_title_from.size.x > 0.0
+	var show:= p > 0.001 and p < 0.999 and title != null and _zoom_title_from.size.x > 0.0
 	_zoom_flyer.visible = show
 	if show:
 		_stage.move_child(_zoom_flyer, _stage.get_child_count() - 1)
-		var to: = _logical_rect(title)
-		var fs: = float(title.get_theme_font_size("font_size"))
+		var to:= _logical_rect(title)
+		var fs:= float(title.get_theme_font_size("font_size"))
 		_zoom_flyer.text = title.text
 		_zoom_flyer.add_theme_font_size_override("font_size", int(fs))
-		var k: = S.ease_in_out(clampf(p / 0.86, 0.0, 1.0))
-		var sc: = lerpf(_zoom_title_size / maxf(1.0, fs), 1.0, k)
+		var k:= S.ease_in_out(clampf(p / 0.86, 0.0, 1.0))
+		var sc:= lerpf(_zoom_title_size / maxf(1.0, fs), 1.0, k)
 		_zoom_flyer.scale = Vector2(sc, sc)
 		_zoom_flyer.position = _zoom_title_from.position.lerp(to.position, k)
 		_zoom_flyer.modulate.a = 1.0 - smoothstep(0.86, 1.0, p)
 
-
-func _draw_lens() -> void :
+func _draw_lens() -> void:
 	if _zoom == null: return
-	var p: = zoom_p
-	var e: = S.ease_in_out(clampf(p / 0.72, 0.0, 1.0))
-	var area: = _zoom_area()
-	var from: = Rect2(_zoom_from.position - area.position, _zoom_from.size)
-	var rect: = Rect2(from.position.lerp(Vector2.ZERO, e), from.size.lerp(area.size, e))
+	var p:= zoom_p
+	var e:= S.ease_in_out(clampf(p / 0.72, 0.0, 1.0))
+	var area:= _zoom_area()
+	var from:= Rect2(_zoom_from.position - area.position, _zoom_from.size)
+	var rect:= Rect2(from.position.lerp(Vector2.ZERO, e), from.size.lerp(area.size, e))
 	var c: Color = _zoom.color
-	var a: = smoothstep(0.0, 0.18, p)
+	var a:= smoothstep(0.0, 0.18, p)
 	if _lens_box == null:
 		_lens_box = StyleBoxFlat.new()
 		_lens_box.anti_aliasing = true
@@ -2803,31 +2629,27 @@ func _draw_lens() -> void :
 	S.draw_glow(_zoom_lens, rect.position + Vector2(rect.size.x * 0.08, rect.size.y * 0.6), lerpf(40.0, 380.0, e), Color(_accent, 0.09 * a))
 
 	if p < 0.8 and _zoom_dir >= 0:
-		var k: = p / 0.8
-		var center: = _content_to_stage(_zoom_focus) - area.position
-		_zoom_lens.draw_arc(center, lerpf(40.0, maxf(area.size.x, area.size.y), S.ease_out(k)), 0, TAU, 72, 
+		var k:= p / 0.8
+		var center:= _content_to_stage(_zoom_focus) - area.position
+		_zoom_lens.draw_arc(center, lerpf(40.0, maxf(area.size.x, area.size.y), S.ease_out(k)), 0, TAU, 72,
 			Color(c.lightened(0.35), 0.5 * (1.0 - k)), 2.0, true)
 
-
-
-func open_photo(media_id: String) -> void :
+func open_photo(media_id: String) -> void:
 	if engine == null or _zoom == null: return
 	var viewer: MediaViewer = MediaViewerScript.new()
 	get_tree().root.add_child(viewer)
 	viewer.open(engine, media_id, _zoom.media_items())
 	_viewer = viewer
 
-func _unhandled_key_input(event: InputEvent) -> void :
+func _unhandled_key_input(event: InputEvent) -> void:
 	if not zoom_active() or not is_visible_in_tree(): return
 	if _viewer != null and is_instance_valid(_viewer): return
 	if event.is_action_pressed("ui_cancel"):
 		close_zoom(true)
 		get_viewport().set_input_as_handled()
 
-
-
 func row_y_of_kind(kind: String, index: int = 0) -> float:
-	var n: = 0
+	var n:= 0
 	for r in _rows:
 		if str(r.kind) == kind and int(r.lane.col) == 0:
 			if n == index: return _row_top(r)
@@ -2854,9 +2676,8 @@ func girls() -> Array:
 func plan() -> Dictionary:
 	return _plan
 
-
-func load_visible_thumbs_now() -> void :
+func load_visible_thumbs_now() -> void:
 	for i in 64: _load_visible_thumbs()
 
-func set_menu_scroll(value: float) -> void :
+func set_menu_scroll(value: float) -> void:
 	_menu_scroll = clampf(value, 0.0, _max_scroll())

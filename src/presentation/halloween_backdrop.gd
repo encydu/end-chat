@@ -1,7 +1,7 @@
 class_name HalloweenBackdrop
 extends TextureRect
 
-func _ready() -> void :
+func _ready() -> void:
 	name = "HalloweenBackdrop"
 	mouse_filter = Control.MOUSE_FILTER_IGNORE
 	expand_mode = TextureRect.EXPAND_IGNORE_SIZE
@@ -11,6 +11,6 @@ func _ready() -> void :
 	DesktopAppearanceSettings.events.changed.connect(_refresh)
 	_refresh()
 
-func _refresh() -> void :
+func _refresh() -> void:
 	visible = HalloweenTheme.enabled()
 	if visible: texture = load(HalloweenTheme.wallpaper(bool(Engine.get_meta("ec_phone_mode", false)))) as Texture2D

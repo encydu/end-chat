@@ -8,8 +8,8 @@ const TextCatalogScript = preload("res://src/services/text_catalog.gd")
 const NovaCoinScript = preload("res://src/services/nova_coin.gd")
 const AchievementsScript = preload("res://src/services/achievements.gd")
 
-const ALL: = "all"
-const STORY_PATH: = "res://content/stories/lucia_nier_ruth/media.json"
+const ALL:= "all"
+const STORY_PATH:= "res://content/stories/lucia_nier_ruth/media.json"
 
 signal catalog_changed
 signal purchase_finished(ok: bool, message: String, item_id: String)
@@ -24,27 +24,27 @@ var items: Array = []
 var offers: Array = []
 var rarities: Array = []
 var prices: Dictionary = {}
-var pull_price: = 100
-var sell_price: = 20
-var selling: = false
+var pull_price:= 100
+var sell_price:= 20
+var selling:= false
 var odds: Dictionary = {"commune": 60, "rare": 25, "epique": 12, "legendaire": 3}
 var characters: Array = []
-var balance: = 0
-var linked: = true
-var holder: = ""
-var reachable: = true
-var loading: = false
-var buying: = ""
-var last_duplicate: = false
+var balance:= 0
+var linked:= true
+var holder:= ""
+var reachable:= true
+var loading:= false
+var buying:= ""
+var last_duplicate:= false
 var last_pull: Array = []
 var multi_pull: Array = [1, 5]
-var free_available: = false
-var decodes: = 0
+var free_available:= false
+var decodes:= 0
 
 var _textures: Dictionary = {}
 var _media_paths: Dictionary = {}
 var _state: Dictionary = {}
-var _loaded: = false
+var _loaded:= false
 
 static func cache_dir() -> String:
 	return UserPaths.directory("shop")
@@ -53,7 +53,7 @@ static func cache_path(item_id: String) -> String:
 	return _media_path(item_id)
 
 static func _media_path(item_id: String) -> String:
-	var root: = "res://content/stories/lucia_nier_ruth/media/"
+	var root:= "res://content/stories/lucia_nier_ruth/media/"
 	for ext in [".jpg", ".png"]:
 		var candidate: String = root + item_id + str(ext)
 		if FileAccess.file_exists(candidate):
@@ -63,14 +63,14 @@ static func _media_path(item_id: String) -> String:
 static func _state_path() -> String:
 	return UserPaths.file("novashop.json")
 
-func _ready() -> void :
+func _ready() -> void:
 	_load_state()
 	load_catalog()
 
-func _load_state() -> void :
+func _load_state() -> void:
 	if not FileAccess.file_exists(_state_path()):
 		return
-	var file: = FileAccess.open(_state_path(), FileAccess.READ)
+	var file:= FileAccess.open(_state_path(), FileAccess.READ)
 	if file == null:
 		return
 	var parsed: Variant = JSON.parse_string(file.get_as_text())
@@ -78,14 +78,14 @@ func _load_state() -> void :
 	if typeof(parsed) == TYPE_DICTIONARY:
 		_state = parsed
 
-func _save_state() -> void :
-	var file: = FileAccess.open(_state_path(), FileAccess.WRITE)
+func _save_state() -> void:
+	var file:= FileAccess.open(_state_path(), FileAccess.WRITE)
 	if file == null:
 		return
 	file.store_string(JSON.stringify(_state))
 	file.close()
 
-func load_catalog() -> void :
+func load_catalog() -> void:
 	if loading:
 		return
 	loading = true
@@ -107,13 +107,13 @@ func load_catalog() -> void :
 		if typeof(media) == TYPE_DICTIONARY:
 			for item_id in (media as Dictionary):
 				var record: Dictionary = (media as Dictionary)[item_id]
-				var character: = str(record.get("collection", "Lucia")).to_lower()
+				var character:= str(record.get("collection", "Lucia")).to_lower()
 				if not characters.has(character):
 					characters.append(character)
-				var path: = str(record.get("path", ""))
+				var path:= str(record.get("path", ""))
 				_media_paths[str(item_id)] = path
-				var owned: = bool((_state.get("owned", {}) as Dictionary).get(str(item_id), false))
-				var dupes: = int((_state.get("dupes", {}) as Dictionary).get(str(item_id), 0))
+				var owned:= bool((_state.get("owned", {}) as Dictionary).get(str(item_id), false))
+				var dupes:= int((_state.get("dupes", {}) as Dictionary).get(str(item_id), 0))
 				items.append({
 					"id": str(item_id),
 					"title": str(record.get("title", item_id)),
@@ -203,7 +203,7 @@ func dupes_of(item_id: String) -> int:
 	return int(item(item_id).get("dupes", 0))
 
 func duplicates_total(character: String = "") -> int:
-	var total: = 0
+	var total:= 0
 	for entry in items:
 		if character.is_empty() or str(entry.get("character", "")) == character:
 			total += int(entry.get("dupes", 0))
@@ -215,7 +215,7 @@ func duplicates_value(character: String = "") -> int:
 func duplicates_of(chars: Array) -> int:
 	if chars.is_empty():
 		return duplicates_total()
-	var total: = 0
+	var total:= 0
 	for name in chars:
 		if not str(name).is_empty():
 			total += duplicates_total(str(name))
@@ -224,7 +224,7 @@ func duplicates_of(chars: Array) -> int:
 func remaining_of(character: String) -> int:
 	return items_of(character).filter( func(entry: Dictionary) -> bool: return not bool(entry.get("owned", false))).size()
 
-func pull(offer_id: String, use_free: = false, count: = 1) -> void :
+func pull(offer_id: String, use_free:= false, count:= 1) -> void:
 	if not buying.is_empty():
 		return
 	var offer: Dictionary = offer_of(offer_id)
@@ -234,7 +234,7 @@ func pull(offer_id: String, use_free: = false, count: = 1) -> void :
 	if not offers_count(count) or (use_free and count > 1):
 		_pull_failed(TextCatalogScript.ui_text("novashop.err_refused", "Pull refused: %s") % ("x%d" % count))
 		return
-	var cost: = pull_cost(offer, count)
+	var cost:= pull_cost(offer, count)
 	if coin == null or coin.balance < cost:
 		_pull_failed(TextCatalogScript.ui_text("novashop.err_short", "You don't have enough NovaCoins for this pull."))
 		return
@@ -246,9 +246,9 @@ func pull(offer_id: String, use_free: = false, count: = 1) -> void :
 		if pool.is_empty():
 			break
 		var picked: Dictionary = _weighted_pick(pool)
-		var item_id: = str(picked.get("id", ""))
+		var item_id:= str(picked.get("id", ""))
 		var entry: Dictionary = item(item_id)
-		var was_owned: = bool(entry.get("owned", false))
+		var was_owned:= bool(entry.get("owned", false))
 		if was_owned:
 			entry["dupes"] = int(entry.get("dupes", 0)) + 1
 		else:
@@ -267,9 +267,9 @@ func pull(offer_id: String, use_free: = false, count: = 1) -> void :
 		_count_pull(won, use_free)
 	catalog_changed.emit()
 	var first: Dictionary = cards[0] if not cards.is_empty() else {}
-	var message: = ""
+	var message:= ""
 	if cards.size() > 1:
-		var fresh: = cards.filter( func(card: Dictionary) -> bool: return not bool(card.get("duplicate", false))).size()
+		var fresh:= cards.filter( func(card: Dictionary) -> bool: return not bool(card.get("duplicate", false))).size()
 		message = TextCatalogScript.ui_text("novashop.won_many", "%d cards pulled: %d new, %d duplicates.") % [cards.size(), fresh, cards.size() - fresh]
 	elif last_duplicate:
 		message = TextCatalogScript.ui_text("novashop.won_dupe", "Duplicate: “%s” is already in your collection.") % str(first.get("title", ""))
@@ -279,11 +279,11 @@ func pull(offer_id: String, use_free: = false, count: = 1) -> void :
 	purchase_finished.emit(true, message, str(first.get("id", "")))
 
 func _weighted_pick(pool: Array) -> Dictionary:
-	var total: = 0
+	var total:= 0
 	for entry in pool:
 		total += int(odds.get(str((entry as Dictionary).get("rarity", "commune")), 1))
-	var roll: = randi() % maxi(total, 1)
-	var acc: = 0
+	var roll:= randi() % maxi(total, 1)
+	var acc:= 0
 	for entry in pool:
 		acc += int(odds.get(str((entry as Dictionary).get("rarity", "commune")), 1))
 		if roll < acc:
@@ -291,35 +291,35 @@ func _weighted_pick(pool: Array) -> Dictionary:
 	return pool[0]
 
 func _owned_map() -> Dictionary:
-	var out: = {}
+	var out:= {}
 	for entry in items:
 		if bool(entry.get("owned", false)):
 			out[str(entry.get("id", ""))] = true
 	return out
 
 func _dupes_map() -> Dictionary:
-	var out: = {}
+	var out:= {}
 	for entry in items:
 		if int(entry.get("dupes", 0)) > 0:
 			out[str(entry.get("id", ""))] = int(entry.get("dupes", 0))
 	return out
 
-func _pull_failed(message: String) -> void :
+func _pull_failed(message: String) -> void:
 	pull_finished.emit(false, message, [])
 	purchase_finished.emit(false, message, "")
 
-func _count_pull(won: Dictionary, use_free: bool) -> void :
+func _count_pull(won: Dictionary, use_free: bool) -> void:
 	AchievementsScript.bump("shop_pulls")
 	if use_free: AchievementsScript.bump("shop_free_pulls")
 	if str(won.get("rarity", "")) == "legendaire": AchievementsScript.bump("shop_legendaries")
-	var character: = str(won.get("character", ""))
+	var character:= str(won.get("character", ""))
 	if not character.is_empty() and character != ALL and not items_of(character).is_empty() and remaining_of(character) == 0:
 		AchievementsScript.record_max("shop_collections_complete", 1)
 
-func sell_duplicates(item_id: String = "") -> void :
+func sell_duplicates(item_id: String = "") -> void:
 	await _sell([] if item_id.is_empty() else [item_id])
 
-func sell_duplicates_of(chars: Array) -> void :
+func sell_duplicates_of(chars: Array) -> void:
 	if _covers_catalog(chars):
 		await _sell([])
 		return
@@ -341,16 +341,16 @@ func _covers_catalog(chars: Array) -> bool:
 			return false
 	return true
 
-func _sell(targets: Array) -> void :
+func _sell(targets: Array) -> void:
 	if selling:
 		return
 	selling = true
-	var amount: = 0
+	var amount:= 0
 	for entry in items:
-		var item_id: = str(entry.get("id", ""))
+		var item_id:= str(entry.get("id", ""))
 		if not targets.is_empty() and not targets.has(item_id):
 			continue
-		var dupes: = int(entry.get("dupes", 0))
+		var dupes:= int(entry.get("dupes", 0))
 		if dupes <= 0:
 			continue
 		entry["dupes"] = 0
@@ -374,7 +374,7 @@ func texture_for(item_id: String) -> Texture2D:
 	var path: String = str(_media_paths.get(item_id, ""))
 	if path.is_empty() or not FileAccess.file_exists(path):
 		return null
-	var texture: = _load_texture(path)
+	var texture:= _load_texture(path)
 	if texture != null:
 		_textures[item_id] = texture
 	return texture
@@ -390,7 +390,7 @@ func fetch_image(item_id: String) -> bool:
 
 func _load_texture(path: String) -> Texture2D:
 	decodes += 1
-	var image: = Image.new()
+	var image:= Image.new()
 	if image.load(path) != OK or image.is_empty():
 		return null
 	return ImageTexture.create_from_image(image)

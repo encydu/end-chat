@@ -5,13 +5,11 @@ const Wallet = preload("res://src/domain/wallet_state.gd")
 const AchievementsScript = preload("res://src/services/achievements.gd")
 static var _sessions: Dictionary = {}
 static var _saved: Dictionary = {}
-static var generation: = 0
-
-
+static var generation:= 0
 
 static func open(definition: Dictionary):
 	if not Session.validate(definition).is_empty(): return null
-	var id: = str(definition.id)
+	var id:= str(definition.id)
 	if _sessions.has(id):
 		if JSON.stringify(_sessions[id].definition) != JSON.stringify(definition): return null
 		return _sessions[id]
@@ -30,9 +28,7 @@ static func donate(id: String, amount: int) -> Dictionary:
 		AchievementsScript.record_max("mira_live_biggest_donation", amount)
 	return result
 
-
-
-static func discard(id: String) -> void :
+static func discard(id: String) -> void:
 	_sessions.erase(id)
 	_saved.erase(id)
 
@@ -44,11 +40,11 @@ static func bonus(id: String, kind: String, payload: Dictionary, points: int) ->
 	return _sessions[id].apply_bonus(kind, payload, points)
 
 static func get_save_data() -> Dictionary:
-	var result: = _saved.duplicate(true)
+	var result:= _saved.duplicate(true)
 	for id in _sessions: result[id] = _sessions[id].snapshot()
 	return result
 
-static func load_save_data(data: Dictionary) -> void :
+static func load_save_data(data: Dictionary) -> void:
 	_sessions.clear()
 	_saved = data.duplicate(true)
 	generation += 1

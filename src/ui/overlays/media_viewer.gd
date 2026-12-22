@@ -1,31 +1,20 @@
 class_name MediaViewer
 extends ColorRect
 
-
-
-
-
-
-
-
-
-
-
-
 const Design = preload("res://src/presentation/design_system.gd")
 const UiPreferences = preload("res://src/services/ui_preferences.gd")
 const TextCatalog = preload("res://src/services/text_catalog.gd")
 const TextureProvider = preload("res://src/services/texture_provider.gd")
 
-const ACCENT: = Color("7c4dff")
-const ACCENT_BRIGHT: = Color("a882ff")
-const NARROW_WIDTH: = 720.0
+const ACCENT:= Color("7c4dff")
+const ACCENT_BRIGHT:= Color("a882ff")
+const NARROW_WIDTH:= 720.0
 
 signal closed
 
 var engine: StoryEngine
 var items: Array = []
-var current_index: = 0
+var current_index:= 0
 var image_rect: TextureRect
 var title_label: Label
 var counter_label: Label
@@ -34,44 +23,35 @@ var previous_button: Button
 var next_button: Button
 var wallpaper_button: Button
 
-
-
 var _header: BoxContainer
 var _tools: HBoxContainer
 var _close_button: Button
 var _thumbs: ScrollContainer
-var _narrow: = false
-var _layout_applied: = false
-var _drag_origin: = Vector2.ZERO
-var _last_point: = Vector2.ZERO
-var _dragging: = false
-var _moved: = false
-var _closing: = false
+var _narrow:= false
+var _layout_applied:= false
+var _drag_origin:= Vector2.ZERO
+var _last_point:= Vector2.ZERO
+var _dragging:= false
+var _moved:= false
+var _closing:= false
 
-
-
-
-
-var _phone: = bool(Engine.get_meta("ec_phone_mode", false))
+var _phone:= bool(Engine.get_meta("ec_phone_mode", false))
 
 var _zoom_stage: Control
-var _zoom: = 1.0
+var _zoom:= 1.0
 var _gesture_tween: Tween
-
-
 
 func _t(key: String, fallback: String) -> String:
 	return TextCatalog.ui_text(key, fallback)
 
-func open(value: StoryEngine, media_id: String, source_items: Array) -> void :
+func open(value: StoryEngine, media_id: String, source_items: Array) -> void:
 	engine = value
 	items = source_items.duplicate()
 	if items.is_empty(): items = [media_id]
 	current_index = maxi(items.find(media_id), 0)
 
-
 	if _phone:
-		var shell: = get_tree().get_first_node_in_group("ec_phone_shell")
+		var shell:= get_tree().get_first_node_in_group("ec_phone_shell")
 		if shell != null and shell.has_method("get_overlay_host"):
 			var host: Control = shell.call("get_overlay_host")
 			if host != null and get_parent() != host:
@@ -79,17 +59,14 @@ func open(value: StoryEngine, media_id: String, source_items: Array) -> void :
 	_build()
 	_show_current()
 
-func _build() -> void :
+func _build() -> void:
 	color = Color(0.04, 0.03, 0.07, 0.96)
 	set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	mouse_filter = Control.MOUSE_FILTER_STOP
 	z_index = 200
 
-	var layout: = UiKit.column(self, 12, false)
+	var layout:= UiKit.column(self, 12, false)
 	UiKit.inset(layout, 18, 14, 18, 14)
-
-
-
 
 	layout.mouse_filter = Control.MOUSE_FILTER_IGNORE
 
@@ -130,7 +107,7 @@ func _build() -> void :
 	_close_button.pressed.connect(close)
 	_tools.add_child(_close_button)
 
-	var stage: = HBoxContainer.new()
+	var stage:= HBoxContainer.new()
 	stage.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	stage.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	stage.add_theme_constant_override("separation", 12)
@@ -143,9 +120,6 @@ func _build() -> void :
 	previous_button.add_theme_color_override("font_color", Color.WHITE)
 	previous_button.pressed.connect(_move.bind(-1))
 	stage.add_child(previous_button)
-
-
-
 
 	_zoom_stage = Control.new()
 	_zoom_stage.size_flags_horizontal = Control.SIZE_EXPAND_FILL
@@ -188,14 +162,12 @@ func _build() -> void :
 	gui_input.connect(_on_backdrop_input)
 	_apply_responsive()
 
-func close() -> void :
+func close() -> void:
 	closed.emit()
 	queue_free()
 
-
-
-func _apply_responsive() -> void :
-	var narrow: = size.x < NARROW_WIDTH
+func _apply_responsive() -> void:
+	var narrow:= size.x < NARROW_WIDTH
 	if _layout_applied and narrow == _narrow: return
 	_layout_applied = true
 	_narrow = narrow
@@ -206,10 +178,7 @@ func _apply_responsive() -> void :
 	previous_button.visible = not narrow and not _phone
 	next_button.visible = not narrow and not _phone
 
-
-
-
-func _apply_phone_chrome() -> void :
+func _apply_phone_chrome() -> void:
 	if not _phone: return
 	_close_button.visible = false
 	_thumbs.visible = false
@@ -220,9 +189,7 @@ func _apply_phone_chrome() -> void :
 	wallpaper_button.add_theme_font_size_override("font_size", 30)
 	wallpaper_button.custom_minimum_size = Vector2(0.0, 88.0)
 
-
-
-func _reset_zoom_layout() -> void :
+func _reset_zoom_layout() -> void:
 	if _zoom_stage == null or image_rect == null: return
 	if _zoom <= 1.01:
 		image_rect.size = _zoom_stage.size
@@ -232,15 +199,14 @@ func _reset_zoom_layout() -> void :
 	image_rect.position = _clamp_pan(image_rect.position)
 
 func _clamp_pan(wanted: Vector2) -> Vector2:
-	var low: = _zoom_stage.size - image_rect.size
+	var low:= _zoom_stage.size - image_rect.size
 	return Vector2(clampf(wanted.x, minf(low.x, 0.0), 0.0), clampf(wanted.y, minf(low.y, 0.0), 0.0))
 
-func _use_as_wallpaper() -> void :
+func _use_as_wallpaper() -> void:
 	if items.is_empty(): return
-	var record: = engine.repository.get_media(str(items[current_index]))
-	var path: = str(record.get("path", ""))
+	var record:= engine.repository.get_media(str(items[current_index]))
+	var path:= str(record.get("path", ""))
 	if path.is_empty() or not ResourceLoader.exists(path): return
-
 
 	UiPreferences.set_wallpaper_interval(0)
 	UiPreferences.set_wallpaper_path(path)
@@ -248,19 +214,17 @@ func _use_as_wallpaper() -> void :
 	_refresh_shell_wallpapers()
 	wallpaper_button.text = _t("viewer.wallpaper_done", "Wallpaper ✓")
 
-
-
-func _refresh_shell_wallpapers() -> void :
+func _refresh_shell_wallpapers() -> void:
 	for node in get_tree().root.find_children("*", "Control", true, false):
 		if node.has_method("refresh_wallpaper"):
 			node.call("refresh_wallpaper")
 
-func _on_backdrop_input(event: InputEvent) -> void :
+func _on_backdrop_input(event: InputEvent) -> void:
 	if event is InputEventMouseButton and (event as InputEventMouseButton).pressed:
 		accept_event()
 		close()
 
-func _unhandled_key_input(event: InputEvent) -> void :
+func _unhandled_key_input(event: InputEvent) -> void:
 	if event.is_action_pressed("ui_cancel"):
 		close()
 	elif event.is_action_pressed("ui_left"):
@@ -268,7 +232,7 @@ func _unhandled_key_input(event: InputEvent) -> void :
 	elif event.is_action_pressed("ui_right"):
 		_move(1)
 
-func _move(offset: int) -> void :
+func _move(offset: int) -> void:
 	if items.is_empty():
 		return
 	current_index = posmod(current_index + offset, items.size())
@@ -278,12 +242,12 @@ func _move(offset: int) -> void :
 	image_rect.modulate.a = 1.0
 	_show_current()
 
-func _show_current() -> void :
+func _show_current() -> void:
 	if items.is_empty():
 		return
-	var media_id: = str(items[current_index])
-	var record: = engine.repository.get_media(media_id)
-	var path: = str(record.get("path", ""))
+	var media_id:= str(items[current_index])
+	var record:= engine.repository.get_media(media_id)
+	var path:= str(record.get("path", ""))
 
 	image_rect.texture = TextureProvider.media_texture(record)
 	title_label.text = TextCatalog.content_field(record, "title", media_id)
@@ -295,45 +259,36 @@ func _show_current() -> void :
 	engine.mark_media_viewed(media_id)
 	_update_thumbnail_selection()
 
-func _rebuild_thumbnails() -> void :
+func _rebuild_thumbnails() -> void:
 	for media_id in items:
-		var record: = engine.repository.get_media(str(media_id))
-		var button: = TextureButton.new()
+		var record:= engine.repository.get_media(str(media_id))
+		var button:= TextureButton.new()
 		button.custom_minimum_size = Vector2(78, 78)
 		button.ignore_texture_size = true
 		button.stretch_mode = TextureButton.STRETCH_KEEP_ASPECT_CENTERED
-		var path: = str(record.get("path", ""))
+		var path:= str(record.get("path", ""))
 		if ResourceLoader.exists(path):
 			button.texture_normal = load(path)
 		button.tooltip_text = TextCatalog.content_field(record, "title", str(media_id))
 		button.pressed.connect(_select.bind(str(media_id)))
 		thumbnail_row.add_child(button)
 
-func _select(media_id: String) -> void :
+func _select(media_id: String) -> void:
 	current_index = maxi(items.find(media_id), 0)
 	_show_current()
 
-func _update_thumbnail_selection() -> void :
+func _update_thumbnail_selection() -> void:
 	for index in range(thumbnail_row.get_child_count()):
-		var button: = thumbnail_row.get_child(index) as TextureButton
+		var button:= thumbnail_row.get_child(index) as TextureButton
 		button.modulate = Color.WHITE if index == current_index else Color(1, 1, 1, 0.48)
 
+const SWIPE_RATIO:= 0.12
+const SWIPE_MIN:= 48.0
+const SWIPE_FADE:= 0.28
 
-
-
-
-
-
-
-
-
-const SWIPE_RATIO: = 0.12
-const SWIPE_MIN: = 48.0
-const SWIPE_FADE: = 0.28
-
-func _on_image_input(event: InputEvent) -> void :
+func _on_image_input(event: InputEvent) -> void:
 	if event is InputEventScreenTouch:
-		var touch: = event as InputEventScreenTouch
+		var touch:= event as InputEventScreenTouch
 		if touch.pressed: _begin_swipe(touch.position)
 		else: _end_swipe(touch.position)
 		accept_event()
@@ -341,7 +296,7 @@ func _on_image_input(event: InputEvent) -> void :
 		_track_swipe((event as InputEventScreenDrag).position)
 		accept_event()
 	elif event is InputEventMouseButton and (event as InputEventMouseButton).button_index == MOUSE_BUTTON_LEFT:
-		var button: = event as InputEventMouseButton
+		var button:= event as InputEventMouseButton
 		if button.pressed: _begin_swipe(button.position)
 		else: _end_swipe(button.position)
 		accept_event()
@@ -355,19 +310,19 @@ func swipe_threshold() -> float:
 func _dismiss_threshold() -> float:
 	return maxf(96.0, _zoom_stage.size.y * 0.11)
 
-func _begin_swipe(position: Vector2) -> void :
+func _begin_swipe(position: Vector2) -> void:
 	if _gesture_tween != null and _gesture_tween.is_valid(): _gesture_tween.kill()
 	_drag_origin = position
 	_last_point = position
 	_dragging = true
 	_moved = false
 
-func _track_swipe(position: Vector2) -> void :
+func _track_swipe(position: Vector2) -> void:
 	if not _dragging:
 		return
-	var step: = position - _last_point
+	var step:= position - _last_point
 	_last_point = position
-	var delta: = position - _drag_origin
+	var delta:= position - _drag_origin
 	if delta.length() > 8.0: _moved = true
 	if _phone and _zoom > 1.01:
 
@@ -376,30 +331,26 @@ func _track_swipe(position: Vector2) -> void :
 	if _phone:
 
 		image_rect.position = delta
-		var pull: = maxf(absf(delta.x) / swipe_threshold(), absf(delta.y) / _dismiss_threshold())
+		var pull:= maxf(absf(delta.x) / swipe_threshold(), absf(delta.y) / _dismiss_threshold())
 		image_rect.modulate.a = 1.0 - SWIPE_FADE * clampf(pull, 0.0, 1.0)
 		return
-	var progress: = clampf(absf(position.x - _drag_origin.x) / swipe_threshold(), 0.0, 1.0)
+	var progress:= clampf(absf(position.x - _drag_origin.x) / swipe_threshold(), 0.0, 1.0)
 	image_rect.modulate.a = 1.0 - SWIPE_FADE * progress
 
-func _end_swipe(position: Vector2) -> void :
+func _end_swipe(position: Vector2) -> void:
 	if not _dragging:
 		return
 	_dragging = false
-	var delta: = position - _drag_origin
+	var delta:= position - _drag_origin
 	if _phone:
 		_end_phone_gesture(position, delta)
 		return
 	image_rect.modulate.a = 1.0
 
-
 	if absf(delta.x) >= swipe_threshold() and absf(delta.x) > absf(delta.y):
 		_move(-1 if delta.x > 0.0 else 1)
 
-
-
-
-func _end_phone_gesture(position: Vector2, delta: Vector2) -> void :
+func _end_phone_gesture(position: Vector2, delta: Vector2) -> void:
 	if _zoom > 1.01:
 		if not _moved:
 			_set_zoom(1.0, position)
@@ -415,7 +366,7 @@ func _end_phone_gesture(position: Vector2, delta: Vector2) -> void :
 		return
 	_snap_back()
 
-func _set_zoom(level: float, at: Vector2 = Vector2.ZERO) -> void :
+func _set_zoom(level: float, at: Vector2 = Vector2.ZERO) -> void:
 	_zoom = level
 	if _gesture_tween != null and _gesture_tween.is_valid(): _gesture_tween.kill()
 	_gesture_tween = create_tween().set_parallel(true).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_OUT)
@@ -425,26 +376,24 @@ func _set_zoom(level: float, at: Vector2 = Vector2.ZERO) -> void :
 		_gesture_tween.tween_property(image_rect, "modulate:a", 1.0, 0.22)
 		return
 
-	var target_size: = _zoom_stage.size * level
-	var target: = at * (1.0 - level)
+	var target_size:= _zoom_stage.size * level
+	var target:= at * (1.0 - level)
 	_gesture_tween.tween_property(image_rect, "size", target_size, 0.22)
 	_gesture_tween.tween_property(image_rect, "position", Vector2(
-		clampf(target.x, _zoom_stage.size.x - target_size.x, 0.0), 
+		clampf(target.x, _zoom_stage.size.x - target_size.x, 0.0),
 		clampf(target.y, _zoom_stage.size.y - target_size.y, 0.0)), 0.22)
 	_gesture_tween.tween_property(image_rect, "modulate:a", 1.0, 0.22)
 
-func _snap_back() -> void :
+func _snap_back() -> void:
 	if _gesture_tween != null and _gesture_tween.is_valid(): _gesture_tween.kill()
 	_gesture_tween = create_tween().set_parallel(true).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_OUT)
 	_gesture_tween.tween_property(image_rect, "position", Vector2.ZERO, 0.2)
 	_gesture_tween.tween_property(image_rect, "modulate:a", 1.0, 0.2)
 
-
-
-func _animate_dismiss(direction: float) -> void :
+func _animate_dismiss(direction: float) -> void:
 	if _closing: return
 	_closing = true
-	var tween: = create_tween().set_parallel(true).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_OUT)
+	var tween:= create_tween().set_parallel(true).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_OUT)
 	tween.tween_property(image_rect, "position:y", direction * _zoom_stage.size.y, 0.22)
 	tween.tween_property(self, "modulate:a", 0.0, 0.22)
 	tween.chain().tween_callback(close)

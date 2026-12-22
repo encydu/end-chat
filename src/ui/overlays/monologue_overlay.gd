@@ -1,63 +1,33 @@
 class_name MonologueOverlay
 extends Control
 
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
 signal acknowledged
 
 const TextCatalog = preload("res://src/services/text_catalog.gd")
 
-const BAND_RATIO: = 0.34
-const BAND_MIN_HEIGHT: = 210.0
+const BAND_RATIO:= 0.34
+const BAND_MIN_HEIGHT:= 210.0
 
+const BAND_MAX_RATIO:= 0.62
+const PAD_TOP:= 34
+const PAD_BOTTOM:= 30
 
-const BAND_MAX_RATIO: = 0.62
-const PAD_TOP: = 34
-const PAD_BOTTOM: = 30
+const HAZE_HEIGHT:= 130.0
+const COLUMN_MAX:= 980.0
 
+const INK:= Color("f2eefc")
+const MUTED:= Color("968cb4")
+const ACCENT:= Color("b79bff")
 
-const HAZE_HEIGHT: = 130.0
-const COLUMN_MAX: = 980.0
+const OUTLINE:= Color(0.05, 0.03, 0.09, 0.92)
+const DEEP:= Color(0.043, 0.031, 0.078)
 
-const INK: = Color("f2eefc")
-const MUTED: = Color("968cb4")
-const ACCENT: = Color("b79bff")
+const FADE:= 0.26
+const TYPE_SPEED:= 54.0
 
-
-
-
-const OUTLINE: = Color(0.05, 0.03, 0.09, 0.92)
-const DEEP: = Color(0.043, 0.031, 0.078)
-
-const FADE: = 0.26
-const TYPE_SPEED: = 54.0
-
-
-
-
-const PHONE_FACTOR: = 1.9
+const PHONE_FACTOR:= 1.9
 
 var _compact: bool = bool(Engine.get_meta("ec_phone_mode", false))
-
 
 func _m(value: float) -> float:
 	return value * PHONE_FACTOR if _compact else value
@@ -65,28 +35,26 @@ func _m(value: float) -> float:
 func _mf(value: int) -> int:
 	return int(round(_m(float(value))))
 
-var _text: = ""
+var _text:= ""
 
-
-var _speaker: = ""
+var _speaker:= ""
 var _title: Label
 var _band: Control
 var _column: VBoxContainer
 var _body: RichTextLabel
 var _hint: Label
 var _hint_dot: Control
-var _typing: = false
-var _typed: = 0.0
-var _closing: = false
-var _pulse: = 0.0
+var _typing:= false
+var _typed:= 0.0
+var _closing:= false
+var _pulse:= 0.0
 
-func configure(text: String, speaker: String = "") -> void :
+func configure(text: String, speaker: String = "") -> void:
 	_text = text
 	_speaker = speaker
 
-func _ready() -> void :
+func _ready() -> void:
 	set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-
 
 	mouse_filter = Control.MOUSE_FILTER_STOP
 	z_index = 880
@@ -95,9 +63,7 @@ func _ready() -> void :
 	create_tween().tween_property(self, "modulate:a", 1.0, FADE)
 	set_process(true)
 
-func _build() -> void :
-
-
+func _build() -> void:
 
 	_band = Control.new()
 	_band.mouse_filter = Control.MOUSE_FILTER_IGNORE
@@ -105,39 +71,35 @@ func _build() -> void :
 	_band.offset_top = - _band_height()
 	add_child(_band)
 
-	var margin: = MarginContainer.new()
+	var margin:= MarginContainer.new()
 	margin.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	margin.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	margin.add_theme_constant_override("margin_top", _mf(PAD_TOP))
 	margin.add_theme_constant_override("margin_bottom", _mf(PAD_BOTTOM))
 	_band.add_child(margin)
 
-
-
-	var centre: = CenterContainer.new()
+	var centre:= CenterContainer.new()
 	centre.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	margin.add_child(centre)
 
-	var column: = VBoxContainer.new()
+	var column:= VBoxContainer.new()
 	_column = column
 	column.mouse_filter = Control.MOUSE_FILTER_IGNORE
-
 
 	column.custom_minimum_size.x = 936.0 if _compact else COLUMN_MAX
 	column.add_theme_constant_override("separation", _mf(14))
 	centre.add_child(column)
 
-	var heading: = HBoxContainer.new()
+	var heading:= HBoxContainer.new()
 	heading.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	heading.add_theme_constant_override("separation", _mf(10))
 	column.add_child(heading)
 
-
-	var rule: = Control.new()
+	var rule:= Control.new()
 	rule.custom_minimum_size = Vector2(_m(22.0), maxf(_m(2.0), 2.0))
 	rule.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	rule.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	rule.draw.connect( func() -> void :
+	rule.draw.connect( func() -> void:
 		rule.draw_rect(Rect2(Vector2.ZERO, rule.size), ACCENT)
 	)
 	heading.add_child(rule)
@@ -166,12 +128,12 @@ func _build() -> void :
 	_body.text = _text
 	column.add_child(_body)
 
-	var footer: = HBoxContainer.new()
+	var footer:= HBoxContainer.new()
 	footer.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	footer.add_theme_constant_override("separation", _mf(9))
 	column.add_child(footer)
 
-	var spring: = Control.new()
+	var spring:= Control.new()
 	spring.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	spring.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	footer.add_child(spring)
@@ -185,7 +147,6 @@ func _build() -> void :
 	_hint.add_theme_constant_override("outline_size", _mf(5))
 	footer.add_child(_hint)
 
-
 	_hint_dot = Control.new()
 	_hint_dot.custom_minimum_size = Vector2(_m(13.0), _m(13.0))
 	_hint_dot.size_flags_vertical = Control.SIZE_SHRINK_CENTER
@@ -193,73 +154,57 @@ func _build() -> void :
 	_hint_dot.draw.connect(_draw_chevron)
 	footer.add_child(_hint_dot)
 
-
 	_body.visible_characters = 0
 	_typed = 0.0
 	_typing = true
 
 	call_deferred("_resize_band")
 
-
-
-
-
-
-
-
 func _band_height() -> float:
-	var floor_height: = maxf(size.y * BAND_RATIO, _m(BAND_MIN_HEIGHT))
+	var floor_height:= maxf(size.y * BAND_RATIO, _m(BAND_MIN_HEIGHT))
 	if _column == null or not is_instance_valid(_column):
 		return floor_height
-	var needed: = _column.get_combined_minimum_size().y + _m(float(PAD_TOP + PAD_BOTTOM))
+	var needed:= _column.get_combined_minimum_size().y + _m(float(PAD_TOP + PAD_BOTTOM))
 	return minf(maxf(floor_height, needed), size.y * BAND_MAX_RATIO)
 
-
-
-
-func _resize_band() -> void :
+func _resize_band() -> void:
 	if _band == null or not is_instance_valid(_band): return
 	_band.offset_top = - _band_height()
 	queue_redraw()
 
-func _notification(what: int) -> void :
+func _notification(what: int) -> void:
 	if what == NOTIFICATION_RESIZED and _band != null:
 		_resize_band()
 
-
-
-func _draw() -> void :
+func _draw() -> void:
 	draw_rect(Rect2(Vector2.ZERO, size), Color(DEEP, 0.34))
 
-	var band_top: = size.y - _band_height()
-	var haze_top: = maxf(band_top - _m(HAZE_HEIGHT), 0.0)
-	var steps: = 26
-	var span: = size.y - haze_top
+	var band_top:= size.y - _band_height()
+	var haze_top:= maxf(band_top - _m(HAZE_HEIGHT), 0.0)
+	var steps:= 26
+	var span:= size.y - haze_top
 	for index in range(steps):
-		var t: = float(index) / float(steps - 1)
-		var y: = haze_top + span * t
+		var t:= float(index) / float(steps - 1)
+		var y:= haze_top + span * t
 
-
-		var alpha: = pow(t, 1.7) * 0.93
+		var alpha:= pow(t, 1.7) * 0.93
 		draw_rect(Rect2(Vector2(0.0, y), Vector2(size.x, span / float(steps) + 1.0)), Color(DEEP, alpha))
 
-
-
-	var line_y: = size.y - _band_height()
+	var line_y:= size.y - _band_height()
 	draw_rect(Rect2(Vector2(0.0, line_y), Vector2(size.x, 1.0)), Color(ACCENT, 0.28))
 
-func _draw_chevron() -> void :
+func _draw_chevron() -> void:
 	if _hint_dot == null: return
-	var box: = _hint_dot.size
-	var glow: = 0.45 + 0.55 * (0.5 + 0.5 * sin(_pulse * 3.4))
-	var mid: = box * 0.5
-	var reach: = box.x * 0.32
+	var box:= _hint_dot.size
+	var glow:= 0.45 + 0.55 * (0.5 + 0.5 * sin(_pulse * 3.4))
+	var mid:= box * 0.5
+	var reach:= box.x * 0.32
 
-	var stroke: = maxf(_m(2.0), 2.0)
+	var stroke:= maxf(_m(2.0), 2.0)
 	_hint_dot.draw_line(mid + Vector2( - reach, - reach * 0.5), mid + Vector2(0.0, reach * 0.6), Color(ACCENT, glow), stroke, true)
 	_hint_dot.draw_line(mid + Vector2(reach, - reach * 0.5), mid + Vector2(0.0, reach * 0.6), Color(ACCENT, glow), stroke, true)
 
-func _process(delta: float) -> void :
+func _process(delta: float) -> void:
 	_pulse += delta
 	if _hint_dot != null: _hint_dot.queue_redraw()
 	if not _typing: return
@@ -269,11 +214,10 @@ func _process(delta: float) -> void :
 		_typing = false
 		_body.visible_characters = -1
 
-func _gui_input(event: InputEvent) -> void :
+func _gui_input(event: InputEvent) -> void:
 	if not (event is InputEventMouseButton and (event as InputEventMouseButton).pressed): return
 	if _closing: return
 	accept_event()
-
 
 	if _typing:
 		_typing = false
@@ -281,12 +225,7 @@ func _gui_input(event: InputEvent) -> void :
 		return
 	acknowledged.emit()
 
-
-
-
-
-
-func show_text(text: String, speaker: String = "") -> void :
+func show_text(text: String, speaker: String = "") -> void:
 	if _closing or _body == null or not is_instance_valid(_body): return
 	_speaker = speaker
 	_apply_speaker()
@@ -298,10 +237,7 @@ func show_text(text: String, speaker: String = "") -> void :
 	set_process(true)
 	call_deferred("_resize_band")
 
-
-
-
-func _apply_speaker() -> void :
+func _apply_speaker() -> void:
 	if _title == null or not is_instance_valid(_title): return
 	if _speaker.is_empty():
 		_title.text = TextCatalog.ui_text("monologue.title", "THOUGHT")
@@ -310,10 +246,10 @@ func _apply_speaker() -> void :
 		_title.text = _speaker.to_upper()
 		_title.add_theme_color_override("font_color", INK)
 
-func close() -> void :
+func close() -> void:
 	if _closing: return
 	_closing = true
 	set_process(false)
-	var tween: = create_tween()
+	var tween:= create_tween()
 	tween.tween_property(self, "modulate:a", 0.0, FADE)
 	tween.tween_callback(queue_free)

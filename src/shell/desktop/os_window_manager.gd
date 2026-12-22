@@ -1,35 +1,27 @@
 class_name OsWindowManager
 extends Control
 
-
-
-
-
-
-
-
 signal windows_changed
 signal focus_changed(app_id: String)
 signal window_opened(app_id: String)
 signal window_closed(app_id: String)
 
-const CASCADE_STEP: = Vector2(32.0, 30.0)
-const CASCADE_WRAP: = 6
-const EDGE_THRESHOLD: = 10.0
-const CORNER_BAND: = 0.28
+const CASCADE_STEP:= Vector2(32.0, 30.0)
+const CASCADE_WRAP:= 6
+const EDGE_THRESHOLD:= 10.0
+const CORNER_BAND:= 0.28
 
-const SNAP_LAYOUTS: = [
-	[Rect2(0.0, 0.0, 0.5, 1.0), Rect2(0.5, 0.0, 0.5, 1.0)], 
-	[Rect2(0.0, 0.0, 1.0 / 3.0, 1.0), Rect2(1.0 / 3.0, 0.0, 1.0 / 3.0, 1.0), Rect2(2.0 / 3.0, 0.0, 1.0 / 3.0, 1.0)], 
-	[Rect2(0.0, 0.0, 0.5, 1.0), Rect2(0.5, 0.0, 0.5, 0.5), Rect2(0.5, 0.5, 0.5, 0.5)], 
-	[Rect2(0.0, 0.0, 0.5, 0.5), Rect2(0.5, 0.0, 0.5, 0.5), Rect2(0.0, 0.5, 0.5, 0.5), Rect2(0.5, 0.5, 0.5, 0.5)], 
+const SNAP_LAYOUTS:= [
+	[Rect2(0.0, 0.0, 0.5, 1.0), Rect2(0.5, 0.0, 0.5, 1.0)],
+	[Rect2(0.0, 0.0, 1.0 / 3.0, 1.0), Rect2(1.0 / 3.0, 0.0, 1.0 / 3.0, 1.0), Rect2(2.0 / 3.0, 0.0, 1.0 / 3.0, 1.0)],
+	[Rect2(0.0, 0.0, 0.5, 1.0), Rect2(0.5, 0.0, 0.5, 0.5), Rect2(0.5, 0.5, 0.5, 0.5)],
+	[Rect2(0.0, 0.0, 0.5, 0.5), Rect2(0.5, 0.0, 0.5, 0.5), Rect2(0.0, 0.5, 0.5, 0.5), Rect2(0.5, 0.5, 0.5, 0.5)],
 ]
 
-var work_area: = Rect2(0.0, 0.0, 1920.0, 1040.0)
+var work_area:= Rect2(0.0, 0.0, 1920.0, 1040.0)
 var park_root: Control
 
 var dock_anchor: Callable = Callable()
-
 
 var close_guard: Callable = Callable()
 
@@ -39,16 +31,16 @@ var _snap_flyout: PanelContainer
 var _snap_flyout_window: OsWindow
 var _windows: Dictionary = {}
 var _z_order: Array[String] = []
-var _focused_id: = ""
-var _cascade_index: = 0
-var _active_drag_zone: = ""
+var _focused_id:= ""
+var _cascade_index:= 0
+var _active_drag_zone:= ""
 
-func _ready() -> void :
+func _ready() -> void:
 	mouse_filter = Control.MOUSE_FILTER_IGNORE
 	OsTheme.full_rect(self)
 	_build()
 
-func _build() -> void :
+func _build() -> void:
 	_snap_preview = Panel.new()
 	_snap_preview.name = "SnapPreview"
 	_snap_preview.visible = false
@@ -64,7 +56,7 @@ func _build() -> void :
 
 	_build_snap_flyout()
 
-func _build_snap_flyout() -> void :
+func _build_snap_flyout() -> void:
 	_snap_flyout = PanelContainer.new()
 	_snap_flyout.name = "SnapLayouts"
 	_snap_flyout.visible = false
@@ -73,9 +65,9 @@ func _build_snap_flyout() -> void :
 	_snap_flyout.mouse_exited.connect(_on_snap_flyout_exited)
 	add_child(_snap_flyout)
 
-	var margin: = UiKit.pad(_snap_flyout, 10, 10, 10, 10)
+	var margin:= UiKit.pad(_snap_flyout, 10, 10, 10, 10)
 
-	var grid: = GridContainer.new()
+	var grid:= GridContainer.new()
 	grid.name = "Grid"
 	grid.columns = 2
 	grid.add_theme_constant_override("h_separation", 10)
@@ -87,12 +79,12 @@ func _build_snap_flyout() -> void :
 
 func _make_snap_layout_tile(layout_index: int) -> Control:
 	var cells: Array = SNAP_LAYOUTS[layout_index]
-	var tile: = Control.new()
+	var tile:= Control.new()
 	tile.custom_minimum_size = Vector2(112.0, 72.0)
 	tile.mouse_filter = Control.MOUSE_FILTER_PASS
 	for cell in cells:
 		var zone: Rect2 = cell
-		var button: = Button.new()
+		var button:= Button.new()
 		button.focus_mode = Control.FOCUS_NONE
 		button.anchor_left = zone.position.x
 		button.anchor_top = zone.position.y
@@ -110,7 +102,6 @@ func _make_snap_layout_tile(layout_index: int) -> Control:
 		tile.add_child(button)
 	return tile
 
-
 func has_window(app_id: String) -> bool:
 	return _windows.has(app_id)
 
@@ -123,7 +114,6 @@ func get_focused_window() -> OsWindow:
 func get_focused_id() -> String:
 	return _focused_id
 
-
 func get_open_ids() -> Array[String]:
 	return _z_order.duplicate()
 
@@ -135,29 +125,25 @@ func get_visible_windows() -> Array[OsWindow]:
 			result.append(window)
 	return result
 
-
-
 func open_split_app(
-	app_id: String, 
-	screen: Control, 
-	title: String = "", 
+	app_id: String,
+	screen: Control,
+	title: String = "",
 	empty_state: Dictionary = {}
 ) -> OsWindow:
-	var window: = open_app(app_id, screen, title)
+	var window:= open_app(app_id, screen, title)
 	window.enable_split(true)
 	if not empty_state.is_empty():
 		window.set_empty_state(
-			str(empty_state.get("title", "")), 
-			str(empty_state.get("subtitle", "")), 
+			str(empty_state.get("title", "")),
+			str(empty_state.get("subtitle", "")),
 			empty_state.get("icon", OsAppCatalog.icon(app_id))
 		)
-
 
 	window.set_back_available(false)
 	return window
 
-
-func set_split_secondary(app_id: String, screen: Control) -> void :
+func set_split_secondary(app_id: String, screen: Control) -> void:
 	var window: OsWindow = _windows.get(app_id, null)
 	if window == null:
 		return
@@ -167,7 +153,7 @@ func set_split_secondary(app_id: String, screen: Control) -> void :
 
 	if screen != null:
 		_evict_screen(screen, window)
-	var previous: = window.unmount_secondary_screen()
+	var previous:= window.unmount_secondary_screen()
 	if previous != null and previous != screen:
 		_park_screen(previous)
 	if screen != null:
@@ -176,7 +162,7 @@ func set_split_secondary(app_id: String, screen: Control) -> void :
 
 func open_app(app_id: String, screen: Control, title: String = "", focus: bool = true) -> OsWindow:
 	var window: OsWindow = _windows.get(app_id, null)
-	var app_title: = DesktopOrganization.label(app_id, title) if not title.is_empty() else OsAppCatalog.desktop_title(app_id)
+	var app_title:= DesktopOrganization.label(app_id, title) if not title.is_empty() else OsAppCatalog.desktop_title(app_id)
 	if window == null:
 		window = _create_window(app_id, app_title)
 
@@ -184,7 +170,7 @@ func open_app(app_id: String, screen: Control, title: String = "", focus: bool =
 	window.set_icon(OsAppCatalog.icon(app_id))
 	if screen != null and window.get_screen() != screen:
 		_evict_screen(screen, window)
-		var previous: = window.unmount_screen()
+		var previous:= window.unmount_screen()
 		if previous != null and previous != screen:
 			_park_screen(previous)
 		window.mount_screen(screen)
@@ -198,15 +184,15 @@ func open_app(app_id: String, screen: Control, title: String = "", focus: bool =
 	return window
 
 func _create_window(app_id: String, title: String) -> OsWindow:
-	var window: = OsWindow.new()
+	var window:= OsWindow.new()
 	window.name = "Window_" + app_id
 	_window_layer.add_child(window)
 	window.configure(app_id, title, OsAppCatalog.icon(app_id), OsAppCatalog.min_size(app_id))
 	window.fit_minimum_to(Vector2(maxf(work_area.size.x - 24.0, 1.0), maxf(work_area.size.y - 24.0, 1.0)))
 
-	var desired: = OsAppCatalog.window_size(app_id)
-	var window_size: = Vector2(
-		clampf(desired.x, window.min_window_size.x, work_area.size.x - 24.0), 
+	var desired:= OsAppCatalog.window_size(app_id)
+	var window_size:= Vector2(
+		clampf(desired.x, window.min_window_size.x, work_area.size.x - 24.0),
 		clampf(desired.y, window.min_window_size.y, work_area.size.y - 24.0)
 	)
 	window.set_frame_rect(Rect2(_next_cascade_position(window_size), window_size))
@@ -229,53 +215,44 @@ func _create_window(app_id: String, title: String) -> OsWindow:
 	return window
 
 func _next_cascade_position(window_size: Vector2) -> Vector2:
-	var slot: = _cascade_index % CASCADE_WRAP
+	var slot:= _cascade_index % CASCADE_WRAP
 	_cascade_index += 1
-	var base: = work_area.position + Vector2(
-		(work_area.size.x - window_size.x) * 0.5, 
+	var base:= work_area.position + Vector2(
+		(work_area.size.x - window_size.x) * 0.5,
 		(work_area.size.y - window_size.y) * 0.5
 	)
-	var offset: = CASCADE_STEP * float(slot) - CASCADE_STEP * float(CASCADE_WRAP - 1) * 0.5
+	var offset:= CASCADE_STEP * float(slot) - CASCADE_STEP * float(CASCADE_WRAP - 1) * 0.5
 	return _place_inside_work_area(base + offset, window_size)
 
-
-
-
-
-
-
-
 func _place_inside_work_area(window_position: Vector2, window_size: Vector2) -> Vector2:
-	var max_x: = work_area.position.x + maxf(work_area.size.x - window_size.x, 0.0)
-	var max_y: = work_area.position.y + maxf(work_area.size.y - window_size.y, 0.0)
+	var max_x:= work_area.position.x + maxf(work_area.size.x - window_size.x, 0.0)
+	var max_y:= work_area.position.y + maxf(work_area.size.y - window_size.y, 0.0)
 	return Vector2(
-		clampf(window_position.x, work_area.position.x, max_x), 
+		clampf(window_position.x, work_area.position.x, max_x),
 		clampf(window_position.y, work_area.position.y, max_y)
 	)
 
 func _clamp_to_work_area(window_position: Vector2, window_size: Vector2) -> Vector2:
-	var min_x: = work_area.position.x - window_size.x + 140.0
-	var max_x: = work_area.position.x + work_area.size.x - 140.0
-	var min_y: = work_area.position.y
-	var max_y: = work_area.position.y + work_area.size.y - DesktopAppearanceSettings.title_height()
+	var min_x:= work_area.position.x - window_size.x + 140.0
+	var max_x:= work_area.position.x + work_area.size.x - 140.0
+	var min_y:= work_area.position.y
+	var max_y:= work_area.position.y + work_area.size.y - DesktopAppearanceSettings.title_height()
 	return Vector2(clampf(window_position.x, min_x, max_x), clampf(window_position.y, min_y, max_y))
 
-func close_window(window: OsWindow) -> void :
+func close_window(window: OsWindow) -> void:
 	if window == null or window.is_controls_locked():
 		return
-
-
 
 	if close_guard.is_valid() and not bool(close_guard.call(window.app_id)):
 		return
 
-	var app_id: = window.app_id
-	var screen: = window.get_screen()
+	var app_id:= window.app_id
+	var screen:= window.get_screen()
 	_windows.erase(app_id)
 	_z_order.erase(app_id)
 	_hide_snap_preview()
 	_close_snap_flyout()
-	var secondary: = window.unmount_secondary_screen()
+	var secondary:= window.unmount_secondary_screen()
 	window.unmount_screen()
 	_park_screen(screen)
 	_park_screen(secondary)
@@ -289,16 +266,16 @@ func close_window(window: OsWindow) -> void :
 	windows_changed.emit()
 	window_closed.emit(app_id)
 
-func close_app(app_id: String) -> void :
+func close_app(app_id: String) -> void:
 	close_window(get_app_window(app_id))
 
-func minimize_window(window: OsWindow) -> void :
+func minimize_window(window: OsWindow) -> void:
 	if window == null or window.is_minimized or window.is_controls_locked():
 		return
 
 	_hide_snap_preview()
 	_close_snap_flyout()
-	var target: = _dock_point(window.app_id)
+	var target:= _dock_point(window.app_id)
 	if _focused_id == window.app_id:
 		_focused_id = ""
 	window.set_active(false)
@@ -307,15 +284,14 @@ func minimize_window(window: OsWindow) -> void :
 	_focus_topmost()
 	windows_changed.emit()
 
-func minimize_app(app_id: String) -> void :
+func minimize_app(app_id: String) -> void:
 	minimize_window(get_app_window(app_id))
 
-func _restore_window(window: OsWindow) -> void :
+func _restore_window(window: OsWindow) -> void:
 	if window == null or not window.is_minimized:
 		return
 
 	window.play_restore(_dock_point(window.app_id))
-
 
 func toggle_app(app_id: String) -> bool:
 	var window: OsWindow = _windows.get(app_id, null)
@@ -331,7 +307,7 @@ func toggle_app(app_id: String) -> bool:
 		focus_window(window)
 	return true
 
-func focus_app(app_id: String) -> void :
+func focus_app(app_id: String) -> void:
 	var window: OsWindow = _windows.get(app_id, null)
 	if window == null:
 		return
@@ -340,7 +316,7 @@ func focus_app(app_id: String) -> void :
 		_restore_window(window)
 	focus_window(window)
 
-func focus_window(window: OsWindow) -> void :
+func focus_window(window: OsWindow) -> void:
 	if window == null or not is_instance_valid(window):
 		return
 
@@ -357,7 +333,7 @@ func focus_window(window: OsWindow) -> void :
 	focus_changed.emit(_focused_id)
 	windows_changed.emit()
 
-func _focus_topmost() -> void :
+func _focus_topmost() -> void:
 	for app_id in _z_order:
 		var window: OsWindow = _windows.get(app_id, null)
 		if window != null and not window.is_minimized:
@@ -367,8 +343,7 @@ func _focus_topmost() -> void :
 	_focused_id = ""
 	focus_changed.emit("")
 
-
-func focus_next_window(reverse: bool = false) -> void :
+func focus_next_window(reverse: bool = false) -> void:
 	var candidates: Array[String] = []
 	for app_id in _z_order:
 		var window: OsWindow = _windows.get(app_id, null)
@@ -377,11 +352,11 @@ func focus_next_window(reverse: bool = false) -> void :
 	if candidates.size() < 2:
 		return
 
-	var index: = candidates.find(_focused_id)
-	var next_index: = (index + (candidates.size() - 1 if reverse else 1)) % candidates.size()
+	var index:= candidates.find(_focused_id)
+	var next_index:= (index + (candidates.size() - 1 if reverse else 1)) % candidates.size()
 	focus_app(candidates[next_index])
 
-func show_desktop() -> void :
+func show_desktop() -> void:
 	for app_id in _z_order.duplicate():
 		var window: OsWindow = _windows.get(app_id, null)
 		if window != null and not window.is_minimized:
@@ -390,12 +365,11 @@ func show_desktop() -> void :
 func has_visible_window() -> bool:
 	return not get_visible_windows().is_empty()
 
-func close_all() -> void :
+func close_all() -> void:
 	for app_id in _windows.keys():
 		close_window(_windows[app_id])
 
-
-func toggle_maximize(window: OsWindow) -> void :
+func toggle_maximize(window: OsWindow) -> void:
 	if window == null:
 		return
 
@@ -413,13 +387,13 @@ func toggle_maximize(window: OsWindow) -> void :
 	windows_changed.emit()
 
 func _sane_restore_rect(window: OsWindow) -> Rect2:
-	var rect: = window.restore_rect
+	var rect:= window.restore_rect
 	if rect.size.x < window.min_window_size.x or rect.size.y < window.min_window_size.y:
 		rect = Rect2(work_area.position + work_area.size * 0.15, OsAppCatalog.window_size(window.app_id))
 	rect.position = _clamp_to_work_area(rect.position, rect.size)
 	return rect
 
-func apply_normalized_snap(window: OsWindow, zone: Rect2) -> void :
+func apply_normalized_snap(window: OsWindow, zone: Rect2) -> void:
 	if window == null:
 		return
 
@@ -432,9 +406,9 @@ func apply_normalized_snap(window: OsWindow, zone: Rect2) -> void :
 	windows_changed.emit()
 
 func _zone_to_rect(zone: Rect2) -> Rect2:
-	var gap: = OsTheme.SNAP_MARGIN * 0.5
-	var rect: = Rect2(
-		work_area.position + work_area.size * zone.position, 
+	var gap:= OsTheme.SNAP_MARGIN * 0.5
+	var rect:= Rect2(
+		work_area.position + work_area.size * zone.position,
 		work_area.size * zone.size
 	)
 	if is_equal_approx(zone.size.x, 1.0) and is_equal_approx(zone.size.y, 1.0):
@@ -445,11 +419,11 @@ func _zone_to_rect(zone: Rect2) -> Rect2:
 	return rect
 
 func _zone_for_pointer(pointer: Vector2) -> Rect2:
-	var left: = work_area.position.x
-	var top: = work_area.position.y
-	var right: = work_area.position.x + work_area.size.x
-	var bottom: = work_area.position.y + work_area.size.y
-	var vertical_ratio: = clampf((pointer.y - top) / maxf(work_area.size.y, 1.0), 0.0, 1.0)
+	var left:= work_area.position.x
+	var top:= work_area.position.y
+	var right:= work_area.position.x + work_area.size.x
+	var bottom:= work_area.position.y + work_area.size.y
+	var vertical_ratio:= clampf((pointer.y - top) / maxf(work_area.size.y, 1.0), 0.0, 1.0)
 
 	if pointer.y <= top + EDGE_THRESHOLD:
 		return Rect2(0.0, 0.0, 1.0, 1.0)
@@ -473,21 +447,21 @@ func _zone_for_pointer(pointer: Vector2) -> Rect2:
 
 	return Rect2()
 
-func _on_window_drag_moved(window: OsWindow, pointer: Vector2) -> void :
-	var zone: = _zone_for_pointer(pointer)
+func _on_window_drag_moved(window: OsWindow, pointer: Vector2) -> void:
+	var zone:= _zone_for_pointer(pointer)
 	if zone.size == Vector2.ZERO:
 		_hide_snap_preview()
 		_active_drag_zone = ""
 		return
 
-	var key: = str(zone)
+	var key:= str(zone)
 	if key != _active_drag_zone:
 		_active_drag_zone = key
 		_show_snap_preview(_zone_to_rect(zone))
 	window.snap_zone = Rect2()
 
-func _on_window_drag_released(window: OsWindow, pointer: Vector2) -> void :
-	var zone: = _zone_for_pointer(pointer)
+func _on_window_drag_released(window: OsWindow, pointer: Vector2) -> void:
+	var zone:= _zone_for_pointer(pointer)
 	_hide_snap_preview()
 	_active_drag_zone = ""
 	if zone.size != Vector2.ZERO:
@@ -498,20 +472,19 @@ func _on_window_drag_released(window: OsWindow, pointer: Vector2) -> void :
 	if not window.is_maximized:
 		window.restore_rect = window.get_frame_rect()
 
-func _show_snap_preview(rect: Rect2) -> void :
+func _show_snap_preview(rect: Rect2) -> void:
 	_snap_preview.visible = true
 	_snap_preview.modulate.a = 0.0
 	_snap_preview.position = rect.position
 	_snap_preview.size = rect.size
-	var tween: = OsTheme.tween(_snap_preview)
+	var tween:= OsTheme.tween(_snap_preview)
 	tween.tween_property(_snap_preview, "modulate:a", 1.0, OsTheme.EASE_TIME_FAST)
 
-func _hide_snap_preview() -> void :
+func _hide_snap_preview() -> void:
 	if _snap_preview != null:
 		_snap_preview.visible = false
 
-
-func _on_snap_layouts_requested(window: OsWindow, anchor: Rect2) -> void :
+func _on_snap_layouts_requested(window: OsWindow, anchor: Rect2) -> void:
 	_snap_flyout_window = window
 	_snap_flyout.visible = true
 	_snap_flyout.reset_size()
@@ -519,27 +492,27 @@ func _on_snap_layouts_requested(window: OsWindow, anchor: Rect2) -> void :
 	if not is_instance_valid(_snap_flyout_window):
 		return
 
-	var flyout_size: = _snap_flyout.size
-	var target_x: = clampf(
-		anchor.position.x + anchor.size.x * 0.5 - flyout_size.x * 0.5, 
-		work_area.position.x + 8.0, 
+	var flyout_size:= _snap_flyout.size
+	var target_x:= clampf(
+		anchor.position.x + anchor.size.x * 0.5 - flyout_size.x * 0.5,
+		work_area.position.x + 8.0,
 		work_area.position.x + work_area.size.x - flyout_size.x - 8.0
 	)
 	_snap_flyout.position = Vector2(target_x, anchor.position.y + anchor.size.y + 4.0)
 	_snap_flyout.modulate.a = 0.0
-	var tween: = OsTheme.tween(_snap_flyout)
+	var tween:= OsTheme.tween(_snap_flyout)
 	tween.tween_property(_snap_flyout, "modulate:a", 1.0, OsTheme.EASE_TIME_FAST)
 
-func _on_snap_layouts_dismissed(_window: OsWindow) -> void :
+func _on_snap_layouts_dismissed(_window: OsWindow) -> void:
 
 	await get_tree().create_timer(0.18).timeout
 	if _snap_flyout != null and _snap_flyout.visible and not _snap_flyout.get_global_rect().has_point(get_global_mouse_position()):
 		_close_snap_flyout()
 
-func _on_snap_flyout_exited() -> void :
+func _on_snap_flyout_exited() -> void:
 	_close_snap_flyout()
 
-func _close_snap_flyout() -> void :
+func _close_snap_flyout() -> void:
 	if _snap_flyout == null or not _snap_flyout.visible:
 		return
 
@@ -548,14 +521,13 @@ func _close_snap_flyout() -> void :
 		_snap_flyout_window.notify_snap_flyout_closed()
 	_snap_flyout_window = null
 
-func _on_snap_layout_pressed(zone: Rect2) -> void :
-	var window: = _snap_flyout_window
+func _on_snap_layout_pressed(zone: Rect2) -> void:
+	var window:= _snap_flyout_window
 	_close_snap_flyout()
 	if is_instance_valid(window):
 		apply_normalized_snap(window, zone)
 
-
-func _park_screen(screen: Control) -> void :
+func _park_screen(screen: Control) -> void:
 	if screen == null or not is_instance_valid(screen):
 		return
 
@@ -574,8 +546,7 @@ func _park_screen(screen: Control) -> void :
 	screen.offset_right = 0.0
 	screen.offset_bottom = 0.0
 
-
-func _evict_screen(screen: Control, target: OsWindow) -> void :
+func _evict_screen(screen: Control, target: OsWindow) -> void:
 	for app_id in _windows.keys():
 		var window: OsWindow = _windows[app_id]
 		if window == target:
@@ -588,7 +559,7 @@ func _evict_screen(screen: Control, target: OsWindow) -> void :
 		if window.get_screen() != screen:
 			continue
 
-		var orphan_secondary: = window.unmount_secondary_screen()
+		var orphan_secondary:= window.unmount_secondary_screen()
 		if orphan_secondary != null:
 			_park_screen(orphan_secondary)
 		window.unmount_screen()
@@ -599,8 +570,7 @@ func _evict_screen(screen: Control, target: OsWindow) -> void :
 		window.queue_free()
 		window_closed.emit(app_id)
 
-
-func set_work_area(rect: Rect2) -> void :
+func set_work_area(rect: Rect2) -> void:
 	if work_area.is_equal_approx(rect):
 		return
 
@@ -612,7 +582,7 @@ func set_work_area(rect: Rect2) -> void :
 			window.set_frame_rect(_zone_to_rect(window.snap_zone))
 		else:
 			window.size = Vector2(
-				clampf(window.size.x, window.min_window_size.x, work_area.size.x), 
+				clampf(window.size.x, window.min_window_size.x, work_area.size.x),
 				clampf(window.size.y, window.min_window_size.y, work_area.size.y)
 			)
 			window.position = _clamp_to_work_area(window.position, window.size)
@@ -624,23 +594,20 @@ func _dock_point(app_id: String) -> Vector2:
 			return point
 	return Vector2(work_area.position.x + work_area.size.x * 0.5, work_area.position.y + work_area.size.y)
 
-func _on_window_back(window: OsWindow) -> void :
-	var screen: = window.get_screen()
+func _on_window_back(window: OsWindow) -> void:
+	var screen:= window.get_screen()
 	if screen != null and screen.has_method("on_back"):
 		screen.call("on_back")
 
-
-
-
-func _input(event: InputEvent) -> void :
+func _input(event: InputEvent) -> void:
 	if not (event is InputEventMouseButton):
 		return
 
-	var button_event: = event as InputEventMouseButton
+	var button_event:= event as InputEventMouseButton
 	if not button_event.pressed or button_event.button_index != MOUSE_BUTTON_LEFT:
 		return
 
-	var pointer: = button_event.global_position
+	var pointer:= button_event.global_position
 	for app_id in _z_order:
 		var window: OsWindow = _windows.get(app_id, null)
 		if window == null or window.is_minimized or not window.visible:

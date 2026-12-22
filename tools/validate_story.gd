@@ -10,10 +10,10 @@ extends SceneTree
 ##
 ## Exit code 0 = no errors (warnings allowed), 1 = at least one error.
 
-const STORY_ROOT: = "res://content/stories"
+const STORY_ROOT:= "res://content/stories"
 
 # Step kinds handled by StoryEngine.advance().
-const KINDS: = [
+const KINDS:= [
 	"message", "image", "link", "notice", "day_card", "day_end",
 	"money_request", "ask_text", "await_flag", "choice", "monologue",
 	"scene", "scene_end", "call", "live_scene",
@@ -21,26 +21,25 @@ const KINDS: = [
 ]
 
 # Step kinds handled by GhostlinkFeed.render().
-const GHOST_KINDS: = ["ghost_day", "ghost_gap", "ghost_seen", "ghost_live", "ghost_thought"]
+const GHOST_KINDS:= ["ghost_day", "ghost_gap", "ghost_seen", "ghost_live", "ghost_thought"]
 
 # Ghost feed blocks name the hacked contact as sender; that contact is not a
 # profile, so unknown senders are allowed inside these blocks.
-const GHOST_BLOCK_PREFIX: = "CH_GHOST"
+const GHOST_BLOCK_PREFIX:= "CH_GHOST"
 
 var _errors: Array[String] = []
 var _warnings: Array[String] = []
 var _code_strings: Dictionary = {}
 
-
 func _init() -> void:
 	_code_strings = _collect_code_strings()
-	var only: = ""
+	var only:= ""
 	for arg in OS.get_cmdline_user_args():
 		if arg.begins_with("--story="):
 			only = arg.substr("--story=".length())
 
 	var dirs: Array = []
-	var dir: = DirAccess.open(STORY_ROOT)
+	var dir:= DirAccess.open(STORY_ROOT)
 	if dir == null:
 		print("cannot open %s" % STORY_ROOT)
 		quit(1)
@@ -55,7 +54,7 @@ func _init() -> void:
 		quit(1)
 		return
 
-	var total_errors: = 0
+	var total_errors:= 0
 	for story_id in dirs:
 		_errors.clear()
 		_warnings.clear()
@@ -64,7 +63,6 @@ func _init() -> void:
 		_report(str(story_id))
 
 	quit(1 if total_errors > 0 else 0)
-
 
 func _report(story_id: String) -> void:
 	print("")
@@ -78,38 +76,35 @@ func _report(story_id: String) -> void:
 	else:
 		print("  %d error(s), %d warning(s)" % [_errors.size(), _warnings.size()])
 
-
 func _err(message: String) -> void:
 	_errors.append(message)
-
 
 func _warn(message: String) -> void:
 	_warnings.append(message)
 
-
 # Every string literal that appears in src/**.gd. Used to tell a flag the story
 # never sets from one that an app or the engine sets in code.
 func _collect_code_strings() -> Dictionary:
-	var out: = {}
+	var out:= {}
 	var stack: Array = ["res://src"]
 	while not stack.is_empty():
-		var dir_path: = str(stack.pop_back())
-		var dir: = DirAccess.open(dir_path)
+		var dir_path:= str(stack.pop_back())
+		var dir:= DirAccess.open(dir_path)
 		if dir == null:
 			continue
 		for name in dir.get_files():
 			if not name.ends_with(".gd"):
 				continue
-			var file: = FileAccess.open(dir_path + "/" + name, FileAccess.READ)
+			var file:= FileAccess.open(dir_path + "/" + name, FileAccess.READ)
 			if file == null:
 				continue
-			var text: = file.get_as_text()
-			var start: = text.find("\"")
+			var text:= file.get_as_text()
+			var start:= text.find("\"")
 			while start >= 0:
-				var end: = text.find("\"", start + 1)
+				var end:= text.find("\"", start + 1)
 				if end < 0:
 					break
-				var literal: = text.substr(start + 1, end - start - 1)
+				var literal:= text.substr(start + 1, end - start - 1)
 				if literal.length() >= 8:
 					out[literal] = true
 				start = text.find("\"", end + 1)
@@ -117,28 +112,26 @@ func _collect_code_strings() -> Dictionary:
 			stack.append(dir_path + "/" + sub)
 	return out
 
-
 func _read_json(path: String) -> Variant:
 	if not FileAccess.file_exists(path):
 		return null
-	var file: = FileAccess.open(path, FileAccess.READ)
+	var file:= FileAccess.open(path, FileAccess.READ)
 	if file == null:
 		return null
 	var parsed: Variant = JSON.parse_string(file.get_as_text())
 	return parsed
-
 
 func _validate_genre(story: Dictionary, blocks: Dictionary, profiles: Variant) -> void:
 	# The genre contract from docs/STORY_GUIDE.md section 0. Every story in this
 	# project is an adult romantic/sexual drama told through a chat app.
 	if not bool(story.get("all_characters_are_adults", false)):
 		_err("story.json must set all_characters_are_adults: true (adults-only genre)")
-	var min_age: = int(story.get("minimum_character_age", 0))
+	var min_age:= int(story.get("minimum_character_age", 0))
 	if min_age < 21:
 		_err("story.json minimum_character_age must be at least 21, got %d" % min_age)
 
 	var profiles_map: Dictionary = profiles.get("profiles", {}) if profiles is Dictionary else {}
-	var player_profile: = str(story.get("player_profile", ""))
+	var player_profile:= str(story.get("player_profile", ""))
 	if player_profile.is_empty():
 		_err("story.json has no player_profile")
 	elif not profiles_map.is_empty():
@@ -155,9 +148,9 @@ func _validate_genre(story: Dictionary, blocks: Dictionary, profiles: Variant) -
 		_err("story.json has no days")
 
 	# A chat story: it must actually be told in messages, and it must branch.
-	var messages: = 0
-	var choices: = 0
-	var images: = 0
+	var messages:= 0
+	var choices:= 0
+	var images:= 0
 	for block_id in blocks:
 		var steps: Variant = blocks[block_id]
 		if not steps is Array:
@@ -176,9 +169,8 @@ func _validate_genre(story: Dictionary, blocks: Dictionary, profiles: Variant) -
 	if images == 0:
 		_warn("story has no image steps (the genre includes photos)")
 
-
 func _validate(story_id: String) -> void:
-	var base: = "%s/%s" % [STORY_ROOT, story_id]
+	var base:= "%s/%s" % [STORY_ROOT, story_id]
 
 	var story: Variant = _read_json(base + "/story.json")
 	var flow: Variant = _read_json(base + "/flow.json")
@@ -200,21 +192,21 @@ func _validate(story_id: String) -> void:
 		_err("flow.json has no blocks")
 		return
 
-	var profile_ids: = {}
+	var profile_ids:= {}
 	if profiles is Dictionary:
 		for id in (profiles.get("profiles", {}) as Dictionary):
 			profile_ids[str(id)] = true
 	else:
 		_err("profiles.json missing or unreadable")
 
-	var media_ids: = {}
+	var media_ids:= {}
 	if media is Dictionary:
 		for id in (media.get("media", {}) as Dictionary):
 			media_ids[str(id)] = true
 	else:
 		_err("media.json missing or unreadable")
 
-	var thread_ids: = {}
+	var thread_ids:= {}
 	if threads is Dictionary:
 		for entry in threads.get("threads", []):
 			if entry is Dictionary:
@@ -230,8 +222,8 @@ func _validate(story_id: String) -> void:
 		if not raw is Dictionary:
 			continue
 		var day: Dictionary = raw
-		var day_id: = str(day.get("id", ""))
-		var start_block: = str(day.get("start_block", ""))
+		var day_id:= str(day.get("id", ""))
+		var start_block:= str(day.get("start_block", ""))
 		if start_block.is_empty():
 			_warn("day %s has no start_block" % day_id)
 			continue
@@ -239,33 +231,33 @@ func _validate(story_id: String) -> void:
 			_err("day %s start_block not in flow: %s" % [day_id, start_block])
 			continue
 		day_starts.append(start_block)
-		var start_thread: = str(day.get("start_thread", ""))
+		var start_thread:= str(day.get("start_thread", ""))
 		if not start_thread.is_empty() and not thread_ids.has(start_thread):
 			_err("day %s start_thread unknown: %s" % [day_id, start_thread])
 
-	var flow_start: = str(flow.get("start_block", ""))
+	var flow_start:= str(flow.get("start_block", ""))
 	if not flow_start.is_empty() and not blocks.has(flow_start):
 		_err("flow.start_block not in flow: %s" % flow_start)
 
 	# ---------------------------------------------------------------- steps
-	var step_ids: = {}
-	var set_flags: = {}
-	var requirement_flags: = {}
-	var used_media: = {}
+	var step_ids:= {}
+	var set_flags:= {}
+	var requirement_flags:= {}
+	var used_media:= {}
 
 	for block_id in blocks:
 		var steps: Variant = blocks[block_id]
 		if not steps is Array:
 			_err("block %s is not an array" % block_id)
 			continue
-		var ghost_block: = str(block_id).begins_with(GHOST_BLOCK_PREFIX)
+		var ghost_block:= str(block_id).begins_with(GHOST_BLOCK_PREFIX)
 		for raw in steps:
 			if not raw is Dictionary:
 				_err("block %s has a non-object step" % block_id)
 				continue
 			var step: Dictionary = raw
-			var step_id: = str(step.get("id", ""))
-			var kind: = str(step.get("kind", ""))
+			var step_id:= str(step.get("id", ""))
+			var kind:= str(step.get("kind", ""))
 
 			if step_id.is_empty():
 				_err("block %s has a step without id" % block_id)
@@ -280,13 +272,13 @@ func _validate(story_id: String) -> void:
 				_err("step %s has unknown kind: %s" % [step_id, kind])
 
 			# sender
-			var sender: = str(step.get("sender", ""))
+			var sender:= str(step.get("sender", ""))
 			if not sender.is_empty() and not profile_ids.is_empty() and not profile_ids.has(sender):
 				if not ghost_block:
 					_err("step %s sender not in profiles: %s" % [step_id, sender])
 
 			# media
-			var media_id: = str(step.get("media_id", ""))
+			var media_id:= str(step.get("media_id", ""))
 			if not media_id.is_empty():
 				used_media[media_id] = true
 				if not media_ids.is_empty() and not media_ids.has(media_id):
@@ -294,22 +286,22 @@ func _validate(story_id: String) -> void:
 
 			# thread references
 			for key in ["thread"]:
-				var thread_ref: = str(step.get(key, ""))
+				var thread_ref:= str(step.get(key, ""))
 				if not thread_ref.is_empty() and not thread_ids.is_empty() and not thread_ids.has(thread_ref):
 					_err("step %s thread unknown: %s" % [step_id, thread_ref])
 
 			# effects
 			if kind == "effect":
-				var effect: = str(step.get("effect", ""))
+				var effect:= str(step.get("effect", ""))
 				var args: Dictionary = step.get("args", {}) if step.get("args", {}) is Dictionary else {}
 				if effect == "set_flag":
-					var flag: = str(args.get("flag", ""))
+					var flag:= str(args.get("flag", ""))
 					if flag.is_empty():
 						_err("step %s set_flag without flag" % step_id)
 					else:
 						set_flags[flag] = true
 				elif effect == "enable_app":
-					var app: = str(args.get("app", ""))
+					var app:= str(args.get("app", ""))
 					if app.is_empty():
 						_err("step %s enable_app without app" % step_id)
 				elif not ["notify", "set_clock", "set_var", "add_var"].has(effect):
@@ -328,7 +320,7 @@ func _validate(story_id: String) -> void:
 	if media is Dictionary:
 		for media_id in (media.get("media", {}) as Dictionary):
 			var record: Dictionary = (media.get("media", {}) as Dictionary)[media_id]
-			var path: = str(record.get("path", ""))
+			var path:= str(record.get("path", ""))
 			if path.is_empty():
 				_err("media %s has no path" % media_id)
 				continue
@@ -347,7 +339,7 @@ func _validate(story_id: String) -> void:
 			if not raw is Dictionary:
 				continue
 			var quest: Dictionary = raw
-			var quest_id: = str(quest.get("id", ""))
+			var quest_id:= str(quest.get("id", ""))
 			var steps: Array = quest.get("steps", [])
 			if steps.is_empty():
 				_err("quest %s has no steps" % quest_id)
@@ -355,13 +347,13 @@ func _validate(story_id: String) -> void:
 				if not raw_step is Dictionary:
 					continue
 				var step: Dictionary = raw_step
-				var step_id: = str(step.get("id", ""))
-				var block: = str(step.get("block", ""))
+				var step_id:= str(step.get("id", ""))
+				var block:= str(step.get("block", ""))
 				if block.is_empty():
 					_err("quest step %s has no block" % step_id)
 				elif not blocks.has(block):
 					_err("quest step %s block not in flow: %s" % [step_id, block])
-				var done_flag: = str(step.get("done_flag", ""))
+				var done_flag:= str(step.get("done_flag", ""))
 				if done_flag.is_empty():
 					_warn("quest step %s has no done_flag" % step_id)
 				elif not set_flags.has(done_flag):
@@ -374,7 +366,7 @@ func _validate(story_id: String) -> void:
 		_err("path.json missing or unreadable")
 	else:
 		var path_dict: Dictionary = path_data
-		var empty: = true
+		var empty:= true
 		for key in ["routes", "trunk", "titles", "app_flags"]:
 			var value: Variant = path_dict.get(key, null)
 			if value is Dictionary and not (value as Dictionary).is_empty():
@@ -398,14 +390,14 @@ func _validate(story_id: String) -> void:
 			if raw is Dictionary:
 				for raw_step in (raw as Dictionary).get("steps", []):
 					if raw_step is Dictionary:
-						var block: = str((raw_step as Dictionary).get("block", ""))
+						var block:= str((raw_step as Dictionary).get("block", ""))
 						if not block.is_empty():
 							roots.append(block)
 
-	var seen: = {}
+	var seen:= {}
 	var stack: Array = roots.duplicate()
 	while not stack.is_empty():
-		var block_id: = str(stack.pop_back())
+		var block_id:= str(stack.pop_back())
 		if block_id.is_empty() or seen.has(block_id) or not blocks.has(block_id):
 			continue
 		seen[block_id] = true
@@ -439,66 +431,59 @@ func _validate(story_id: String) -> void:
 
 	_validate_cross_file(story_id, blocks, profile_ids, quests, set_flags)
 
-
 # ---------------------------------------------------------------- cross-file checks
 # The Quests screen and the GhostLink screen keep their own hardcoded lists.
 # These checks make sure a story and those lists agree. They only run for the
 # story the game actually loads (src/main.gd), because the lists are global.
 
-const MAIN_GD: = "res://src/main.gd"
-const QUESTS_SCREEN_GD: = "res://src/apps/quests_screen.gd"
-const GHOSTLINK_SCREEN_GD: = "res://src/apps/ghostlink_screen.gd"
-
+const MAIN_GD:= "res://src/main.gd"
+const QUESTS_SCREEN_GD:= "res://src/apps/quests_screen.gd"
+const GHOSTLINK_SCREEN_GD:= "res://src/apps/ghostlink_screen.gd"
 
 func _read_text(path: String) -> String:
 	if not FileAccess.file_exists(path):
 		return ""
-	var file: = FileAccess.open(path, FileAccess.READ)
+	var file:= FileAccess.open(path, FileAccess.READ)
 	return file.get_as_text() if file != null else ""
 
-
 func _active_story() -> String:
-	var text: = _read_text(MAIN_GD)
-	var re: = RegEx.new()
+	var text:= _read_text(MAIN_GD)
+	var re:= RegEx.new()
 	re.compile('load_story\\("([a-z_]+)"\\)')
-	var m: = re.search(text)
+	var m:= re.search(text)
 	return m.get_string(1) if m != null else ""
 
-
 func _const_strings(text: String) -> Dictionary:
-	var out: = {}
-	var re: = RegEx.new()
+	var out:= {}
+	var re:= RegEx.new()
 	re.compile('const\\s+([A-Za-z_][A-Za-z0-9_]*)\\s*:?=\\s*"([^"]*)"')
 	for m in re.search_all(text):
 		out[m.get_string(1)] = m.get_string(2)
 	return out
 
-
 func _resolve(token: String, consts: Dictionary) -> String:
-	var t: = token.strip_edges()
+	var t:= token.strip_edges()
 	if t.length() >= 2 and t.begins_with("\"") and t.ends_with("\""):
 		return t.substr(1, t.length() - 2)
 	return str(consts.get(t, ""))
 
-
 func _block_after(text: String, marker: String) -> String:
-	var start: = text.find(marker)
+	var start:= text.find(marker)
 	if start < 0:
 		return ""
-	var end: = text.find("\n]", start)
+	var end:= text.find("\n]", start)
 	if end < 0:
 		return ""
 	return text.substr(start, end - start)
 
-
 # Entries of `const CHARS` in quests_screen.gd.
 func _quest_chars() -> Array:
-	var text: = _read_text(QUESTS_SCREEN_GD)
-	var block: = _block_after(text, "const CHARS")
-	var out: = []
+	var text:= _read_text(QUESTS_SCREEN_GD)
+	var block:= _block_after(text, "const CHARS")
+	var out:= []
 	if block.is_empty():
 		return out
-	var re: = RegEx.new()
+	var re:= RegEx.new()
 	re.compile('(?s)\\{"id": "([a-z_]+)".*?"quest": "([a-z_]+)".*?"character": "([a-z_]+)".*?"portrait": "([^"]+)"')
 	for m in re.search_all(block):
 		out.append({
@@ -507,44 +492,43 @@ func _quest_chars() -> Array:
 		})
 	return out
 
-
 # Entries of `const TARGETS` in ghostlink_screen.gd, with their segment blocks.
 func _ghost_targets() -> Array:
-	var text: = _read_text(GHOSTLINK_SCREEN_GD)
-	var consts: = _const_strings(text)
-	var block: = _block_after(text, "const TARGETS")
-	var out: = []
+	var text:= _read_text(GHOSTLINK_SCREEN_GD)
+	var consts:= _const_strings(text)
+	var block:= _block_after(text, "const TARGETS")
+	var out:= []
 	if block.is_empty():
 		return out
-	var re_target: = RegEx.new()
+	var re_target:= RegEx.new()
 	re_target.compile('"target": ("[^"]+"|[A-Za-z_][A-Za-z0-9_]*)')
-	var re_profile: = RegEx.new()
+	var re_profile:= RegEx.new()
 	re_profile.compile('"profile": "([a-z_]+)"')
-	var re_block: = RegEx.new()
+	var re_block:= RegEx.new()
 	re_block.compile('"block": ("[^"]+"|[A-Za-z_][A-Za-z0-9_]*)')
-	var re_segments: = RegEx.new()
+	var re_segments:= RegEx.new()
 	re_segments.compile('"segments": ([A-Za-z_][A-Za-z0-9_]*)')
 
 	for chunk in block.split("{\"id\": \""):
 		if chunk.begins_with("const") or chunk.strip_edges().is_empty():
 			continue
-		var target_id: = chunk.substr(0, chunk.find("\""))
-		var profile_match: = re_profile.search(chunk)
-		var target_match: = re_target.search(chunk)
+		var target_id:= chunk.substr(0, chunk.find("\""))
+		var profile_match:= re_profile.search(chunk)
+		var target_match:= re_target.search(chunk)
 		if target_match == null:
 			continue
-		var flag: = _resolve(target_match.get_string(1), consts)
+		var flag:= _resolve(target_match.get_string(1), consts)
 		var blocks: Array = []
 		for m in re_block.search_all(chunk):
-			var value: = _resolve(m.get_string(1), consts)
+			var value:= _resolve(m.get_string(1), consts)
 			if not value.is_empty():
 				blocks.append(value)
 		# segments may be a const array defined elsewhere in the file
-		var seg_match: = re_segments.search(chunk)
+		var seg_match:= re_segments.search(chunk)
 		if seg_match != null:
-			var seg_block: = _block_after(text, "const %s" % seg_match.get_string(1))
+			var seg_block:= _block_after(text, "const %s" % seg_match.get_string(1))
 			for m in re_block.search_all(seg_block):
-				var value: = _resolve(m.get_string(1), consts)
+				var value:= _resolve(m.get_string(1), consts)
 				if not value.is_empty() and not blocks.has(value):
 					blocks.append(value)
 		out.append({
@@ -553,10 +537,9 @@ func _ghost_targets() -> Array:
 		})
 	return out
 
-
 func _validate_cross_file(story_id: String, blocks: Dictionary, profile_ids: Dictionary,
-		quests: Variant, set_flags: Dictionary) -> void :
-	var active: = _active_story()
+		quests: Variant, set_flags: Dictionary) -> void:
+	var active:= _active_story()
 	if active.is_empty():
 		_warn("cannot read the active story id from src/main.gd")
 		return
@@ -564,18 +547,18 @@ func _validate_cross_file(story_id: String, blocks: Dictionary, profile_ids: Dic
 		return
 
 	# ---- Quests app: quests.json vs const CHARS
-	var chars: = _quest_chars()
+	var chars:= _quest_chars()
 	if chars.is_empty():
 		_warn("const CHARS not found in quests_screen.gd")
 	else:
-		var quest_ids: = {}
+		var quest_ids:= {}
 		if quests is Dictionary:
 			for raw in quests.get("quests", []):
 				if raw is Dictionary:
 					quest_ids[str((raw as Dictionary).get("id", ""))] = true
-		var char_quests: = {}
+		var char_quests:= {}
 		for entry in chars:
-			var char_quest: = str(entry.quest)
+			var char_quest:= str(entry.quest)
 			char_quests[char_quest] = true
 			if not quest_ids.has(char_quest):
 				_err("CHARS entry %s has no quest in quests.json: %s" % [entry.id, char_quest])
@@ -588,13 +571,13 @@ func _validate_cross_file(story_id: String, blocks: Dictionary, profile_ids: Dic
 				_err("quest %s has no CHARS entry in quests_screen.gd (invisible in the Quests app)" % quest_id)
 
 	# ---- GhostLink: targets whose flag this story sets must point at real blocks
-	var targets: = _ghost_targets()
+	var targets:= _ghost_targets()
 	if targets.is_empty():
 		_warn("const TARGETS not found in ghostlink_screen.gd")
 	else:
-		var known_flags: = {}
+		var known_flags:= {}
 		for target in targets:
-			var flag: = str(target.flag)
+			var flag:= str(target.flag)
 			if flag.is_empty():
 				continue
 			known_flags[flag] = true
@@ -609,10 +592,9 @@ func _validate_cross_file(story_id: String, blocks: Dictionary, profile_ids: Dic
 			if str(flag).ends_with("_ghostlink_target") and not known_flags.has(str(flag)):
 				_warn("flag %s is set but no GhostLink target reads it" % flag)
 
-
 func _targets_of(step: Dictionary) -> Array:
 	var out: Array = []
-	var kind: = str(step.get("kind", ""))
+	var kind:= str(step.get("kind", ""))
 	if (kind == "route" or kind == "activate") and not str(step.get("block", "")).is_empty():
 		out.append(str(step.get("block", "")))
 	for raw in step.get("options", []):
@@ -624,7 +606,6 @@ func _targets_of(step: Dictionary) -> Array:
 	if not str(step.get("fallback", "")).is_empty():
 		out.append(str(step.get("fallback", "")))
 	return out
-
 
 func _requirement_flags_of(step: Dictionary) -> Array:
 	var out: Array = []

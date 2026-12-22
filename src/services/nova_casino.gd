@@ -12,10 +12,10 @@ signal spin_finished(ok: bool, message: String, number: int, payout: int)
 
 var coin: NovaCoin
 
-var min_bet: = 10
-var max_stake: = 500
-var max_bets: = 12
-var pockets: = 37
+var min_bet:= 10
+var max_stake:= 500
+var max_bets:= 12
+var pockets:= 37
 var red: Array = [1, 3, 5, 7, 9, 12, 14, 16, 18, 19, 21, 23, 25, 27, 30, 32, 34, 36]
 var bet_kinds: Array = [
 	{"type": "straight", "pays": 35},
@@ -29,11 +29,11 @@ var bet_kinds: Array = [
 	{"type": "black", "pays": 1},
 ]
 var history: Array = []
-var balance: = 0
-var linked: = true
-var reachable: = true
-var loading: = false
-var spinning: = false
+var balance:= 0
+var linked:= true
+var reachable:= true
+var loading:= false
+var spinning:= false
 
 func is_red(number: int) -> bool:
 	return red.has(number)
@@ -50,14 +50,14 @@ func has_bet_kind(kind: String) -> bool:
 			return true
 	return false
 
-func load_state() -> void :
+func load_state() -> void:
 	balance = coin.balance if coin != null else 0
 	linked = true
 	reachable = true
 	state_changed.emit()
 
 func total_of(bets: Array) -> int:
-	var stake: = 0
+	var stake:= 0
 	for bet in bets:
 		stake += int((bet as Dictionary).get("amount", 0))
 	return stake
@@ -65,7 +65,7 @@ func total_of(bets: Array) -> int:
 func can_spin(bets: Array) -> bool:
 	if bets.is_empty() or bets.size() > max_bets:
 		return false
-	var stake: = total_of(bets)
+	var stake:= total_of(bets)
 	if stake > max_stake:
 		return false
 	for bet in bets:
@@ -73,20 +73,20 @@ func can_spin(bets: Array) -> bool:
 			return false
 	return true
 
-func spin(bets: Array) -> void :
+func spin(bets: Array) -> void:
 	if spinning:
 		return
 	if not can_spin(bets):
 		spin_finished.emit(false, TextCatalogScript.ui_text("casino.err_bets", "Those bets aren't possible."), -1, 0)
 		return
-	var stake: = total_of(bets)
+	var stake:= total_of(bets)
 	if coin == null or coin.balance < stake:
 		spin_finished.emit(false, TextCatalogScript.ui_text("casino.err_short", "You don't have enough NovaCoins for these bets."), -1, 0)
 		return
 	spinning = true
 	coin.add(-stake)
-	var number: = randi() % pockets
-	var payout: = _payout_of(bets, number)
+	var number:= randi() % pockets
+	var payout:= _payout_of(bets, number)
 	if payout > 0:
 		coin.add(payout)
 	balance = coin.balance
@@ -96,7 +96,7 @@ func spin(bets: Array) -> void :
 		history.pop_back()
 	_count_spin(bets, number, stake, payout, balance)
 	state_changed.emit()
-	var message: = ""
+	var message:= ""
 	if payout > stake:
 		message = TextCatalogScript.ui_text("casino.won", "You win! %d comes up, and you take %d NovaCoins.") % [number, payout]
 	elif payout > 0:
@@ -106,15 +106,15 @@ func spin(bets: Array) -> void :
 	spin_finished.emit(true, message, number, payout)
 
 func _payout_of(bets: Array, number: int) -> int:
-	var total: = 0
+	var total:= 0
 	for raw in bets:
 		if not (raw is Dictionary):
 			continue
 		var bet: Dictionary = raw
-		var kind: = str(bet.get("type", ""))
-		var value: = int(bet.get("value", -1))
-		var amount: = int(bet.get("amount", 0))
-		var won: = false
+		var kind:= str(bet.get("type", ""))
+		var value:= int(bet.get("value", -1))
+		var amount:= int(bet.get("amount", 0))
+		var won:= false
 		match kind:
 			"straight":
 				won = value == number
@@ -138,7 +138,7 @@ func _payout_of(bets: Array, number: int) -> int:
 			total += amount + amount * pays_of(kind)
 	return total
 
-func _count_spin(bets: Array, number: int, stake: int, payout: int, settled: int) -> void :
+func _count_spin(bets: Array, number: int, stake: int, payout: int, settled: int) -> void:
 	AchievementsScript.bump("roulette_spins")
 	if number == 0: AchievementsScript.bump("roulette_zero_seen")
 	for bet in bets:
@@ -151,11 +151,11 @@ func _count_spin(bets: Array, number: int, stake: int, payout: int, settled: int
 		AchievementsScript.bump("casino_lost_total", stake - payout)
 		if settled < min_bet: AchievementsScript.bump("casino_broke")
 
-func settle() -> void :
+func settle() -> void:
 	balance = coin.balance if coin != null else 0
 	state_changed.emit()
 
-func claim_pending() -> void :
+func claim_pending() -> void:
 	pass
 
 func has_pending() -> bool:

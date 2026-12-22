@@ -1,12 +1,8 @@
 extends Control
 
-
-
-
-
-var kind: = "camera"
-var color: = Color.WHITE
-var stroke: = 1.6
+var kind:= "camera"
+var color:= Color.WHITE
+var stroke:= 1.6
 
 static func make(kind_: String, size_: float, color_: Color) -> Control:
 	var g = load("res://src/apps/path/path_glyph.gd").new()
@@ -18,13 +14,13 @@ static func make(kind_: String, size_: float, color_: Color) -> Control:
 	g.stroke = max(1.4, size_ / 9.0)
 	return g
 
-func _draw() -> void :
+func _draw() -> void:
 	draw_glyph(self, kind, Rect2(Vector2.ZERO, size), color, stroke)
 
-static func draw_glyph(ci: CanvasItem, k: String, r: Rect2, c: Color, w: float) -> void :
-	var s: = minf(r.size.x, r.size.y)
-	var o: = r.position + (r.size - Vector2(s, s)) * 0.5
-	var p: = func(x: float, y: float) -> Vector2: return o + Vector2(x, y) * s
+static func draw_glyph(ci: CanvasItem, k: String, r: Rect2, c: Color, w: float) -> void:
+	var s:= minf(r.size.x, r.size.y)
+	var o:= r.position + (r.size - Vector2(s, s)) * 0.5
+	var p:= func(x: float, y: float) -> Vector2: return o + Vector2(x, y) * s
 	match k:
 		"camera":
 
@@ -62,25 +58,25 @@ static func draw_glyph(ci: CanvasItem, k: String, r: Rect2, c: Color, w: float) 
 			ci.draw_line(p.call(0.22, 0.78), p.call(0.72, 0.28), c, w * 1.4, true)
 			ci.draw_line(p.call(0.18, 0.84), p.call(0.82, 0.84), c, w * 0.8, true)
 		"spark":
-			var pts: = PackedVector2Array()
+			var pts:= PackedVector2Array()
 			for i in 8:
-				var a: = i * TAU / 8.0 - PI / 2.0
-				var rr: = 0.46 if i % 2 == 0 else 0.13
+				var a:= i * TAU / 8.0 - PI / 2.0
+				var rr:= 0.46 if i % 2 == 0 else 0.13
 				pts.append(p.call(0.5 + cos(a) * rr, 0.5 + sin(a) * rr))
 			ci.draw_colored_polygon(pts, c)
 		"dot":
 			ci.draw_circle(p.call(0.5, 0.5), s * 0.32, c, true, -1.0, true)
 
 static func _curve(a: Vector2, b: Vector2) -> PackedVector2Array:
-	var out: = PackedVector2Array()
+	var out:= PackedVector2Array()
 	for i in 9:
-		var t: = i / 8.0
-		var m: = Vector2(a.x, lerpf(a.y, b.y, 0.6))
+		var t:= i / 8.0
+		var m:= Vector2(a.x, lerpf(a.y, b.y, 0.6))
 		out.append(a.lerp(m, t).lerp(m.lerp(b, t), t))
 	return out
 
-static func _round_rect(ci: CanvasItem, r: Rect2, rad: float, c: Color, w: float) -> void :
-	var sb: = StyleBoxFlat.new()
+static func _round_rect(ci: CanvasItem, r: Rect2, rad: float, c: Color, w: float) -> void:
+	var sb:= StyleBoxFlat.new()
 	sb.draw_center = false
 	sb.set_border_width_all(int(ceil(w)))
 	sb.border_color = c
@@ -88,10 +84,10 @@ static func _round_rect(ci: CanvasItem, r: Rect2, rad: float, c: Color, w: float
 	sb.anti_aliasing = true
 	ci.draw_style_box(sb, r)
 
-static var _fills: = {}
+static var _fills:= {}
 
-static func _fill_round(ci: CanvasItem, r: Rect2, rad: float, c: Color) -> void :
-	var key: = "%s|%d" % [c.to_html(), int(rad)]
+static func _fill_round(ci: CanvasItem, r: Rect2, rad: float, c: Color) -> void:
+	var key:= "%s|%d" % [c.to_html(), int(rad)]
 	var sb: StyleBoxFlat = _fills.get(key)
 	if sb == null:
 		sb = StyleBoxFlat.new()

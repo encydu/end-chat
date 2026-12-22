@@ -1,23 +1,21 @@
 extends RefCounted
 
-
-
-const DURATION: = 360.0
-const VIEWER_TICK: = 3.0
-const BUZZ_AT: = 30.0
-const ROUND_INTERVAL: = Vector2i(20, 25)
-const RESPONSE_WINDOW: = 10.0
-const MAX_ROUNDS: = 8
-const VIEWER_DONATION_INTERVAL: = Vector2i(30, 45)
-const DONATION_COOLDOWN: = 120.0
-const DONATIONS: = {10: 2, 50: 6, 100: 10, 500: 25}
-const SCORES: = [-8, 4, 8]
-const MAX_HISTORY: = 160
+const DURATION:= 360.0
+const VIEWER_TICK:= 3.0
+const BUZZ_AT:= 30.0
+const ROUND_INTERVAL:= Vector2i(20, 25)
+const RESPONSE_WINDOW:= 10.0
+const MAX_ROUNDS:= 8
+const VIEWER_DONATION_INTERVAL:= Vector2i(30, 45)
+const DONATION_COOLDOWN:= 120.0
+const DONATIONS:= {10: 2, 50: 6, 100: 10, 500: 25}
+const SCORES:= [-8, 4, 8]
+const MAX_HISTORY:= 160
 
 var definition: Dictionary
 var state: Dictionary
-var _rng: = RandomNumberGenerator.new()
-var _payment_in_progress: = false
+var _rng:= RandomNumberGenerator.new()
+var _payment_in_progress:= false
 
 static func validate(data: Dictionary) -> String:
 	if str(data.get("id", "")).is_empty(): return "missing_id"
@@ -28,12 +26,11 @@ static func validate(data: Dictionary) -> String:
 		if not round_data.get("prompt", {}) is Dictionary: return "invalid_prompt"
 		var options: Variant = round_data.get("options", [])
 		if not options is Array or options.size() != 3: return "three_options_required"
-		var scores: = []
+		var scores:= []
 		for option in options:
 			if not option is Dictionary: return "invalid_option"
 			if not option.get("text", {}) is Dictionary: return "invalid_text"
 			var score: Variant = option.get("score", null)
-
 
 			if not (score is int or score is float) or float(score) != float(int(score)) or not SCORES.has(int(score)): return "invalid_score"
 			if scores.has(int(score)): return "duplicate_score"
@@ -46,20 +43,20 @@ static func validate(data: Dictionary) -> String:
 		if not comment is Dictionary or not comment.get("text", {}) is Dictionary: return "invalid_comment"
 	return ""
 
-func _init(data: Dictionary, random_seed: int = 1) -> void :
+func _init(data: Dictionary, random_seed: int = 1) -> void:
 	definition = data.duplicate(true)
 	_rng.seed = random_seed
 	state = {
-		"version": 1, "elapsed": 0.0, "confidence": 0, "viewers": 12, 
-		"next_viewers": VIEWER_TICK, "next_round": _interval(ROUND_INTERVAL), 
-		"next_viewer_donation": _interval(VIEWER_DONATION_INTERVAL), 
-		"next_donation": 0.0, "rounds_opened": 0, "active_round": {}, 
-		"thresholds": [], "history": [], "sequence": 0, "ended": false, 
-		"donations_total": 0, "viewer_donations_total": 0, "chatter_bag": [], 
+		"version": 1, "elapsed": 0.0, "confidence": 0, "viewers": 12,
+		"next_viewers": VIEWER_TICK, "next_round": _interval(ROUND_INTERVAL),
+		"next_viewer_donation": _interval(VIEWER_DONATION_INTERVAL),
+		"next_donation": 0.0, "rounds_opened": 0, "active_round": {},
+		"thresholds": [], "history": [], "sequence": 0, "ended": false,
+		"donations_total": 0, "viewer_donations_total": 0, "chatter_bag": [],
 	}
 
 func snapshot() -> Dictionary:
-	var result: = state.duplicate(true)
+	var result:= state.duplicate(true)
 
 	result["rng"] = str(_rng.state)
 	result["definition_hash"] = JSON.stringify(definition).sha256_text()
@@ -98,12 +95,12 @@ func restore(saved: Dictionary) -> bool:
 	_rng.state = int(saved.rng)
 	return true
 
-func advance(seconds: float) -> void :
+func advance(seconds: float) -> void:
 	if bool(state.ended) or not is_finite(seconds) or seconds <= 0.0: return
-	var target: = minf(DURATION, float(state.elapsed) + seconds)
+	var target:= minf(DURATION, float(state.elapsed) + seconds)
 
 	while float(state.elapsed) < target:
-		var at: = minf(target, minf(float(state.next_viewers), float(state.next_viewer_donation)))
+		var at:= minf(target, minf(float(state.next_viewers), float(state.next_viewer_donation)))
 		at = minf(at, float(state.next_round))
 		if not state.active_round.is_empty(): at = minf(at, float(state.active_round.deadline))
 		state.elapsed = at
@@ -116,13 +113,13 @@ func advance(seconds: float) -> void :
 			_emit("choice_timeout", {"round": state.active_round.index})
 			state.active_round = {}
 		if at >= float(state.next_viewers):
-			var change: = _rng.randi_range(1, 10) * (-1 if _rng.randi_range(0, 1) == 0 else 1)
+			var change:= _rng.randi_range(1, 10) * (-1 if _rng.randi_range(0, 1) == 0 else 1)
 			state.viewers = clampi(int(state.viewers) + change, 100, 200) if at >= BUZZ_AT else clampi(int(state.viewers) + change, 5, 35)
 			if is_equal_approx(at, BUZZ_AT): state.viewers = _rng.randi_range(100, 200)
 			state.next_viewers = at + VIEWER_TICK
 			_chatter()
 		if at >= float(state.next_viewer_donation):
-			var amount: = _rng.randi_range(1, 5)
+			var amount:= _rng.randi_range(1, 5)
 			state.viewer_donations_total += amount
 			_emit("viewer_donation", {"amount": amount})
 			_add_confidence(1)
@@ -136,10 +133,8 @@ func donation_reason(amount: int) -> String:
 	if float(state.elapsed) < float(state.next_donation): return "cooldown"
 	return ""
 
-
-
 func donate(amount: int, pay: Callable) -> Dictionary:
-	var reason: = donation_reason(amount)
+	var reason:= donation_reason(amount)
 	if not reason.is_empty(): return {"ok": false, "reason": reason}
 	if not pay.is_valid(): return {"ok": false, "reason": "payment_unavailable"}
 	_payment_in_progress = true
@@ -164,9 +159,6 @@ func choose(round_index: int, option_index: int, player_name: String) -> bool:
 	_add_confidence(int(option.score))
 	return true
 
-
-
-
 func apply_bonus(kind: String, payload: Dictionary, points: int) -> bool:
 	if bool(state.ended): return false
 	_emit(kind, payload)
@@ -176,16 +168,16 @@ func apply_bonus(kind: String, payload: Dictionary, points: int) -> bool:
 func events_after(sequence: int) -> Array:
 	return state.history.filter( func(event: Dictionary) -> bool: return int(event.sequence) > sequence).duplicate(true)
 
-func _open_round() -> void :
-	var index: = int(state.rounds_opened)
-	var order: = [0, 1, 2]
+func _open_round() -> void:
+	var index:= int(state.rounds_opened)
+	var order:= [0, 1, 2]
 	_shuffle(order)
 	state.active_round = {"index": index, "order": order, "deadline": float(state.elapsed) + RESPONSE_WINDOW}
 	state.rounds_opened = index + 1
 	state.next_round = float(state.elapsed) + _interval(ROUND_INTERVAL) if index + 1 < MAX_ROUNDS else DURATION
 	_emit("choice_open", {"round": index})
 
-func _chatter() -> void :
+func _chatter() -> void:
 	var chatter: Array = definition.get("chatter", [])
 	if chatter.is_empty(): return
 	if state.chatter_bag.is_empty():
@@ -193,16 +185,16 @@ func _chatter() -> void :
 		_shuffle(state.chatter_bag)
 	_emit("chat", {"index": state.chatter_bag.pop_back()})
 
-func _add_confidence(points: int) -> void :
+func _add_confidence(points: int) -> void:
 	state.confidence = clampi(int(state.confidence) + points, 0, 100)
 	for threshold in [60, 100]:
 		if int(state.confidence) >= threshold and not state.thresholds.has(threshold):
 			state.thresholds.append(threshold)
 			_emit("threshold", {"value": threshold})
 
-func _emit(kind: String, payload: Dictionary = {}) -> void :
+func _emit(kind: String, payload: Dictionary = {}) -> void:
 	state.sequence += 1
-	var event: = payload.duplicate(true)
+	var event:= payload.duplicate(true)
 	event.merge({"kind": kind, "sequence": state.sequence, "at": state.elapsed}, true)
 	state.history.append(event)
 	if state.history.size() > MAX_HISTORY: state.history.pop_front()
@@ -210,9 +202,9 @@ func _emit(kind: String, payload: Dictionary = {}) -> void :
 func _interval(bounds: Vector2i) -> float:
 	return float(_rng.randi_range(bounds.x, bounds.y))
 
-func _shuffle(values: Array) -> void :
+func _shuffle(values: Array) -> void:
 	for index in range(values.size() - 1, 0, -1):
-		var other: = _rng.randi_range(0, index)
+		var other:= _rng.randi_range(0, index)
 		var old: Variant = values[index]
 		values[index] = values[other]
 		values[other] = old

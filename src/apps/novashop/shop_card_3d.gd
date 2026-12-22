@@ -1,38 +1,29 @@
 extends Node3D
 
-
-
-
-
-
-
-
 const Shaders = preload("res://src/apps/novashop/shop_shaders.gd")
-const W: = 0.714
+const W:= 0.714
 
 var art: Texture2D
-var art_aspect: = 0.684
-var locked: = false
-var rarity_color: = Color("aab4c3")
-var tint: = Color("b89bff")
-var foil: = 0.0
-var light: = Vector2(0.3, 0.25)
-var sheen: = 0.6
-var edge_glow: = 0.0
-var flash: = 0.0
-var fade: = 0.0
-var opacity: = 1.0
-var halo: = 0.0
-var halo_color: = Color.WHITE
-var halo_spread: = 11.0
-var shadow: = 0.45
-var flip: = 0.0
+var art_aspect:= 0.684
+var locked:= false
+var rarity_color:= Color("aab4c3")
+var tint:= Color("b89bff")
+var foil:= 0.0
+var light:= Vector2(0.3, 0.25)
+var sheen:= 0.6
+var edge_glow:= 0.0
+var flash:= 0.0
+var fade:= 0.0
+var opacity:= 1.0
+var halo:= 0.0
+var halo_color:= Color.WHITE
+var halo_spread:= 11.0
+var shadow:= 0.45
+var flip:= 0.0
 
+var hide_face:= false
 
-var hide_face: = false
-
-
-var used: = false
+var used:= false
 
 var _flip_node: Node3D
 var _front: MeshInstance3D
@@ -50,7 +41,7 @@ static var _quad: QuadMesh
 static var _big_quad: QuadMesh
 static var _edge_mesh: BoxMesh
 
-func _init() -> void :
+func _init() -> void:
 	if _quad == null:
 		_quad = QuadMesh.new()
 		_quad.size = Vector2(W, 1.0)
@@ -101,9 +92,9 @@ func _init() -> void :
 	_edge.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	_flip_node.add_child(_edge)
 
-func apply() -> void :
+func apply() -> void:
 	_flip_node.rotation.y = flip
-	var facing_front: = cos(flip) >= 0.0
+	var facing_front:= cos(flip) >= 0.0
 	_front.visible = opacity > 0.003
 	_back.visible = opacity > 0.003
 	for m in [_mf, _mb]:
@@ -124,9 +115,8 @@ func apply() -> void :
 	_p(_mb, "edge_glow", edge_glow)
 	_p(_mb, "flash", flash * 0.6)
 	_p(_mf, "edge_glow", edge_glow * 0.5)
-	var edge_col: = Color("8c7fb0").lerp(rarity_color, 0.5 if facing_front else 0.0).lerp(Color("070512"), fade)
+	var edge_col:= Color("8c7fb0").lerp(rarity_color, 0.5 if facing_front else 0.0).lerp(Color("070512"), fade)
 	_medge.albedo_color = edge_col
-
 
 	_edge.visible = opacity > 0.97
 	_p(_mh, "color", halo_color)
@@ -136,9 +126,7 @@ func apply() -> void :
 	_p(_ms, "strength", shadow * opacity)
 	_shadow.visible = shadow > 0.003 and opacity > 0.003
 
-
-
-static func _p(m: ShaderMaterial, key: String, value: Variant) -> void :
+static func _p(m: ShaderMaterial, key: String, value: Variant) -> void:
 	var memo: Dictionary = m.get_meta("memo") if m.has_meta("memo") else {}
 	if memo.has(key) and memo[key] == value:
 		return
@@ -147,7 +135,6 @@ static func _p(m: ShaderMaterial, key: String, value: Variant) -> void :
 		m.set_meta("memo", memo)
 	m.set_shader_parameter(key, value)
 
-
-func set_draw_bias(value: float) -> void :
+func set_draw_bias(value: float) -> void:
 	for node in [_front, _back, _edge]:
 		(node as MeshInstance3D).sorting_offset = value

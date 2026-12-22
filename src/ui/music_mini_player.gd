@@ -1,29 +1,17 @@
 class_name MusicMiniPlayer
 extends VBoxContainer
 
-
-
-
-
-
-
-
-
-
-
-
-
 const MusicPlayerScript = preload("res://src/services/music_player.gd")
 const MusicLibraryScript = preload("res://src/domain/music_library.gd")
 const TextCatalog = preload("res://src/services/text_catalog.gd")
 
-var _ink: = Color.WHITE
-var _dim: = Color(1, 1, 1, 0.6)
-var _faint: = Color(1, 1, 1, 0.35)
-var _accent: = Color(1, 1, 1)
-var _title_size: = 12
-var _label_size: = 11
-var _touch: = 26.0
+var _ink:= Color.WHITE
+var _dim:= Color(1, 1, 1, 0.6)
+var _faint:= Color(1, 1, 1, 0.35)
+var _accent:= Color(1, 1, 1)
+var _title_size:= 12
+var _label_size:= 11
+var _touch:= 26.0
 
 var _title: Label
 var _subtitle: Label
@@ -33,7 +21,7 @@ var _play_button: Button
 var _buttons: Array[Button] = []
 
 static func create(palette: Dictionary) -> MusicMiniPlayer:
-	var player: = MusicMiniPlayer.new()
+	var player:= MusicMiniPlayer.new()
 	player._ink = palette.get("ink", player._ink)
 	player._dim = palette.get("dim", player._dim)
 	player._faint = palette.get("faint", player._faint)
@@ -43,33 +31,31 @@ static func create(palette: Dictionary) -> MusicMiniPlayer:
 	player._touch = float(palette.get("touch", player._touch))
 	return player
 
-func _ready() -> void :
+func _ready() -> void:
 	add_theme_constant_override("separation", int(round(_touch * 0.22)))
 	_build()
-	var player: = MusicPlayerScript.instance()
+	var player:= MusicPlayerScript.instance()
 	if player != null and not player.changed.is_connected(refresh):
 		player.changed.connect(refresh)
 	refresh()
 
-func _process(_delta: float) -> void :
+func _process(_delta: float) -> void:
 
-
-
-	var player: = MusicPlayerScript.instance()
+	var player:= MusicPlayerScript.instance()
 	if player == null or _progress == null: return
-	var total: = player.duration()
+	var total:= player.duration()
 	_progress.value = clampf(player.position() / total, 0.0, 1.0) if total > 0.0 else 0.0
 
-func _build() -> void :
-	var head: = HBoxContainer.new()
+func _build() -> void:
+	var head:= HBoxContainer.new()
 	head.add_theme_constant_override("separation", int(round(_touch * 0.3)))
 	add_child(head)
 
-	var glyph: = OsIcon.create("music", _touch * 0.62, _accent)
+	var glyph:= OsIcon.create("music", _touch * 0.62, _accent)
 	glyph.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	head.add_child(glyph)
 
-	var text: = VBoxContainer.new()
+	var text:= VBoxContainer.new()
 	text.add_theme_constant_override("separation", 1)
 	text.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	text.size_flags_vertical = Control.SIZE_SHRINK_CENTER
@@ -90,22 +76,22 @@ func _build() -> void :
 	_progress.add_theme_stylebox_override("fill", _bar_style(_accent))
 	add_child(_progress)
 
-	var controls: = HBoxContainer.new()
+	var controls:= HBoxContainer.new()
 	controls.alignment = BoxContainer.ALIGNMENT_CENTER
 	controls.add_theme_constant_override("separation", int(round(_touch * 0.26)))
 	add_child(controls)
 
-	controls.add_child(_make_button("previous", TextCatalog.ui_text("music.previous", "Previous"), func() -> void : _act( func(p: MusicPlayer) -> void : p.previous())))
-	_play_button = _make_button("play", TextCatalog.ui_text("music.play", "Play"), func() -> void : _act( func(p: MusicPlayer) -> void : p.toggle()), 1.18)
+	controls.add_child(_make_button("previous", TextCatalog.ui_text("music.previous", "Previous"), func() -> void: _act( func(p: MusicPlayer) -> void: p.previous())))
+	_play_button = _make_button("play", TextCatalog.ui_text("music.play", "Play"), func() -> void: _act( func(p: MusicPlayer) -> void: p.toggle()), 1.18)
 	_play_icon = _play_button.get_meta("icon") as OsIcon
 	controls.add_child(_play_button)
-	controls.add_child(_make_button("next", TextCatalog.ui_text("music.next", "Next"), func() -> void : _act( func(p: MusicPlayer) -> void : p.next())))
+	controls.add_child(_make_button("next", TextCatalog.ui_text("music.next", "Next"), func() -> void: _act( func(p: MusicPlayer) -> void: p.next())))
 
-func refresh() -> void :
+func refresh() -> void:
 	if _title == null: return
-	var player: = MusicPlayerScript.instance()
+	var player:= MusicPlayerScript.instance()
 	var track: Dictionary = player.current() if player != null else {}
-	var empty: = MusicLibraryScript.is_empty()
+	var empty:= MusicLibraryScript.is_empty()
 
 	if empty:
 		_title.text = TextCatalog.ui_text("music.empty_short", "No tracks")
@@ -115,12 +101,12 @@ func refresh() -> void :
 		_subtitle.text = TextCatalog.ui_text("music.pick_a_track", "Pick a track in Slutify")
 	else:
 		_title.text = str(track.get("title", ""))
-		var artist: = str(track.get("artist", ""))
-		var known: = not artist.is_empty()
+		var artist:= str(track.get("artist", ""))
+		var known:= not artist.is_empty()
 		_subtitle.text = artist if known else TextCatalog.ui_text("music.unknown_artist", "Unknown artist")
 		_subtitle.add_theme_color_override("font_color", _dim if known else _faint)
 
-	var playing: = player != null and player.is_playing()
+	var playing:= player != null and player.is_playing()
 	if _play_icon != null:
 		_play_icon.kind = "pause" if playing else "play"
 		_play_icon.color = _accent if playing else _ink
@@ -131,17 +117,15 @@ func refresh() -> void :
 		button.modulate.a = 0.45 if empty else 1.0
 	set_process( not track.is_empty())
 
-
-
-func _act(action: Callable) -> void :
-	var player: = MusicPlayerScript.instance()
+func _act(action: Callable) -> void:
+	var player:= MusicPlayerScript.instance()
 	if player == null: return
 	action.call(player)
 	refresh()
 
 func _make_button(icon_kind: String, tooltip: String, action: Callable, scale: float = 1.0) -> Button:
-	var button: = Button.new()
-	var box: = _touch * scale
+	var button:= Button.new()
+	var box:= _touch * scale
 	button.custom_minimum_size = Vector2(box, box)
 	button.tooltip_text = tooltip
 	button.focus_mode = Control.FOCUS_NONE
@@ -152,7 +136,7 @@ func _make_button(icon_kind: String, tooltip: String, action: Callable, scale: f
 	button.add_theme_stylebox_override("disabled", _round_style(Color(_ink, 0.03), box * 0.5))
 	button.pressed.connect(action)
 
-	var icon: = OsIcon.create(icon_kind, box * 0.5, _ink)
+	var icon:= OsIcon.create(icon_kind, box * 0.5, _ink)
 	icon.set_anchors_preset(Control.PRESET_FULL_RECT)
 	button.add_child(icon)
 	button.set_meta("icon", icon)
@@ -160,7 +144,7 @@ func _make_button(icon_kind: String, tooltip: String, action: Callable, scale: f
 	return button
 
 func _clipped(text: String, font_size: int, color: Color) -> Label:
-	var label: = Label.new()
+	var label:= Label.new()
 	label.text = text
 	label.clip_text = true
 	label.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
@@ -169,13 +153,13 @@ func _clipped(text: String, font_size: int, color: Color) -> Label:
 	return label
 
 func _bar_style(color: Color) -> StyleBoxFlat:
-	var style: = StyleBoxFlat.new()
+	var style:= StyleBoxFlat.new()
 	style.bg_color = color
 	style.set_corner_radius_all(2)
 	return style
 
 func _round_style(color: Color, radius: float) -> StyleBoxFlat:
-	var style: = StyleBoxFlat.new()
+	var style:= StyleBoxFlat.new()
 	style.bg_color = color
 	style.set_corner_radius_all(int(round(radius)))
 	return style

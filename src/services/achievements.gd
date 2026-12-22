@@ -1,64 +1,35 @@
 class_name Achievements
 extends RefCounted
 
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
 const TextCatalogScript = preload("res://src/services/text_catalog.gd")
 const UiPreferencesScript = preload("res://src/services/ui_preferences.gd")
 const ContentAudienceScript = preload("res://src/services/content_audience.gd")
 const CustomWallpapersScript = preload("res://src/services/custom_wallpapers.gd")
 const JournalScript = preload("res://src/services/game_journal.gd")
 
-const CATALOGUE_PATH: = "res://content/achievements/catalogue.json"
-const FILE_NAME: = "achievements-v1.json"
+const CATALOGUE_PATH:= "res://content/achievements/catalogue.json"
+const FILE_NAME:= "achievements-v1.json"
 
-const DEVICE: = "mc_main"
-const DOGEX: = "dogex"
+const DEVICE:= "mc_main"
+const DOGEX:= "dogex"
 
-const SERVER_KINDS: = ["novacoin_balance"]
+const SERVER_KINDS:= ["novacoin_balance"]
 
-const TIERS: = ["public", "incoming", "supporter", "playtest"]
-const WEEKDAYS: = {"sunday": 0, "monday": 1, "tuesday": 2, "wednesday": 3, "thursday": 4, "friday": 5, "saturday": 6}
+const TIERS:= ["public", "incoming", "supporter", "playtest"]
+const WEEKDAYS:= {"sunday": 0, "monday": 1, "tuesday": 2, "wednesday": 3, "thursday": 4, "friday": 5, "saturday": 6}
 
+const SOFT_FLUSH_SECONDS:= 30.0
 
-const SOFT_FLUSH_SECONDS: = 30.0
-
-static var path_override: = ""
+static var path_override:= ""
 
 static var clock_override: Dictionary = {}
-
-
 
 class Bus:
 	extends RefCounted
 
-
 	signal unlocked(achievement_id: String, source: String)
 
 	signal changed
-
-
 
 	signal caught_up(achievement_ids: Array)
 
@@ -67,19 +38,16 @@ static var bus: Bus = Bus.new()
 static var _catalogue: Array = []
 static var _by_id: Dictionary = {}
 static var _categories: Array = []
-static var _catalogue_read: = false
+static var _catalogue_read:= false
 
 static var _state: Dictionary = {}
-static var _loaded: = false
-static var _dirty: = false
-static var _soft_dirty: = false
-static var _soft_timer: = 0.0
-
+static var _loaded:= false
+static var _dirty:= false
+static var _soft_dirty:= false
+static var _soft_timer:= 0.0
 
 static var _done_flags: Dictionary = {}
 static var _done_flags_source: int = 0
-
-
 
 static func catalogue() -> Array:
 	_read_catalogue()
@@ -109,8 +77,6 @@ static func ids_of_category(category_id: String) -> Array:
 static func is_secret(achievement_id: String) -> bool:
 	return bool(get_achievement(achievement_id).get("secret", false))
 
-
-
 static func name_of(achievement_id: String) -> String:
 	return _localized(get_achievement(achievement_id).get("name", {}))
 
@@ -122,20 +88,17 @@ static func category_name(category_id: String) -> String:
 		if str(category.get("id", "")) == category_id: return _localized(category.get("name", {}))
 	return category_id
 
-
-
-
 static func tier_of(achievement_id: String) -> String:
-	var entry: = get_achievement(achievement_id)
+	var entry:= get_achievement(achievement_id)
 	if entry.is_empty(): return "public"
-	var tier: = str(entry.get("tier", ""))
-	var computed: = ""
+	var tier:= str(entry.get("tier", ""))
+	var computed:= ""
 	var quests: Variant = entry.get("quests", [])
 	for quest in quests if quests is Array else []:
 		computed = _narrower_of(computed, _known_tier(ContentAudienceScript.step_audience(str(quest))))
 	var measure: Dictionary = entry.get("measure", {})
 	if str(measure.get("kind", "")) == "gallery_unlocked" and str(measure.get("scope", "")) == "game":
-		var collection: = str(measure.get("collection", ""))
+		var collection:= str(measure.get("collection", ""))
 		for media_id in (ContentAudienceScript.table().get("photos", {}) as Dictionary):
 			if not collection.is_empty() and not _media_collection(str(media_id)).is_empty()\
 			and _media_collection(str(media_id)) != collection:
@@ -144,16 +107,12 @@ static func tier_of(achievement_id: String) -> String:
 	if not computed.is_empty(): return computed
 	return tier if TIERS.has(tier) else "public"
 
-
-
 static func path() -> String:
 	return path_override if not path_override.is_empty() else UserPaths.file(FILE_NAME)
 
 static func is_unlocked(achievement_id: String) -> bool:
 	_load()
 	return (_state.unlocked as Dictionary).has(achievement_id)
-
-
 
 static func unlocked_ids() -> Array:
 	_load()
@@ -166,7 +125,7 @@ static func unlocked_ids() -> Array:
 
 static func unlocked_count() -> int:
 	_load()
-	var count: = 0
+	var count:= 0
 	for id in (_state.unlocked as Dictionary):
 		if has_achievement(str(id)): count += 1
 	return count
@@ -183,46 +142,40 @@ static func playtime() -> float:
 	_load()
 	return float(_state.get("playtime", 0.0))
 
-
-static func bump(name: String, amount: float = 1.0) -> void :
+static func bump(name: String, amount: float = 1.0) -> void:
 	if name.is_empty() or amount <= 0.0: return
 	_load()
 	_state.counters[name] = float((_state.counters as Dictionary).get(name, 0)) + amount
 	_dirty = true
 
-
-static func record_max(name: String, value: float) -> void :
+static func record_max(name: String, value: float) -> void:
 	if name.is_empty(): return
 	_load()
 	if value > float((_state.counters as Dictionary).get(name, 0)):
 		_state.counters[name] = value
 		_dirty = true
 
-
-
-static func streak(name: String, keeps_going: bool) -> void :
+static func streak(name: String, keeps_going: bool) -> void:
 	_load()
-	var value: = float((_state.counters as Dictionary).get(name, 0)) + 1.0 if keeps_going else 0.0
+	var value:= float((_state.counters as Dictionary).get(name, 0)) + 1.0 if keeps_going else 0.0
 	_state.counters[name] = value
 	_dirty = true
 	record_max(name + "_max", value)
 
-static func note_app(app_id: String) -> void :
+static func note_app(app_id: String) -> void:
 	_load()
 	if app_id.is_empty() or (_state.apps as Array).has(app_id): return
 	(_state.apps as Array).append(app_id)
 	_dirty = true
 
-
-static func note_site(url: String) -> void :
-	var site: = _site_of(url)
+static func note_site(url: String) -> void:
+	var site:= _site_of(url)
 	_load()
 	if site.is_empty() or (_state.sites as Array).has(site): return
 	(_state.sites as Array).append(site)
 	_dirty = true
 
-
-static func add_playtime(seconds: float) -> void :
+static func add_playtime(seconds: float) -> void:
 	if seconds <= 0.0 or not is_finite(seconds): return
 	_load()
 	_state.playtime = float(_state.get("playtime", 0.0)) + seconds
@@ -231,8 +184,6 @@ static func add_playtime(seconds: float) -> void :
 	if _soft_timer >= SOFT_FLUSH_SECONDS:
 		flush()
 
-
-
 static func unlock(achievement_id: String, source: String = "game") -> bool:
 	if not has_achievement(achievement_id) or is_unlocked(achievement_id): return false
 	_state.unlocked[achievement_id] = _now_unix()
@@ -240,8 +191,6 @@ static func unlock(achievement_id: String, source: String = "game") -> bool:
 	JournalScript.write("achievement", achievement_id, {"source": source})
 	bus.unlocked.emit(achievement_id, source)
 	return true
-
-
 
 static func export_section() -> Dictionary:
 	return {"unlocked": unlocked_ids()}
@@ -256,29 +205,25 @@ static func merge_section(section: Variant) -> Array:
 		bus.caught_up.emit(fresh)
 	return fresh
 
-static var _catching: = false
-
-
+static var _catching:= false
 
 static var _pending_catch_up: Array = []
 
-
 static func take_pending_catch_up() -> Array:
-	var out: = _pending_catch_up.duplicate()
+	var out:= _pending_catch_up.duplicate()
 	_pending_catch_up.clear()
 	return out
 
-static func flush() -> void :
+static func flush() -> void:
 	if not _loaded or ( not _dirty and not _soft_dirty): return
-	var changed: = _dirty
+	var changed:= _dirty
 	_dirty = false
 	_soft_dirty = false
 	_soft_timer = 0.0
 	_write()
 	if changed: bus.changed.emit()
 
-
-static func reset_for_tests() -> void :
+static func reset_for_tests() -> void:
 	_state = _empty()
 	_loaded = true
 	_dirty = false
@@ -290,32 +235,21 @@ static func reset_for_tests() -> void :
 	if FileAccess.file_exists(path()):
 		DirAccess.remove_absolute(ProjectSettings.globalize_path(path()))
 
-
-static func reload_from_disk() -> void :
+static func reload_from_disk() -> void:
 	_loaded = false
 	_state = {}
 	_load()
-
-
-
-
-
 
 static func evaluate(engine: StoryEngine, source: String = "game") -> Array:
 	if engine == null: return []
 	_load()
 	_observe(engine)
 	_note_day()
-	var context: = {"engine": engine, "live": true, "flags": engine.flags, 
+	var context:= {"engine": engine, "live": true, "flags": engine.flags,
 		"day": engine.day, "wallet": _live_wallet()}
-	var fresh: = _evaluate_with(context, source)
+	var fresh:= _evaluate_with(context, source)
 	flush()
 	return fresh
-
-
-
-
-
 
 static func catch_up(engine: StoryEngine, saves: Variant = null) -> Array:
 	if engine == null: return []
@@ -335,9 +269,9 @@ static func catch_up(engine: StoryEngine, saves: Variant = null) -> Array:
 			if story is Dictionary:
 				var wallet: Variant = ((owned if owned is Dictionary else {}) as Dictionary).get("wallet", {})
 				var main_wallet: Variant = (wallet as Dictionary).get(DEVICE, {}) if wallet is Dictionary else {}
-				fresh.append_array(_evaluate_with({"engine": engine, "live": false, 
-					"flags": (story as Dictionary).get("flags", {}), 
-					"day": int((story as Dictionary).get("day", 0)), 
+				fresh.append_array(_evaluate_with({"engine": engine, "live": false,
+					"flags": (story as Dictionary).get("flags", {}),
+					"day": int((story as Dictionary).get("day", 0)),
 					"wallet": _wallet_view(main_wallet if main_wallet is Dictionary else {})}, "catch_up"))
 
 	_absorb_live_apps()
@@ -351,11 +285,10 @@ static func catch_up(engine: StoryEngine, saves: Variant = null) -> Array:
 static func _evaluate_with(context: Dictionary, source: String) -> Array:
 	var fresh: Array = []
 
-
 	for _pass in 3:
-		var moved: = false
+		var moved:= false
 		for entry in catalogue():
-			var id: = str(entry.get("id", ""))
+			var id:= str(entry.get("id", ""))
 			if is_unlocked(id): continue
 			var measure: Dictionary = entry.get("measure", {})
 			if SERVER_KINDS.has(str(measure.get("kind", ""))): continue
@@ -365,11 +298,9 @@ static func _evaluate_with(context: Dictionary, source: String) -> Array:
 		if not moved: break
 	return fresh
 
-
-
 static func _met(measure: Dictionary, context: Dictionary, self_id: String) -> bool:
 	var engine: StoryEngine = context.get("engine")
-	var live: = bool(context.get("live", false))
+	var live:= bool(context.get("live", false))
 	var flags: Dictionary = context.get("flags", {}) if context.get("flags", {}) is Dictionary else {}
 	match str(measure.get("kind", "")):
 		"flag":
@@ -381,7 +312,7 @@ static func _met(measure: Dictionary, context: Dictionary, self_id: String) -> b
 		"flag_number":
 			return float(flags.get(str(measure.get("flag", "")), 0)) >= float(measure.get("min", 0))
 		"quest_done":
-			var done: = _done_flag(engine, str(measure.get("quest", "")))
+			var done:= _done_flag(engine, str(measure.get("quest", "")))
 			return not done.is_empty() and _flag_on(flags, done)
 		"all_of":
 			var parts: Array = measure.get("measures", [])
@@ -398,13 +329,11 @@ static func _met(measure: Dictionary, context: Dictionary, self_id: String) -> b
 		"achievement_count":
 			if str(measure.get("count", "")) == "all":
 				for entry in catalogue():
-					var id: = str(entry.get("id", ""))
+					var id:= str(entry.get("id", ""))
 					if id != self_id and not is_unlocked(id): return false
 				return true
 			return unlocked_count() >= int(measure.get("min", 0))
 		"story_day":
-
-
 
 			return int(context.get("day", 0)) >= int(measure.get("min", 0))
 		"story_exhausted":
@@ -437,9 +366,6 @@ static func _met(measure: Dictionary, context: Dictionary, self_id: String) -> b
 			return counter(str(measure.get("counter", ""))) >= float(measure.get("min", 0))
 	return false
 
-
-
-
 static func _flag_on(flags: Dictionary, flag: String) -> bool:
 	if flag.is_empty(): return false
 	if bool(flags.get(flag, false)): return true
@@ -450,60 +376,50 @@ static func _flag_on(flags: Dictionary, flag: String) -> bool:
 
 static func _done_flag(engine: StoryEngine, step_id: String) -> String:
 	if engine == null or engine.repository == null: return ""
-	var source: = engine.repository.get_instance_id()
+	var source:= engine.repository.get_instance_id()
 	if source != _done_flags_source or _done_flags.is_empty():
 		_done_flags = {}
 		_done_flags_source = source
 		for quest in engine.repository.quests:
 			for step in (quest as Dictionary).get("steps", []):
-				var done: = str((step as Dictionary).get("done_flag", ""))
+				var done:= str((step as Dictionary).get("done_flag", ""))
 				if not done.is_empty(): _done_flags[str((step as Dictionary).get("id", ""))] = done
 	return str(_done_flags.get(step_id, ""))
 
-
-
-
-
 static func _live_wallet() -> Dictionary:
-	return {"balance": WalletState.get_balance(DEVICE), "pots": WalletState.get_pots_total(DEVICE), 
+	return {"balance": WalletState.get_balance(DEVICE), "pots": WalletState.get_pots_total(DEVICE),
 		"cheat": WalletState.get_cheat_total(DEVICE)}
 
 static func _wallet_view(raw: Dictionary) -> Dictionary:
-	var pots: = 0.0
+	var pots:= 0.0
 	for pot in raw.get("pots", []) if raw.get("pots", []) is Array else []:
 		if pot is Dictionary: pots += float((pot as Dictionary).get("balance", 0.0))
-	return {"balance": float(raw.get("balance", 0.0)), "pots": pots, 
+	return {"balance": float(raw.get("balance", 0.0)), "pots": pots,
 		"cheat": WalletState.cheat_total_of(raw), "known": not raw.is_empty()}
 
 static func _wallet_met(measure: Dictionary, wallet: Variant) -> bool:
 	if wallet is not Dictionary or (wallet as Dictionary).is_empty(): return false
 	if (wallet as Dictionary).has("known") and not bool(wallet.known): return false
-	var balance: = float(wallet.get("balance", 0.0))
+	var balance:= float(wallet.get("balance", 0.0))
 	if measure.has("below"):
 		return balance < float(measure.get("below", 0))
-	var total: = balance + float(wallet.get("pots", 0.0))
+	var total:= balance + float(wallet.get("pots", 0.0))
 	if bool(measure.get("without_cheat", false)): total -= float(wallet.get("cheat", 0.0))
 	return total >= float(measure.get("min", 0))
 
-
-
-
-
-
-
 static var _gallery_cache: Dictionary = {}
-static var _gallery_cache_source: = ""
+static var _gallery_cache_source:= ""
 
 static func gallery_ids(engine: StoryEngine, scope: String, collection: String = "") -> Array:
 	var out: Array = []
 	if engine == null or engine.repository == null: return out
-	var repository: = engine.repository
+	var repository:= engine.repository
 
-	var source: = "%d|%d|%d" % [repository.get_instance_id(), repository.media.size(), repository.delivered_media.size()]
+	var source:= "%d|%d|%d" % [repository.get_instance_id(), repository.media.size(), repository.delivered_media.size()]
 	if source != _gallery_cache_source:
 		_gallery_cache = {}
 		_gallery_cache_source = source
-	var key: = scope + "|" + collection
+	var key:= scope + "|" + collection
 	if _gallery_cache.has(key): return _gallery_cache[key]
 	_gallery_cache[key] = out
 	for media_id in repository.media:
@@ -518,28 +434,26 @@ static func gallery_ids(engine: StoryEngine, scope: String, collection: String =
 	return out
 
 static func _gallery_met(measure: Dictionary, engine: StoryEngine, context: Dictionary) -> bool:
-	var collection: = str(measure.get("collection", ""))
+	var collection:= str(measure.get("collection", ""))
 	if str(measure.get("count", "")) == "all":
-		var ids: = gallery_ids(engine, str(measure.get("scope", "game")), collection)
+		var ids:= gallery_ids(engine, str(measure.get("scope", "game")), collection)
 		if ids.is_empty(): return false
 
-
 		if not context.has("unlocked_set"):
-			var unlocked: = {}
+			var unlocked:= {}
 			for media_id in engine.unlocked_media: unlocked[str(media_id)] = true
 			context["unlocked_set"] = unlocked
 		var opened: Dictionary = context["unlocked_set"]
 		for media_id in ids:
 			if not opened.has(media_id): return false
 		return true
-	var count: = 0
+	var count:= 0
 	for media_id in engine.unlocked_media:
 		var record: Dictionary = engine.repository.media.get(str(media_id), {}) if engine.repository != null else {}
 		if record.is_empty() or bool(record.get("playtest", false)): continue
 		if not collection.is_empty() and str(record.get("collection", "")) != collection: continue
 		count += 1
 	return count >= int(measure.get("min", 0))
-
 
 static func _media_collection(media_id: String) -> String:
 	if not Engine.has_meta("ec_story_engine"): return ""
@@ -548,8 +462,6 @@ static func _media_collection(media_id: String) -> String:
 		return str(((engine as StoryEngine).repository.media.get(media_id, {}) as Dictionary).get("collection", ""))
 	return ""
 
-
-
 static func _now() -> Dictionary:
 	return clock_override if not clock_override.is_empty() else Time.get_datetime_dict_from_system()
 
@@ -557,35 +469,30 @@ static func _now_unix() -> int:
 	return int(Time.get_unix_time_from_system())
 
 static func _real_time_met(measure: Dictionary) -> bool:
-	var now: = _now()
+	var now:= _now()
 	if measure.has("weekday"):
 		return int(now.get("weekday", -1)) == int(WEEKDAYS.get(str(measure.weekday).to_lower(), -2))
-	var hour: = int(now.get("hour", -1))
+	var hour:= int(now.get("hour", -1))
 	return hour >= int(measure.get("hour_from", 0)) and hour < int(measure.get("hour_to", 0))
 
-
-static func _note_day() -> void :
-	var now: = _now()
-	var today: = "%04d-%02d-%02d" % [int(now.get("year", 0)), int(now.get("month", 0)), int(now.get("day", 0))]
+static func _note_day() -> void:
+	var now:= _now()
+	var today:= "%04d-%02d-%02d" % [int(now.get("year", 0)), int(now.get("month", 0)), int(now.get("day", 0))]
 	if str(_state.days.get("last", "")) == today: return
 	_state.days["last"] = today
 	_state.days["count"] = int(_state.days.get("count", 0)) + 1
 	_state.counters["days_played"] = float(_state.days["count"])
 	_dirty = true
 
-
-
-
-
-static func _observe(engine: StoryEngine) -> void :
+static func _observe(engine: StoryEngine) -> void:
 	record_max("gallery_favorites_max", engine.favorite_media.size())
 	_absorb_live_apps()
-	var chosen: = UiPreferencesScript.get_chosen_wallpaper()
+	var chosen:= UiPreferencesScript.get_chosen_wallpaper()
 	if CustomWallpapersScript.is_import(chosen): record_max("wallpaper_custom_set", 1)
 
-static func _absorb_live_apps() -> void :
+static func _absorb_live_apps() -> void:
 
-	var held: = 0
+	var held:= 0
 	for coin_id in CryptoState.get_coin_ids():
 		if CryptoState.get_holding(DEVICE, str(coin_id)) > 0.0: held += 1
 	record_max("crypto_max_coins_held", held)
@@ -594,24 +501,22 @@ static func _absorb_live_apps() -> void :
 	record_max("freelance_reputation_max", roundf(FreelanceState.reputation(DEVICE) * 100.0))
 	_absorb_livestream(load("res://src/domain/livestream_state.gd").get_save_data())
 
-
-static func _absorb_livestream(sessions: Variant) -> void :
+static func _absorb_livestream(sessions: Variant) -> void:
 	if sessions is not Dictionary: return
 	for id in sessions:
 		var state: Variant = sessions[id]
 		if state is not Dictionary: continue
-		var donated: = float((state as Dictionary).get("donations_total", 0))
+		var donated:= float((state as Dictionary).get("donations_total", 0))
 		record_max("mira_live_donated_total", donated)
 		if str(id).begins_with("mira_live_1") and bool((state as Dictionary).get("ended", false)):
 			record_max("mira_live_confidence_max", float((state as Dictionary).get("confidence", 0)))
 
-static func _absorb_playtime(seconds: float) -> void :
+static func _absorb_playtime(seconds: float) -> void:
 	if seconds > playtime():
 		_state.playtime = seconds
 		_dirty = true
 
-
-static func _absorb_owned_apps(owned: Dictionary) -> void :
+static func _absorb_owned_apps(owned: Dictionary) -> void:
 	var freelance: Variant = owned.get("freelance", {})
 	if freelance is Dictionary:
 		for device in freelance:
@@ -640,17 +545,17 @@ static func _absorb_owned_apps(owned: Dictionary) -> void :
 			record_max("crypto_fees_paid", float(s.get("fees_paid", 0.0)))
 			for trade in trades:
 				if trade is not Dictionary or str((trade as Dictionary).get("side", "")) != "sell": continue
-				var realized: = float((trade as Dictionary).get("realized", 0.0))
+				var realized:= float((trade as Dictionary).get("realized", 0.0))
 				record_max("crypto_best_trade_profit", realized)
 				record_max("crypto_worst_trade_loss", - realized)
 			if s.get("alerts", []) is Array and not (s.get("alerts", []) as Array).is_empty(): record_max("crypto_alerts_set", 1)
-			var filled: = 0
+			var filled:= 0
 			for order in s.get("orders", []) if s.get("orders", []) is Array else []:
 				if order is Dictionary and str((order as Dictionary).get("status", "")) in ["filled", "partially_filled"]: filled += 1
 			record_max("crypto_orders_filled", filled)
 			var holdings: Variant = s.get("holdings", {})
 			if holdings is Dictionary:
-				var held: = 0
+				var held:= 0
 				for coin_id in holdings:
 					if float(holdings[coin_id]) > 0.0: held += 1
 				record_max("crypto_max_coins_held", held)
@@ -669,7 +574,7 @@ static func _absorb_owned_apps(owned: Dictionary) -> void :
 					record_max("wallet_pot_goals_reached", 1)
 			if s.get("card", {}) is Dictionary and bool((s.get("card", {}) as Dictionary).get("frozen", false)): record_max("wallet_card_frozen", 1)
 			if s.get("budgets", {}) is Dictionary and not (s.get("budgets", {}) as Dictionary).is_empty(): record_max("wallet_budgets_set", 1)
-			var cheat: = WalletState.cheat_total_of(s)
+			var cheat:= WalletState.cheat_total_of(s)
 			if cheat > 0.0: record_max("cheat_uses", ceilf(cheat / 1000.0))
 	var browser: Variant = owned.get("browser", {})
 	if browser is Dictionary:
@@ -680,13 +585,11 @@ static func _absorb_owned_apps(owned: Dictionary) -> void :
 				if visit is Dictionary: note_site(str((visit as Dictionary).get("url", "")))
 	_absorb_livestream(owned.get("livestream", {}))
 
-
-
 static func _empty() -> Dictionary:
-	return {"schema": 1, "unlocked": {}, "counters": {}, "apps": [], "sites": [], "playtime": 0.0, 
+	return {"schema": 1, "unlocked": {}, "counters": {}, "apps": [], "sites": [], "playtime": 0.0,
 		"days": {"last": "", "count": 0}}
 
-static func _load() -> void :
+static func _load() -> void:
 	if _loaded: return
 	_loaded = true
 	_state = _empty()
@@ -707,17 +610,17 @@ static func _load() -> void :
 	if raw.get("days", {}) is Dictionary:
 		_state.days = {"last": str(raw.days.get("last", "")), "count": int(raw.days.get("count", 0))}
 
-static func _write() -> void :
-	var temporary: = path() + ".tmp"
-	var file: = FileAccess.open(temporary, FileAccess.WRITE)
+static func _write() -> void:
+	var temporary:= path() + ".tmp"
+	var file:= FileAccess.open(temporary, FileAccess.WRITE)
 	if file == null: return
 	file.store_string(JSON.stringify(_state, "\t"))
 	file.close()
-	var absolute_path: = ProjectSettings.globalize_path(path())
+	var absolute_path:= ProjectSettings.globalize_path(path())
 	if FileAccess.file_exists(path()): DirAccess.remove_absolute(absolute_path)
 	DirAccess.rename_absolute(ProjectSettings.globalize_path(temporary), absolute_path)
 
-static func _read_catalogue() -> void :
+static func _read_catalogue() -> void:
 	if _catalogue_read: return
 	_catalogue_read = true
 	_catalogue = []
@@ -734,26 +637,23 @@ static func _read_catalogue() -> void :
 	for category in (parsed as Dictionary).get("categories", []):
 		if category is Dictionary: _categories.append(category)
 
-
-
 static func _localized(texts: Variant) -> String:
 	if texts is not Dictionary: return ""
-	var language: = UiPreferencesScript.get_language_id()
+	var language:= UiPreferencesScript.get_language_id()
 	for code in [language, "en", "fr"]:
-		var value: = str((texts as Dictionary).get(code, ""))
+		var value:= str((texts as Dictionary).get(code, ""))
 		if not value.is_empty(): return value
 	return ""
 
 static func _site_of(url: String) -> String:
-	var clean: = url.strip_edges().to_lower()
+	var clean:= url.strip_edges().to_lower()
 	for prefix in ["https://", "http://", "www."]:
 		if clean.begins_with(prefix): clean = clean.substr(prefix.length())
-	var slash: = clean.find("/")
+	var slash:= clean.find("/")
 	return clean.substr(0, slash) if slash > 0 else clean
 
 static func _known_tier(value: String) -> String:
 	return value if TIERS.has(value) else ""
-
 
 static func _narrower_of(a: String, b: String) -> String:
 	if a.is_empty(): return b

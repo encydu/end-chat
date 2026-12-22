@@ -1,17 +1,6 @@
 class_name OsWindow
 extends Control
 
-
-
-
-
-
-
-
-
-
-
-
 signal focus_requested(window: OsWindow)
 signal close_requested(window: OsWindow)
 signal minimize_requested(window: OsWindow)
@@ -23,42 +12,30 @@ signal snap_layouts_requested(window: OsWindow, anchor: Rect2)
 signal snap_layouts_dismissed(window: OsWindow)
 signal geometry_changed(window: OsWindow)
 
-const CONTENT_GUTTER: = 7.0
-const CAPTION_SIZE: = Vector2(44.0, OsTheme.TITLE_BAR_HEIGHT)
-const SNAP_HOVER_DELAY: = 0.42
+const CONTENT_GUTTER:= 7.0
+const CAPTION_SIZE:= Vector2(44.0, OsTheme.TITLE_BAR_HEIGHT)
+const SNAP_HOVER_DELAY:= 0.42
 
+const CONTENT_DESIGN_HEIGHT:= 1920.0
+const CONTENT_SCALE_MIN:= 0.3
+const CONTENT_SCALE_MAX:= 0.62
 
+const CONTENT_MAX_LOGICAL_WIDTH:= 2200.0
 
+const SPLIT_MIN_PANE:= 300.0
+const SPLIT_DIVIDER_HIT:= 7.0
+const SPLIT_RATIO_MIN:= 0.22
+const SPLIT_RATIO_MAX:= 0.58
 
+var app_id:= ""
+var is_maximized:= false
+var is_minimized:= false
+var is_active:= false
+var min_window_size:= OsTheme.WINDOW_MIN_SIZE
+var catalog_min_window_size:= OsTheme.WINDOW_MIN_SIZE
+var restore_rect:= Rect2()
 
-
-const CONTENT_DESIGN_HEIGHT: = 1920.0
-const CONTENT_SCALE_MIN: = 0.3
-const CONTENT_SCALE_MAX: = 0.62
-
-
-
-
-
-
-const CONTENT_MAX_LOGICAL_WIDTH: = 2200.0
-
-
-
-const SPLIT_MIN_PANE: = 300.0
-const SPLIT_DIVIDER_HIT: = 7.0
-const SPLIT_RATIO_MIN: = 0.22
-const SPLIT_RATIO_MAX: = 0.58
-
-var app_id: = ""
-var is_maximized: = false
-var is_minimized: = false
-var is_active: = false
-var min_window_size: = OsTheme.WINDOW_MIN_SIZE
-var catalog_min_window_size: = OsTheme.WINDOW_MIN_SIZE
-var restore_rect: = Rect2()
-
-var snap_zone: = Rect2()
+var snap_zone:= Rect2()
 
 var _appearance: OsAppAppearance
 var _secondary_appearance: OsAppAppearance
@@ -82,28 +59,28 @@ var _empty_state: Control
 var _empty_title: Label
 var _empty_subtitle: Label
 var _empty_icon: TextureRect
-var _split_enabled: = false
-var _split_ratio: = 0.34
-var _divider_dragging: = false
+var _split_enabled:= false
+var _split_ratio:= 0.34
+var _divider_dragging:= false
 
-var _dragging: = false
-var _drag_offset: = Vector2.ZERO
-var _drag_started_maximized: = false
-var _resizing: = false
-var _resize_direction: = Vector2i.ZERO
-var _resize_start_rect: = Rect2()
-var _resize_start_pointer: = Vector2.ZERO
+var _dragging:= false
+var _drag_offset:= Vector2.ZERO
+var _drag_started_maximized:= false
+var _resizing:= false
+var _resize_direction:= Vector2i.ZERO
+var _resize_start_rect:= Rect2()
+var _resize_start_pointer:= Vector2.ZERO
 var _geometry_tween: Tween
-var _pre_minimize_position: = Vector2.ZERO
-var _snap_hover_time: = -1.0
-var _snap_flyout_open: = false
-var _controls_locked: = false
+var _pre_minimize_position:= Vector2.ZERO
+var _snap_hover_time:= -1.0
+var _snap_flyout_open:= false
+var _controls_locked:= false
 
-func _init() -> void :
+func _init() -> void:
 	mouse_filter = Control.MOUSE_FILTER_PASS
 	clip_contents = false
 
-func _ready() -> void :
+func _ready() -> void:
 	_build()
 	_appearance = OsAppAppearance.new()
 	add_child(_appearance)
@@ -114,9 +91,7 @@ func _ready() -> void :
 	DesktopAppearanceSettings.add_palette(_frame, [_screen_slot, _secondary_slot])
 	set_process(true)
 
-
-
-func _build() -> void :
+func _build() -> void:
 	_frame = Panel.new()
 	_frame.name = "Frame"
 	_frame.mouse_filter = Control.MOUSE_FILTER_STOP
@@ -124,8 +99,6 @@ func _build() -> void :
 	_frame.add_theme_stylebox_override("panel", _make_frame_style(false))
 	_frame.gui_input.connect(_on_frame_gui_input)
 	add_child(_frame)
-
-
 
 	_rounded_clip = Panel.new()
 	_rounded_clip.name = "RoundedContentMask"
@@ -139,7 +112,7 @@ func _build() -> void :
 	_rounded_clip.offset_bottom = -1
 	_frame.add_child(_rounded_clip)
 
-	var layout: = VBoxContainer.new()
+	var layout:= VBoxContainer.new()
 	layout.name = "Layout"
 	layout.mouse_filter = Control.MOUSE_FILTER_PASS
 	layout.add_theme_constant_override("separation", 0)
@@ -150,15 +123,15 @@ func _build() -> void :
 	_build_content(layout)
 	_build_resize_handles()
 
-func apply_appearance() -> void :
-	var factor: = DesktopAppearanceSettings.scale_for("titles")
+func apply_appearance() -> void:
+	var factor:= DesktopAppearanceSettings.scale_for("titles")
 	_title_bar.custom_minimum_size.y = DesktopAppearanceSettings.title_height()
 	_back_button.custom_minimum_size = Vector2(34.0, 44.0) * factor
 	_icon_rect.custom_minimum_size = Vector2(20, 20) * factor
 	_title_label.add_theme_font_size_override("font_size", clampi(roundi(14 * factor), 12, 20))
 	for button in _caption_buttons:
 		button.custom_minimum_size = Vector2(44, 44) * factor
-		var icon: = button.get_node_or_null("Icon") as Control
+		var icon:= button.get_node_or_null("Icon") as Control
 		if icon != null:
 			icon.offset_left = -8 * factor
 			icon.offset_top = -8 * factor
@@ -166,7 +139,7 @@ func apply_appearance() -> void :
 			icon.offset_bottom = 8 * factor
 	_apply_content_scale.call_deferred()
 
-func _build_title_bar(layout: VBoxContainer) -> void :
+func _build_title_bar(layout: VBoxContainer) -> void:
 	_title_bar = Panel.new()
 	_title_bar.name = "TitleBar"
 	_title_bar.custom_minimum_size = Vector2(0.0, OsTheme.TITLE_BAR_HEIGHT)
@@ -176,7 +149,7 @@ func _build_title_bar(layout: VBoxContainer) -> void :
 	layout.add_child(_title_bar)
 	HalloweenTheme.add_header_wash(_title_bar)
 
-	var row: = HBoxContainer.new()
+	var row:= HBoxContainer.new()
 	row.name = "Row"
 	row.mouse_filter = Control.MOUSE_FILTER_PASS
 	row.add_theme_constant_override("separation", 0)
@@ -189,11 +162,11 @@ func _build_title_bar(layout: VBoxContainer) -> void :
 	_back_button.custom_minimum_size = Vector2(34.0, OsTheme.TITLE_BAR_HEIGHT)
 	_back_button.tooltip_text = OsTheme.tr_os("back", "Back")
 	OsTheme.style_ghost_button(_back_button, OsTheme.RADIUS_CTRL)
-	_back_button.pressed.connect( func() -> void : back_requested.emit(self))
+	_back_button.pressed.connect( func() -> void: back_requested.emit(self))
 	_back_button.add_child(_centered_icon("back", 15.0, OsTheme.TEXT))
 	row.add_child(_back_button)
 
-	var lead: = Control.new()
+	var lead:= Control.new()
 	lead.custom_minimum_size = Vector2(12.0, 0.0)
 	lead.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	row.add_child(lead)
@@ -207,7 +180,7 @@ func _build_title_bar(layout: VBoxContainer) -> void :
 	_icon_rect.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	row.add_child(_icon_rect)
 
-	var gap: = Control.new()
+	var gap:= Control.new()
 	gap.custom_minimum_size = Vector2(9.0, 0.0)
 	gap.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	row.add_child(gap)
@@ -218,23 +191,23 @@ func _build_title_bar(layout: VBoxContainer) -> void :
 	row.add_child(_title_label)
 	HalloweenTheme.add_title_trim(row)
 
-	var minimize_button: = _make_caption_button("minimize", OsTheme.tr_os("minimize", "Minimize"), false)
-	minimize_button.pressed.connect( func() -> void : minimize_requested.emit(self))
+	var minimize_button:= _make_caption_button("minimize", OsTheme.tr_os("minimize", "Minimize"), false)
+	minimize_button.pressed.connect( func() -> void: minimize_requested.emit(self))
 	row.add_child(minimize_button)
 
 	_maximize_button = _make_caption_button("maximize", OsTheme.tr_os("maximize", "Maximize"), false)
-	_maximize_button.pressed.connect( func() -> void : maximize_toggled.emit(self))
+	_maximize_button.pressed.connect( func() -> void: maximize_toggled.emit(self))
 	_maximize_button.mouse_entered.connect(_on_maximize_hover_entered)
 	_maximize_button.mouse_exited.connect(_on_maximize_hover_exited)
 	_maximize_icon = _maximize_button.get_node("Icon") as OsIcon
 	row.add_child(_maximize_button)
 
-	var close_button: = _make_caption_button("close", OsTheme.tr_os("close", "Close"), true)
-	close_button.pressed.connect( func() -> void : close_requested.emit(self))
+	var close_button:= _make_caption_button("close", OsTheme.tr_os("close", "Close"), true)
+	close_button.pressed.connect( func() -> void: close_requested.emit(self))
 	row.add_child(close_button)
 
-func _build_content(layout: VBoxContainer) -> void :
-	var wrapper: = MarginContainer.new()
+func _build_content(layout: VBoxContainer) -> void:
+	var wrapper:= MarginContainer.new()
 	wrapper.name = "ContentWrapper"
 	wrapper.mouse_filter = Control.MOUSE_FILTER_PASS
 	wrapper.size_flags_vertical = Control.SIZE_EXPAND_FILL
@@ -242,8 +215,6 @@ func _build_content(layout: VBoxContainer) -> void :
 	wrapper.add_theme_constant_override("margin_right", int(CONTENT_GUTTER))
 	wrapper.add_theme_constant_override("margin_bottom", int(CONTENT_GUTTER))
 	layout.add_child(wrapper)
-
-
 
 	_content_host = Panel.new()
 	_content_host.name = "ContentHost"
@@ -269,7 +240,7 @@ func _build_content(layout: VBoxContainer) -> void :
 	_build_empty_state()
 	_build_divider()
 
-func _build_empty_state() -> void :
+func _build_empty_state() -> void:
 	_empty_state = Panel.new()
 	_empty_state.name = "EmptyState"
 	_empty_state.visible = false
@@ -277,7 +248,7 @@ func _build_empty_state() -> void :
 	_empty_state.add_theme_stylebox_override("panel", OsTheme.flat(Color(0.086, 0.094, 0.102, 1.0), 0))
 	_content_host.add_child(_empty_state)
 
-	var column: = UiKit.column(_empty_state, 14, false)
+	var column:= UiKit.column(_empty_state, 14, false)
 	column.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	column.alignment = BoxContainer.ALIGNMENT_CENTER
 	OsTheme.full_rect(column)
@@ -302,7 +273,7 @@ func _build_empty_state() -> void :
 	_empty_subtitle.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	column.add_child(_empty_subtitle)
 
-func _build_divider() -> void :
+func _build_divider() -> void:
 	_divider = Control.new()
 	_divider.name = "Divider"
 	_divider.visible = false
@@ -311,14 +282,14 @@ func _build_divider() -> void :
 	_divider.gui_input.connect(_on_divider_gui_input)
 	_content_host.add_child(_divider)
 
-	var line: = ColorRect.new()
+	var line:= ColorRect.new()
 	line.color = Color(1.0, 1.0, 1.0, 0.1)
 	line.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	OsTheme.anchor_to(line, Control.PRESET_LEFT_WIDE, (SPLIT_DIVIDER_HIT - 1.0) * 0.5, 0.0, (SPLIT_DIVIDER_HIT + 1.0) * 0.5, 0.0)
 	_divider.add_child(line)
 
-func _build_resize_handles() -> void :
-	var border: = OsTheme.RESIZE_BORDER
+func _build_resize_handles() -> void:
+	var border:= OsTheme.RESIZE_BORDER
 	_add_resize_handle(Vector2i(0, -1), Control.PRESET_TOP_WIDE, Rect2(border, - border, - border * 2.0, border * 2.0), Control.CURSOR_VSIZE)
 	_add_resize_handle(Vector2i(0, 1), Control.PRESET_BOTTOM_WIDE, Rect2(border, - border, - border * 2.0, border * 2.0), Control.CURSOR_VSIZE)
 	_add_resize_handle(Vector2i(-1, 0), Control.PRESET_LEFT_WIDE, Rect2( - border, border, border * 2.0, - border * 2.0), Control.CURSOR_HSIZE)
@@ -328,17 +299,17 @@ func _build_resize_handles() -> void :
 	_add_resize_handle(Vector2i(1, -1), Control.PRESET_TOP_RIGHT, Rect2( - border, - border, border * 2.0, border * 2.0), Control.CURSOR_BDIAGSIZE)
 	_add_resize_handle(Vector2i(-1, 1), Control.PRESET_BOTTOM_LEFT, Rect2( - border, - border, border * 2.0, border * 2.0), Control.CURSOR_BDIAGSIZE)
 
-func _add_resize_handle(direction: Vector2i, preset: int, insets: Rect2, cursor: int) -> void :
-	var handle: = Control.new()
+func _add_resize_handle(direction: Vector2i, preset: int, insets: Rect2, cursor: int) -> void:
+	var handle:= Control.new()
 	handle.name = "Resize%d_%d" % [direction.x, direction.y]
 	handle.mouse_filter = Control.MOUSE_FILTER_STOP
 	handle.mouse_default_cursor_shape = cursor
 	OsTheme.anchor_to(
-		handle, 
-		preset, 
-		insets.position.x, 
-		insets.position.y, 
-		insets.position.x + insets.size.x, 
+		handle,
+		preset,
+		insets.position.x,
+		insets.position.y,
+		insets.position.x + insets.size.x,
 		insets.position.y + insets.size.y
 	)
 	if direction.x != 0:
@@ -349,7 +320,7 @@ func _add_resize_handle(direction: Vector2i, preset: int, insets: Rect2, cursor:
 	add_child(handle)
 
 func _make_caption_button(icon_kind: String, tooltip: String, danger: bool) -> Button:
-	var button: = Button.new()
+	var button:= Button.new()
 	button.name = "Caption_" + icon_kind
 	button.custom_minimum_size = CAPTION_SIZE
 	button.tooltip_text = tooltip
@@ -357,40 +328,38 @@ func _make_caption_button(icon_kind: String, tooltip: String, danger: bool) -> B
 	button.add_theme_stylebox_override("normal", OsTheme.flat(Color(0.0, 0.0, 0.0, 0.0), 0))
 	button.add_theme_stylebox_override("focus", OsTheme.empty_style())
 	if danger:
-		var danger_style: = OsTheme.flat(OsTheme.DANGER, 0)
+		var danger_style:= OsTheme.flat(OsTheme.DANGER, 0)
 		danger_style.corner_radius_top_right = OsTheme.RADIUS_WINDOW
 		button.add_theme_stylebox_override("hover", danger_style)
 		button.add_theme_stylebox_override("pressed", OsTheme.flat(OsTheme.DANGER_PRESSED, 0))
 	else:
 		button.add_theme_stylebox_override("hover", OsTheme.flat(OsTheme.HOVER, 0))
 		button.add_theme_stylebox_override("pressed", OsTheme.flat(OsTheme.PRESSED, 0))
-	var icon: = _centered_icon(icon_kind, 16.0, OsTheme.TEXT)
+	var icon:= _centered_icon(icon_kind, 16.0, OsTheme.TEXT)
 	icon.name = "Icon"
 	button.add_child(icon)
 	_caption_buttons.append(button)
 	return button
 
 func _centered_icon(kind: String, box: float, color: Color) -> OsIcon:
-	var icon: = OsIcon.create(kind, box, color)
+	var icon:= OsIcon.create(kind, box, color)
 	OsTheme.anchor_to(icon, Control.PRESET_CENTER, - box * 0.5, - box * 0.5, box * 0.5, box * 0.5)
 	return icon
 
-
 func _make_frame_style(active: bool) -> StyleBoxFlat:
-	var style: = OsTheme.flat(OsTheme.WINDOW_BODY, OsTheme.RADIUS_WINDOW, 1, OsTheme.STROKE_ACTIVE if active else OsTheme.STROKE)
+	var style:= OsTheme.flat(OsTheme.WINDOW_BODY, OsTheme.RADIUS_WINDOW, 1, OsTheme.STROKE_ACTIVE if active else OsTheme.STROKE)
 	style.shadow_color = Color(0.01, 0.015, 0.03, 0.44 if active else 0.22)
 	style.shadow_size = 28 if active else 16
 	style.shadow_offset = Vector2(0, 10)
 	return style
 
 func _make_title_style(active: bool) -> StyleBoxFlat:
-	var style: = OsTheme.flat(OsTheme.TITLE_ACTIVE if active else OsTheme.TITLE_INACTIVE, 0)
+	var style:= OsTheme.flat(OsTheme.TITLE_ACTIVE if active else OsTheme.TITLE_INACTIVE, 0)
 	style.corner_radius_top_left = OsTheme.RADIUS_WINDOW
 	style.corner_radius_top_right = OsTheme.RADIUS_WINDOW
 	return style
 
-
-func configure(id: String, title: String, icon: Texture2D, minimum: Vector2) -> void :
+func configure(id: String, title: String, icon: Texture2D, minimum: Vector2) -> void:
 	app_id = id
 	if id == "files": _title_bar.hide()
 	catalog_min_window_size = Vector2(maxf(minimum.x, OsTheme.WINDOW_MIN_SIZE.x), maxf(minimum.y, OsTheme.WINDOW_MIN_SIZE.y))
@@ -399,20 +368,20 @@ func configure(id: String, title: String, icon: Texture2D, minimum: Vector2) -> 
 	set_title(title)
 	set_icon(icon)
 
-func fit_minimum_to(available: Vector2) -> void :
+func fit_minimum_to(available: Vector2) -> void:
 	min_window_size = Vector2(
-		minf(catalog_min_window_size.x, maxf(available.x, 1.0)), 
+		minf(catalog_min_window_size.x, maxf(available.x, 1.0)),
 		minf(catalog_min_window_size.y, maxf(available.y, 1.0))
 	)
 
-func set_title(title: String) -> void :
+func set_title(title: String) -> void:
 	if _title_label != null:
 		_title_label.text = title
 
 func get_title() -> String:
 	return _title_label.text if _title_label != null else ""
 
-func set_icon(icon: Texture2D) -> void :
+func set_icon(icon: Texture2D) -> void:
 	if _icon_rect != null:
 		_icon_rect.texture = icon
 		_icon_rect.theme_changed.emit()
@@ -420,12 +389,11 @@ func set_icon(icon: Texture2D) -> void :
 func get_icon() -> Texture2D:
 	return _icon_rect.texture if _icon_rect != null else null
 
-func set_back_available(available: bool) -> void :
+func set_back_available(available: bool) -> void:
 	if _back_button != null:
 		_back_button.visible = available
 
-
-func set_controls_locked(locked: bool) -> void :
+func set_controls_locked(locked: bool) -> void:
 	_controls_locked = locked
 	for button in _caption_buttons:
 		button.disabled = locked
@@ -436,7 +404,7 @@ func set_controls_locked(locked: bool) -> void :
 func is_controls_locked() -> bool:
 	return _controls_locked
 
-func mount_screen(screen: Control) -> void :
+func mount_screen(screen: Control) -> void:
 	if screen == null or _screen == screen:
 		return
 
@@ -451,7 +419,7 @@ func mount_screen(screen: Control) -> void :
 
 func unmount_screen() -> Control:
 	if _appearance != null: _appearance.detach()
-	var previous: = _screen
+	var previous:= _screen
 	_screen = null
 	return previous
 
@@ -464,12 +432,12 @@ func get_content_host() -> Control:
 func get_frame_rect() -> Rect2:
 	return Rect2(position, size)
 
-func set_frame_rect(rect: Rect2) -> void :
+func set_frame_rect(rect: Rect2) -> void:
 	position = rect.position
 	size = rect.size
 	geometry_changed.emit(self)
 
-func set_active(active: bool) -> void :
+func set_active(active: bool) -> void:
 	if is_active == active:
 		return
 
@@ -478,8 +446,7 @@ func set_active(active: bool) -> void :
 	_title_bar.add_theme_stylebox_override("panel", _make_title_style(active))
 	_title_label.add_theme_color_override("font_color", OsTheme.TEXT if active else OsTheme.TEXT_DIM)
 
-
-func animate_to(rect: Rect2, duration: float = OsTheme.EASE_TIME) -> void :
+func animate_to(rect: Rect2, duration: float = OsTheme.EASE_TIME) -> void:
 	_kill_geometry_tween()
 	if duration <= 0.0:
 		set_frame_rect(rect)
@@ -488,35 +455,35 @@ func animate_to(rect: Rect2, duration: float = OsTheme.EASE_TIME) -> void :
 	_geometry_tween = OsTheme.tween(self)
 	_geometry_tween.tween_property(self, "position", rect.position, duration)
 	_geometry_tween.tween_property(self, "size", rect.size, duration)
-	_geometry_tween.finished.connect( func() -> void : geometry_changed.emit(self))
+	_geometry_tween.finished.connect( func() -> void: geometry_changed.emit(self))
 
-func play_open(from_scale: float = 0.94) -> void :
+func play_open(from_scale: float = 0.94) -> void:
 	pivot_offset = size * 0.5
 	scale = Vector2(from_scale, from_scale)
 	modulate = Color(1.0, 1.0, 1.0, 0.0)
-	var tween: = OsTheme.tween(self)
+	var tween:= OsTheme.tween(self)
 	tween.tween_property(self, "scale", Vector2.ONE, OsTheme.EASE_TIME)
 	tween.tween_property(self, "modulate:a", 1.0, OsTheme.EASE_TIME_FAST)
 
-func play_close() -> void :
+func play_close() -> void:
 	pivot_offset = size * 0.5
-	var tween: = OsTheme.tween(self)
+	var tween:= OsTheme.tween(self)
 	tween.tween_property(self, "scale", Vector2(0.94, 0.94), OsTheme.EASE_TIME_FAST)
 	tween.tween_property(self, "modulate:a", 0.0, OsTheme.EASE_TIME_FAST)
 	await tween.finished
 
-func play_minimize(target: Vector2) -> void :
+func play_minimize(target: Vector2) -> void:
 	is_minimized = true
 	_pre_minimize_position = position
 	pivot_offset = size * 0.5
-	var tween: = OsTheme.tween(self)
+	var tween:= OsTheme.tween(self)
 	tween.tween_property(self, "scale", Vector2(0.55, 0.55), OsTheme.EASE_TIME)
 	tween.tween_property(self, "modulate:a", 0.0, OsTheme.EASE_TIME)
 	tween.tween_property(self, "position", target - size * 0.275, OsTheme.EASE_TIME)
 	await tween.finished
 	visible = false
 
-func play_restore(from: Vector2) -> void :
+func play_restore(from: Vector2) -> void:
 	if not is_minimized:
 		return
 
@@ -526,35 +493,33 @@ func play_restore(from: Vector2) -> void :
 	scale = Vector2(0.55, 0.55)
 	modulate = Color(1.0, 1.0, 1.0, 0.0)
 	position = from - size * 0.275
-	var tween: = OsTheme.tween(self)
+	var tween:= OsTheme.tween(self)
 	tween.tween_property(self, "scale", Vector2.ONE, OsTheme.EASE_TIME)
 	tween.tween_property(self, "modulate:a", 1.0, OsTheme.EASE_TIME)
 	tween.tween_property(self, "position", _pre_minimize_position, OsTheme.EASE_TIME)
 
-func set_maximized_state(maximized: bool) -> void :
+func set_maximized_state(maximized: bool) -> void:
 	is_maximized = maximized
 	if _maximize_icon != null:
 		_maximize_icon.kind = "restore" if maximized else "maximize"
 	if _maximize_button != null:
 		_maximize_button.tooltip_text = OsTheme.tr_os("restore", "Restore") if maximized else OsTheme.tr_os("maximize", "Maximize")
 
-func _kill_geometry_tween() -> void :
+func _kill_geometry_tween() -> void:
 	if _geometry_tween != null and _geometry_tween.is_valid():
 		_geometry_tween.kill()
 	_geometry_tween = null
 
-
-func _apply_content_scale() -> void :
+func _apply_content_scale() -> void:
 	if _screen_slot == null or _content_host == null:
 		return
 
-	var host_size: = _content_host.size
+	var host_size:= _content_host.size
 	if host_size.x <= 1.0 or host_size.y <= 1.0:
 		return
 
-	var native_layout: = _screen != null and bool(_screen.get_meta("desktop_native_layout", false))
-	var content_scale: = 1.0 if native_layout else clampf(host_size.y / CONTENT_DESIGN_HEIGHT, CONTENT_SCALE_MIN, CONTENT_SCALE_MAX)
-
+	var native_layout:= _screen != null and bool(_screen.get_meta("desktop_native_layout", false))
+	var content_scale:= 1.0 if native_layout else clampf(host_size.y / CONTENT_DESIGN_HEIGHT, CONTENT_SCALE_MIN, CONTENT_SCALE_MAX)
 
 	if app_id in ["wallet", "mail", "browser", "crypto", "wixel"]:
 		content_scale = 0.64
@@ -565,9 +530,9 @@ func _apply_content_scale() -> void :
 		_layout_pane(_screen_slot, Rect2(Vector2.ZERO, host_size), content_scale, _screen)
 		return
 
-	var pane_width: = clampf(
-		host_size.x * _split_ratio, 
-		minf(SPLIT_MIN_PANE, host_size.x * 0.5), 
+	var pane_width:= clampf(
+		host_size.x * _split_ratio,
+		minf(SPLIT_MIN_PANE, host_size.x * 0.5),
 		maxf(host_size.x - SPLIT_MIN_PANE, host_size.x * 0.5)
 	)
 	_layout_pane(_screen_slot, Rect2(0.0, 0.0, pane_width, host_size.y), content_scale, _screen)
@@ -576,8 +541,8 @@ func _apply_content_scale() -> void :
 	_divider.position = Vector2(pane_width - SPLIT_DIVIDER_HIT * 0.5, 0.0)
 	_divider.size = Vector2(SPLIT_DIVIDER_HIT, host_size.y)
 
-	var right: = Rect2(pane_width, 0.0, maxf(host_size.x - pane_width, 1.0), host_size.y)
-	var has_secondary: = _secondary_screen != null and is_instance_valid(_secondary_screen)
+	var right:= Rect2(pane_width, 0.0, maxf(host_size.x - pane_width, 1.0), host_size.y)
+	var has_secondary:= _secondary_screen != null and is_instance_valid(_secondary_screen)
 	_secondary_slot.visible = has_secondary
 	_empty_state.visible = not has_secondary
 	if has_secondary:
@@ -586,23 +551,21 @@ func _apply_content_scale() -> void :
 		_empty_state.position = right.position
 		_empty_state.size = right.size
 
-func _layout_pane(slot: Control, rect: Rect2, content_scale: float, screen: Control = null) -> void :
-	var logical: = Vector2(
-		minf(rect.size.x / content_scale, _max_logical_width(screen)), 
+func _layout_pane(slot: Control, rect: Rect2, content_scale: float, screen: Control = null) -> void:
+	var logical:= Vector2(
+		minf(rect.size.x / content_scale, _max_logical_width(screen)),
 		rect.size.y / content_scale
 	)
 	slot.scale = Vector2(content_scale, content_scale)
 	slot.size = logical
 	slot.position = rect.position + Vector2((rect.size.x - logical.x * content_scale) * 0.5, 0.0)
 
-
 func _max_logical_width(screen: Control) -> float:
 	if screen != null and screen.has_method("get_max_logical_width"):
 		return maxf(float(screen.call("get_max_logical_width")), CONTENT_MAX_LOGICAL_WIDTH)
 	return CONTENT_MAX_LOGICAL_WIDTH
 
-
-func enable_split(enabled: bool, ratio: float = 0.34) -> void :
+func enable_split(enabled: bool, ratio: float = 0.34) -> void:
 	if _split_enabled == enabled:
 		return
 
@@ -614,7 +577,7 @@ func enable_split(enabled: bool, ratio: float = 0.34) -> void :
 func is_split_enabled() -> bool:
 	return _split_enabled
 
-func mount_secondary_screen(screen: Control) -> void :
+func mount_secondary_screen(screen: Control) -> void:
 	if screen == null or _secondary_screen == screen:
 		return
 
@@ -629,7 +592,7 @@ func mount_secondary_screen(screen: Control) -> void :
 
 func unmount_secondary_screen() -> Control:
 	if _secondary_appearance != null: _secondary_appearance.detach()
-	var previous: = _secondary_screen
+	var previous:= _secondary_screen
 	_secondary_screen = null
 	_apply_content_scale()
 	return previous
@@ -637,7 +600,7 @@ func unmount_secondary_screen() -> Control:
 func get_secondary_screen() -> Control:
 	return _secondary_screen
 
-func set_empty_state(title: String, subtitle: String, icon: Texture2D) -> void :
+func set_empty_state(title: String, subtitle: String, icon: Texture2D) -> void:
 	if _empty_title != null:
 		_empty_title.text = title
 	if _empty_subtitle != null:
@@ -645,9 +608,9 @@ func set_empty_state(title: String, subtitle: String, icon: Texture2D) -> void :
 	if _empty_icon != null:
 		_empty_icon.texture = icon
 
-func _on_divider_gui_input(event: InputEvent) -> void :
+func _on_divider_gui_input(event: InputEvent) -> void:
 	if event is InputEventMouseButton:
-		var button_event: = event as InputEventMouseButton
+		var button_event:= event as InputEventMouseButton
 		if button_event.button_index != MOUSE_BUTTON_LEFT:
 			return
 
@@ -655,17 +618,12 @@ func _on_divider_gui_input(event: InputEvent) -> void :
 		focus_requested.emit(self)
 		accept_event()
 	elif event is InputEventMouseMotion and _divider_dragging:
-		var local: = _content_host.get_local_mouse_position()
+		var local:= _content_host.get_local_mouse_position()
 		_split_ratio = clampf(local.x / maxf(_content_host.size.x, 1.0), SPLIT_RATIO_MIN, SPLIT_RATIO_MAX)
 		_apply_content_scale()
 		accept_event()
 
-
-
-func _normalize_screen(screen: Control) -> void :
-
-
-
+func _normalize_screen(screen: Control) -> void:
 
 	screen.position = Vector2.ZERO
 	screen.scale = Vector2.ONE
@@ -676,7 +634,7 @@ func _normalize_screen(screen: Control) -> void :
 	screen.offset_right = 0.0
 	screen.offset_bottom = 0.0
 	for child in screen.get_children():
-		var control: = child as Control
+		var control:= child as Control
 		if control == null:
 			continue
 		if control.anchor_right != 0.0 or control.anchor_bottom != 0.0:
@@ -689,14 +647,13 @@ func _normalize_screen(screen: Control) -> void :
 		control.offset_right = 0.0
 		control.offset_bottom = 0.0
 
-
-func _on_frame_gui_input(event: InputEvent) -> void :
+func _on_frame_gui_input(event: InputEvent) -> void:
 	if event is InputEventMouseButton and event.pressed:
 		focus_requested.emit(self)
 
-func _on_title_gui_input(event: InputEvent) -> void :
+func _on_title_gui_input(event: InputEvent) -> void:
 	if event is InputEventMouseButton:
-		var button_event: = event as InputEventMouseButton
+		var button_event:= event as InputEventMouseButton
 		if button_event.button_index != MOUSE_BUTTON_LEFT:
 			return
 
@@ -718,24 +675,24 @@ func _on_title_gui_input(event: InputEvent) -> void :
 			drag_released.emit(self, get_global_mouse_position())
 			accept_event()
 	elif event is InputEventMouseMotion and _dragging:
-		var pointer: = get_global_mouse_position()
+		var pointer:= get_global_mouse_position()
 		if _drag_started_maximized:
 
 			_drag_started_maximized = false
-			var ratio: = clampf(_drag_offset.x / maxf(size.x, 1.0), 0.05, 0.95)
-			var target_size: = restore_rect.size if restore_rect.size.x > 0.0 else min_window_size * 1.6
+			var ratio:= clampf(_drag_offset.x / maxf(size.x, 1.0), 0.05, 0.95)
+			var target_size:= restore_rect.size if restore_rect.size.x > 0.0 else min_window_size * 1.6
 			maximize_toggled.emit(self)
 			_drag_offset = Vector2(target_size.x * ratio, minf(_drag_offset.y, DesktopAppearanceSettings.title_height() * 0.5))
 		position = pointer - _drag_offset
 		drag_moved.emit(self, pointer)
 		accept_event()
 
-func _on_resize_gui_input(event: InputEvent, direction: Vector2i) -> void :
+func _on_resize_gui_input(event: InputEvent, direction: Vector2i) -> void:
 	if is_maximized:
 		return
 
 	if event is InputEventMouseButton:
-		var button_event: = event as InputEventMouseButton
+		var button_event:= event as InputEventMouseButton
 		if button_event.button_index != MOUSE_BUTTON_LEFT:
 			return
 
@@ -754,20 +711,20 @@ func _on_resize_gui_input(event: InputEvent, direction: Vector2i) -> void :
 		_apply_resize(get_global_mouse_position() - _resize_start_pointer)
 		accept_event()
 
-func _apply_resize(delta: Vector2) -> void :
-	var rect: = _resize_start_rect
-	var new_position: = rect.position
-	var new_size: = rect.size
+func _apply_resize(delta: Vector2) -> void:
+	var rect:= _resize_start_rect
+	var new_position:= rect.position
+	var new_size:= rect.size
 
 	if _resize_direction.x < 0:
-		var width: = maxf(rect.size.x - delta.x, min_window_size.x)
+		var width:= maxf(rect.size.x - delta.x, min_window_size.x)
 		new_position.x = rect.position.x + (rect.size.x - width)
 		new_size.x = width
 	elif _resize_direction.x > 0:
 		new_size.x = maxf(rect.size.x + delta.x, min_window_size.x)
 
 	if _resize_direction.y < 0:
-		var height: = maxf(rect.size.y - delta.y, min_window_size.y)
+		var height:= maxf(rect.size.y - delta.y, min_window_size.y)
 		new_position.y = rect.position.y + (rect.size.y - height)
 		new_size.y = height
 	elif _resize_direction.y > 0:
@@ -777,8 +734,7 @@ func _apply_resize(delta: Vector2) -> void :
 	size = new_size
 	geometry_changed.emit(self)
 
-
-func _process(delta: float) -> void :
+func _process(delta: float) -> void:
 	if _snap_hover_time < 0.0:
 		return
 
@@ -787,17 +743,17 @@ func _process(delta: float) -> void :
 		_snap_flyout_open = true
 		snap_layouts_requested.emit(self, Rect2(_maximize_button.global_position, _maximize_button.size))
 
-func _on_maximize_hover_entered() -> void :
+func _on_maximize_hover_entered() -> void:
 	if _controls_locked:
 		return
 	_snap_hover_time = 0.0
 
-func _on_maximize_hover_exited() -> void :
+func _on_maximize_hover_exited() -> void:
 	_snap_hover_time = -1.0
 	if _snap_flyout_open:
 		_snap_flyout_open = false
 		snap_layouts_dismissed.emit(self)
 
-func notify_snap_flyout_closed() -> void :
+func notify_snap_flyout_closed() -> void:
 	_snap_flyout_open = false
 	_snap_hover_time = -1.0

@@ -1,28 +1,6 @@
 class_name SavesView
 extends PanelContainer
 
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
 const TextCatalog = preload("res://src/services/text_catalog.gd")
 const SaveRepositoryScript = preload("res://src/infrastructure/save_repository.gd")
 
@@ -31,47 +9,44 @@ signal load_requested(slot_id: String)
 signal delete_requested(slot_id: String)
 signal rename_requested(slot_id: String, label: String)
 
-const BG: = Color("0f0a1c")
-const SURFACE: = Color("1b1430")
-const ELEVATED: = Color("241a3f")
-const EMPTY: = Color("161027")
-const INK: = Color("f2eefc")
-const MUTED: = Color("9c93b8")
-const FAINT: = Color("6f6690")
-const ACCENT: = Color("7c4dff")
-const ACCENT_BRIGHT: = Color("a882ff")
-const DONE: = Color("35c66b")
-const WARN: = Color("ffb340")
-const DANGER: = Color("e0486a")
+const BG:= Color("0f0a1c")
+const SURFACE:= Color("1b1430")
+const ELEVATED:= Color("241a3f")
+const EMPTY:= Color("161027")
+const INK:= Color("f2eefc")
+const MUTED:= Color("9c93b8")
+const FAINT:= Color("6f6690")
+const ACCENT:= Color("7c4dff")
+const ACCENT_BRIGHT:= Color("a882ff")
+const DONE:= Color("35c66b")
+const WARN:= Color("ffb340")
+const DANGER:= Color("e0486a")
 
 var repository: SaveRepository
 var engine: StoryEngine
 
-var _scale: = 1.0
+var _scale:= 1.0
 var _column: VBoxContainer
 var _overlay: Control
 
+var _status:= ""
 
-
-var _status: = ""
-
-func attach(saves: SaveRepository, story_engine: StoryEngine) -> void :
+func attach(saves: SaveRepository, story_engine: StoryEngine) -> void:
 	repository = saves
 	engine = story_engine
 	if _column == null: _build()
 	refresh()
 
-func setup(value: StoryEngine) -> void :
+func setup(value: StoryEngine) -> void:
 	engine = value
 	if _column == null: _build()
 	refresh()
 
-func set_compact_layout(compact: bool) -> void :
+func set_compact_layout(compact: bool) -> void:
 	_scale = 1.35 if compact else 1.0
 	if _column != null: refresh()
 
-
-func report(message: String) -> void :
+func report(message: String) -> void:
 	_status = message
 	refresh()
 
@@ -79,17 +54,15 @@ func _s(value: float) -> float: return value * _scale
 func _i(value: float) -> int: return int(round(value * _scale))
 func _t(key: String, fallback: String) -> String: return TextCatalog.ui_text(key, fallback)
 
-
-
-func _build() -> void :
+func _build() -> void:
 	add_theme_stylebox_override("panel", _box(BG, 0))
-	var margin: = MarginContainer.new()
+	var margin:= MarginContainer.new()
 	for side in ["left", "right"]: margin.add_theme_constant_override("margin_" + side, _i(30))
 	margin.add_theme_constant_override("margin_top", _i(26))
 	margin.add_theme_constant_override("margin_bottom", _i(26))
 	add_child(margin)
 
-	var scroll: = ScrollContainer.new()
+	var scroll:= ScrollContainer.new()
 	scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
 	DragScroll.attach(scroll)
 	scroll.add_theme_stylebox_override("panel", StyleBoxEmpty.new())
@@ -100,7 +73,7 @@ func _build() -> void :
 	_column.add_theme_constant_override("separation", _i(14))
 	scroll.add_child(_column)
 
-func refresh() -> void :
+func refresh() -> void:
 	if _column == null: return
 	for child in _column.get_children():
 		_column.remove_child(child)
@@ -122,35 +95,35 @@ func refresh() -> void :
 		_column.add_child(_make_card(slot_id))
 
 func _heading() -> Control:
-	var column: = VBoxContainer.new()
+	var column:= VBoxContainer.new()
 	column.add_theme_constant_override("separation", _i(4))
 
-	var row: = HBoxContainer.new()
+	var row:= HBoxContainer.new()
 	row.add_theme_constant_override("separation", _i(10))
 	column.add_child(row)
 
-	var title: = Label.new()
+	var title:= Label.new()
 	title.text = _t("saves.title", "Saves")
 	title.add_theme_font_size_override("font_size", _i(26))
 	title.add_theme_color_override("font_color", INK)
 	row.add_child(title)
 	row.add_child(_pill("v%s" % SaveMigrations.current_game_version(), MUTED))
 
-	var hint: = Label.new()
+	var hint:= Label.new()
 	hint.text = _t("saves.hint", "Your game records itself. Slots are there to keep several routes, and they survive the game's updates.")
 	hint.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	hint.add_theme_font_size_override("font_size", _i(13))
 	hint.add_theme_color_override("font_color", MUTED)
 	column.add_child(hint)
 
-	var shortcuts: = Label.new()
+	var shortcuts:= Label.new()
 	shortcuts.text = _t("saves.shortcuts", "F5 quick save · F9 quick load")
 	shortcuts.add_theme_font_size_override("font_size", _i(12))
 	shortcuts.add_theme_color_override("font_color", FAINT)
 	column.add_child(shortcuts)
 
 	if not _status.is_empty():
-		var status: = Label.new()
+		var status:= Label.new()
 		status.text = _status
 		status.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 		status.add_theme_font_size_override("font_size", _i(13))
@@ -159,42 +132,40 @@ func _heading() -> Control:
 	return column
 
 func _section_title(text: String) -> Control:
-	var label: = Label.new()
+	var label:= Label.new()
 	label.text = text
 	label.add_theme_font_size_override("font_size", _i(12))
 	label.add_theme_color_override("font_color", FAINT)
 	return label
 
-
-
 func _make_card(slot_id: String) -> Control:
-	var entry: = repository.read(slot_id)
-	var filled: = not entry.is_empty()
+	var entry:= repository.read(slot_id)
+	var filled:= not entry.is_empty()
 
-	var card: = PanelContainer.new()
+	var card:= PanelContainer.new()
 	card.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	var style: = _box(ELEVATED if filled else EMPTY, _i(16), _i(18), _i(16))
+	var style:= _box(ELEVATED if filled else EMPTY, _i(16), _i(18), _i(16))
 	if filled and slot_id == SaveRepositoryScript.AUTO_SLOT:
 		style.border_width_left = _i(3)
 		style.border_color = ACCENT
 	card.add_theme_stylebox_override("panel", style)
 
-	var row: = HBoxContainer.new()
+	var row:= HBoxContainer.new()
 	row.add_theme_constant_override("separation", _i(16))
 	card.add_child(row)
 	row.add_child(_badge(slot_id, filled))
 
-	var text: = VBoxContainer.new()
+	var text:= VBoxContainer.new()
 	text.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	text.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	text.add_theme_constant_override("separation", _i(4))
 	row.add_child(text)
 
-	var heading: = HBoxContainer.new()
+	var heading:= HBoxContainer.new()
 	heading.add_theme_constant_override("separation", _i(8))
 	text.add_child(heading)
 
-	var name_label: = Label.new()
+	var name_label:= Label.new()
 	name_label.text = _slot_name(slot_id, entry)
 	name_label.add_theme_font_size_override("font_size", _i(17))
 	name_label.add_theme_color_override("font_color", INK if filled else FAINT)
@@ -213,15 +184,13 @@ func _make_card(slot_id: String) -> Control:
 	row.add_child(_actions(slot_id, entry))
 	return card
 
-
-
 func _badge(slot_id: String, filled: bool) -> Control:
-	var tint: = ACCENT_BRIGHT if filled else FAINT
-	var badge: = PanelContainer.new()
+	var tint:= ACCENT_BRIGHT if filled else FAINT
+	var badge:= PanelContainer.new()
 	badge.custom_minimum_size = Vector2(_s(48), _s(48))
 	badge.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	badge.add_theme_stylebox_override("panel", _box(Color(tint, 0.18), _i(24)))
-	var label: = Label.new()
+	var label:= Label.new()
 	label.text = _badge_glyph(slot_id)
 	label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	label.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
@@ -230,51 +199,43 @@ func _badge(slot_id: String, filled: bool) -> Control:
 	badge.add_child(label)
 	return badge
 
-
-
-
 func _badge_glyph(slot_id: String) -> String:
 	if SaveRepositoryScript.is_manual_slot(slot_id):
 		return slot_id.trim_prefix(SaveRepositoryScript.MANUAL_PREFIX)
 	return _slot_name(slot_id, {}).substr(0, 1).to_upper()
 
 func _slot_name(slot_id: String, entry: Dictionary) -> String:
-	var label: = str(entry.get("label", "")).strip_edges()
+	var label:= str(entry.get("label", "")).strip_edges()
 	if not label.is_empty(): return label
 	match slot_id:
 		SaveRepositoryScript.AUTO_SLOT: return _t("saves.slot_auto", "Current game")
 		SaveRepositoryScript.QUICK_SLOT: return _t("saves.slot_quick", "Quick save")
 		_: return _t("saves.slot_manual", "Slot %s") % slot_id.trim_prefix(SaveRepositoryScript.MANUAL_PREFIX)
 
-
-
 func _progress_text(entry: Dictionary) -> String:
 	var meta: Dictionary = entry.get("meta", {})
-	var day: = str(meta.get("day_title", ""))
+	var day:= str(meta.get("day_title", ""))
 	if day.is_empty() and engine != null:
 		day = engine.repository.day_title(str(meta.get("day_id", "")))
 	if day.is_empty():
 		day = _t("saves.unknown_day", "Unknown day")
 	var parts: Array[String] = [day]
 	parts.append(_t("saves.day", "Day %d") % int(meta.get("day", 1)))
-	var clock: = str(meta.get("clock", ""))
+	var clock:= str(meta.get("clock", ""))
 	if not clock.is_empty(): parts.append(clock)
 	return " · ".join(parts)
 
 func _contents_text(entry: Dictionary) -> String:
 	var meta: Dictionary = entry.get("meta", {})
 	var parts: Array[String] = [
-		_count(int(meta.get("threads", 0)), "saves.thread_one", "%d conversation", "saves.threads", "%d conversations"), 
-		_count(int(meta.get("media", 0)), "saves.media_one", "%d photo", "saves.media", "%d photos"), 
-		_count(int(meta.get("choices", 0)), "saves.choice_one", "%d choix", "saves.choices", "%d choix"), 
+		_count(int(meta.get("threads", 0)), "saves.thread_one", "%d conversation", "saves.threads", "%d conversations"),
+		_count(int(meta.get("media", 0)), "saves.media_one", "%d photo", "saves.media", "%d photos"),
+		_count(int(meta.get("choices", 0)), "saves.choice_one", "%d choix", "saves.choices", "%d choix"),
 	]
-	var balance: = float(meta.get("balance", 0.0))
+	var balance:= float(meta.get("balance", 0.0))
 	if balance != 0.0:
 		parts.append("%.2f €" % balance)
 	return " · ".join(parts)
-
-
-
 
 func _count(value: int, single_key: String, single_fallback: String, plural_key: String, plural_fallback: String) -> String:
 	if value <= 1:
@@ -283,86 +244,76 @@ func _count(value: int, single_key: String, single_fallback: String, plural_key:
 
 func _stamp_text(entry: Dictionary) -> String:
 	var parts: Array[String] = [_relative_time(int(entry.get("updated_at", 0)))]
-	var playtime: = float(entry.get("playtime", 0.0))
+	var playtime:= float(entry.get("playtime", 0.0))
 	if playtime >= 60.0:
 		parts.append(_t("saves.playtime", "%s played") % _duration(playtime))
-	var version: = str(entry.get("game_version", ""))
+	var version:= str(entry.get("game_version", ""))
 	if not version.is_empty():
 		parts.append("v%s" % version)
 	return " · ".join(parts)
-
-
-
 
 func _state_pills(entry: Dictionary) -> Array[Control]:
 	var pills: Array[Control] = []
 	if SaveMigrations.is_from_the_future(entry):
 		pills.append(_pill(_t("saves.newer", "newer version"), DANGER))
 		return pills
-	var version: = str(entry.get("game_version", ""))
-	var current: = SaveMigrations.current_game_version()
+	var version:= str(entry.get("game_version", ""))
+	var current:= SaveMigrations.current_game_version()
 	if not version.is_empty() and version != current:
 		pills.append(_pill(_t("saves.migrated", "carried over from v%s") % version, WARN))
 	elif version.is_empty():
 		pills.append(_pill(_t("saves.legacy", "old format"), WARN))
 	return pills
 
-
-
-
 func _actions(slot_id: String, entry: Dictionary) -> Control:
-	var filled: = not entry.is_empty()
-	var column: = BoxContainer.new()
+	var filled:= not entry.is_empty()
+	var column:= BoxContainer.new()
 	column.vertical = _scale > 1.0
 	column.alignment = BoxContainer.ALIGNMENT_END
 	column.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	column.add_theme_constant_override("separation", _i(6))
 
 	if filled:
-		column.add_child(_button(_t("saves.load", "Load"), ACCENT, ACCENT_BRIGHT, func() -> void :
-			_ask(_t("saves.confirm_load_title", "Load “%s”?") % _slot_name(slot_id, entry), 
-				_t("saves.confirm_load_body", "The game on screen right now will be replaced. It stays in the automatic resume."), 
-				_t("saves.load", "Load"), 
-				func() -> void : load_requested.emit(slot_id))))
-
-
+		column.add_child(_button(_t("saves.load", "Load"), ACCENT, ACCENT_BRIGHT, func() -> void:
+			_ask(_t("saves.confirm_load_title", "Load “%s”?") % _slot_name(slot_id, entry),
+				_t("saves.confirm_load_body", "The game on screen right now will be replaced. It stays in the automatic resume."),
+				_t("saves.load", "Load"),
+				func() -> void: load_requested.emit(slot_id))))
 
 	if slot_id != SaveRepositoryScript.AUTO_SLOT:
-		var save_label: = _t("saves.overwrite", "Overwrite") if filled else _t("saves.save_here", "Save here")
-		column.add_child(_button(save_label, Color(ACCENT, 0.45), ACCENT, func() -> void :
+		var save_label:= _t("saves.overwrite", "Overwrite") if filled else _t("saves.save_here", "Save here")
+		column.add_child(_button(save_label, Color(ACCENT, 0.45), ACCENT, func() -> void:
 			if not filled:
 				save_requested.emit(slot_id)
 				return
-			_ask(_t("saves.confirm_save_title", "Overwrite “%s”?") % _slot_name(slot_id, entry), 
-				_t("saves.confirm_save_body", "This save will be replaced by your current game. There is no undo."), 
-				_t("saves.overwrite", "Overwrite"), 
-				func() -> void : save_requested.emit(slot_id))))
+			_ask(_t("saves.confirm_save_title", "Overwrite “%s”?") % _slot_name(slot_id, entry),
+				_t("saves.confirm_save_body", "This save will be replaced by your current game. There is no undo."),
+				_t("saves.overwrite", "Overwrite"),
+				func() -> void: save_requested.emit(slot_id))))
 
 	if filled and SaveRepositoryScript.is_manual_slot(slot_id):
-		column.add_child(_button(_t("saves.rename", "Rename"), Color(SURFACE, 0.9), ELEVATED, func() -> void :
+		column.add_child(_button(_t("saves.rename", "Rename"), Color(SURFACE, 0.9), ELEVATED, func() -> void:
 			_ask_name(slot_id, _slot_name(slot_id, entry))))
 
 	if filled and slot_id != SaveRepositoryScript.AUTO_SLOT:
-		column.add_child(_button(_t("saves.delete", "Delete"), Color(DANGER, 0.25), DANGER, func() -> void :
-			_ask(_t("saves.confirm_delete_title", "Delete “%s”?") % _slot_name(slot_id, entry), 
-				_t("saves.confirm_delete_body", "This save will be erased. You will not get it back."), 
-				_t("saves.delete", "Delete"), 
-				func() -> void : delete_requested.emit(slot_id))))
+		column.add_child(_button(_t("saves.delete", "Delete"), Color(DANGER, 0.25), DANGER, func() -> void:
+			_ask(_t("saves.confirm_delete_title", "Delete “%s”?") % _slot_name(slot_id, entry),
+				_t("saves.confirm_delete_body", "This save will be erased. You will not get it back."),
+				_t("saves.delete", "Delete"),
+				func() -> void: delete_requested.emit(slot_id))))
 	return column
 
-
-
-func _ask(title: String, body: String, confirm_label: String, action: Callable) -> void :
-	var column: = _open_overlay()
+func _ask(title: String, body: String, confirm_label: String, action: Callable) -> void:
+	var column:= _open_overlay()
 	column.add_child(_line(title, _i(17), INK, true))
 	column.add_child(_line(body, _i(13), MUTED, true))
 	column.add_child(_dialog_buttons(confirm_label, action))
 
-func _ask_name(slot_id: String, current: String) -> void :
-	var column: = _open_overlay()
+func _ask_name(slot_id: String, current: String) -> void:
+	var column:= _open_overlay()
 	column.add_child(_line(_t("saves.rename_title", "Name for this save"), _i(17), INK, true))
 
-	var field: = LineEdit.new()
+	var field:= LineEdit.new()
 	field.text = current
 	field.max_length = 40
 	field.custom_minimum_size.y = _s(38)
@@ -374,11 +325,11 @@ func _ask_name(slot_id: String, current: String) -> void :
 	field.grab_focus()
 	field.select_all()
 
-	var commit: = func() -> void :
-		var value: = field.text.strip_edges()
+	var commit:= func() -> void:
+		var value:= field.text.strip_edges()
 		_close_overlay()
 		rename_requested.emit(slot_id, value)
-	field.text_submitted.connect( func(_text: String) -> void : commit.call())
+	field.text_submitted.connect( func(_text: String) -> void: commit.call())
 	column.add_child(_dialog_buttons(_t("saves.rename_confirm", "Rename"), commit))
 
 func _open_overlay() -> VBoxContainer:
@@ -388,48 +339,48 @@ func _open_overlay() -> VBoxContainer:
 	_overlay.mouse_filter = Control.MOUSE_FILTER_STOP
 	add_child(_overlay)
 
-	var scrim: = ColorRect.new()
+	var scrim:= ColorRect.new()
 	scrim.color = Color(0.02, 0.015, 0.05, 0.72)
 	scrim.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	scrim.mouse_filter = Control.MOUSE_FILTER_STOP
 	_overlay.add_child(scrim)
 
-	var centre: = CenterContainer.new()
+	var centre:= CenterContainer.new()
 	centre.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	centre.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_overlay.add_child(centre)
 
-	var panel: = PanelContainer.new()
+	var panel:= PanelContainer.new()
 	panel.custom_minimum_size.x = minf(_s(400), maxf(size.x - _s(60), _s(260)))
-	var style: = _box(SURFACE, _i(18), _i(24), _i(22))
+	var style:= _box(SURFACE, _i(18), _i(24), _i(22))
 	for side in ["left", "right", "top", "bottom"]:
 		style.set("border_width_" + side, 1)
 	style.border_color = Color(ACCENT, 0.5)
 	panel.add_theme_stylebox_override("panel", style)
 	centre.add_child(panel)
 
-	var column: = VBoxContainer.new()
+	var column:= VBoxContainer.new()
 	column.add_theme_constant_override("separation", _i(14))
 	panel.add_child(column)
 	return column
 
 func _dialog_buttons(confirm_label: String, action: Callable) -> Control:
-	var row: = HBoxContainer.new()
+	var row:= HBoxContainer.new()
 	row.add_theme_constant_override("separation", _i(10))
 	row.alignment = BoxContainer.ALIGNMENT_END
 
-	var cancel: = _button(_t("saves.cancel", "Cancel"), ELEVATED, EMPTY, _close_overlay)
+	var cancel:= _button(_t("saves.cancel", "Cancel"), ELEVATED, EMPTY, _close_overlay)
 	cancel.custom_minimum_size = Vector2(_s(110), _s(38))
 	row.add_child(cancel)
 
-	var confirm: = _button(confirm_label, ACCENT, ACCENT_BRIGHT, func() -> void :
+	var confirm:= _button(confirm_label, ACCENT, ACCENT_BRIGHT, func() -> void:
 		_close_overlay()
 		action.call())
 	confirm.custom_minimum_size = Vector2(_s(150), _s(38))
 	row.add_child(confirm)
 	return row
 
-func _close_overlay() -> void :
+func _close_overlay() -> void:
 	if _overlay == null or not is_instance_valid(_overlay): return
 	_overlay.queue_free()
 	_overlay = null
@@ -440,10 +391,8 @@ func handle_back() -> bool:
 		return true
 	return false
 
-
-
 func _button(text: String, normal: Color, hover: Color, action: Callable) -> Button:
-	var button: = Button.new()
+	var button:= Button.new()
 	button.text = text
 	button.focus_mode = Control.FOCUS_NONE
 	button.custom_minimum_size = Vector2(_s(124), _s(36))
@@ -456,10 +405,10 @@ func _button(text: String, normal: Color, hover: Color, action: Callable) -> But
 	return button
 
 func _pill(text: String, tint: Color) -> Control:
-	var pill: = PanelContainer.new()
+	var pill:= PanelContainer.new()
 	pill.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	pill.add_theme_stylebox_override("panel", _box(Color(tint, 0.2), _i(9), _i(9), _i(3)))
-	var label: = Label.new()
+	var label:= Label.new()
 	label.text = text
 	label.add_theme_font_size_override("font_size", _i(11))
 	label.add_theme_color_override("font_color", tint)
@@ -467,7 +416,7 @@ func _pill(text: String, tint: Color) -> Control:
 	return pill
 
 func _line(text: String, font_size: int, color: Color, wrap: bool = false) -> Label:
-	var label: = Label.new()
+	var label:= Label.new()
 	label.text = text
 	label.add_theme_font_size_override("font_size", font_size)
 	label.add_theme_color_override("font_color", color)
@@ -477,30 +426,28 @@ func _line(text: String, font_size: int, color: Color, wrap: bool = false) -> La
 	return label
 
 func _spacer(height: int) -> Control:
-	var spacer: = Control.new()
+	var spacer:= Control.new()
 	spacer.custom_minimum_size.y = height
 	spacer.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	return spacer
 
-
-
 func _relative_time(stamp: int) -> String:
 	if stamp <= 0: return _t("saves.unknown_time", "unknown date")
-	var elapsed: = int(Time.get_unix_time_from_system()) - stamp
+	var elapsed:= int(Time.get_unix_time_from_system()) - stamp
 	if elapsed < 60: return _t("saves.just_now", "just now")
 	if elapsed < 3600: return _t("saves.minutes_ago", "%d min ago") % int(elapsed / 60.0)
 	if elapsed < 86400: return _t("saves.hours_ago", "%d h ago") % int(elapsed / 3600.0)
-	var parts: = Time.get_datetime_dict_from_unix_time(stamp)
+	var parts:= Time.get_datetime_dict_from_unix_time(stamp)
 	return "%02d/%02d/%04d %02d:%02d" % [int(parts.day), int(parts.month), int(parts.year), int(parts.hour), int(parts.minute)]
 
 func _duration(seconds: float) -> String:
-	var hours: = int(seconds / 3600.0)
-	var minutes: = int(fmod(seconds, 3600.0) / 60.0)
+	var hours:= int(seconds / 3600.0)
+	var minutes:= int(fmod(seconds, 3600.0) / 60.0)
 	if hours <= 0: return _t("saves.minutes", "%d min") % minutes
 	return _t("saves.hours_minutes", "%d h %02d") % [hours, minutes]
 
 func _box(color: Color, radius: int, pad_h: int = 0, pad_v: int = 0) -> StyleBoxFlat:
-	var style: = StyleBoxFlat.new()
+	var style:= StyleBoxFlat.new()
 	style.bg_color = color
 	style.set_corner_radius_all(radius)
 	style.content_margin_left = pad_h
