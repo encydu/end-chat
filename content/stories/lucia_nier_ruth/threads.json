@@ -24,6 +24,38 @@
 				"ruth_phone"
 			],
 			"initial_block": "CH0_RUTH_MALAM"
+		},
+		{
+			"id": "mc_quinn",
+			"participants": [
+				"mc_main",
+				"quinn_phone"
+			],
+			"initial_block": "CH0_QUINN_INTRO"
+		},
+		{
+			"id": "mc_ixevia",
+			"participants": [
+				"mc_main",
+				"ixevia_phone"
+			],
+			"initial_block": "CH0_IXEVIA_INTRO"
+		},
+		{
+			"id": "mc_enuma",
+			"participants": [
+				"mc_main",
+				"enuma_phone"
+			],
+			"initial_block": "CH0_ENUMA_INTRO"
+		},
+		{
+			"id": "mc_noire",
+			"participants": [
+				"mc_main",
+				"noire_phone"
+			],
+			"initial_block": "CH0_NOIRE_INTRO"
 		}
 	]
 }

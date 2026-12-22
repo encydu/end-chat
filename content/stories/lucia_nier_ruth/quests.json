@@ -2,7 +2,11 @@
 	"schema": 1,
 	"free_threads": [
 		"mc_nier",
-		"mc_ruth"
+		"mc_ruth",
+		"mc_quinn",
+		"mc_ixevia",
+		"mc_enuma",
+		"mc_noire"
 	],
 	"free_after_flag": "",
 	"free_after_flags": [],
@@ -74,6 +78,66 @@
 							"value": true
 						}
 					],
+					"audience": "public"
+				}
+			]
+		},
+		{
+			"id": "quinn",
+			"character": "quinn_phone",
+			"steps": [
+				{
+					"id": "quinn_intro",
+					"title": "The window across the street",
+					"thread": "mc_quinn",
+					"block": "CH0_QUINN_INTRO",
+					"done_flag": "lnr_quinn_done",
+					"requirements": [],
+					"audience": "public"
+				}
+			]
+		},
+		{
+			"id": "ixevia",
+			"character": "ixevia_phone",
+			"steps": [
+				{
+					"id": "ixevia_intro",
+					"title": "Front row at nine",
+					"thread": "mc_ixevia",
+					"block": "CH0_IXEVIA_INTRO",
+					"done_flag": "lnr_ixevia_done",
+					"requirements": [],
+					"audience": "public"
+				}
+			]
+		},
+		{
+			"id": "enuma",
+			"character": "enuma_phone",
+			"steps": [
+				{
+					"id": "enuma_intro",
+					"title": "The receipt",
+					"thread": "mc_enuma",
+					"block": "CH0_ENUMA_INTRO",
+					"done_flag": "lnr_enuma_done",
+					"requirements": [],
+					"audience": "public"
+				}
+			]
+		},
+		{
+			"id": "noire",
+			"character": "noire_phone",
+			"steps": [
+				{
+					"id": "noire_intro",
+					"title": "Coffee at midnight",
+					"thread": "mc_noire",
+					"block": "CH0_NOIRE_INTRO",
+					"done_flag": "lnr_noire_done",
+					"requirements": [],
 					"audience": "public"
 				}
 			]

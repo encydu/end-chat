@@ -28,6 +28,34 @@
 			"avatar": "",
 			"player": false,
 			"bio": ""
+		},
+		"quinn_phone": {
+			"id": "quinn_phone",
+			"name": "Quinn",
+			"avatar": "",
+			"player": false,
+			"bio": ""
+		},
+		"ixevia_phone": {
+			"id": "ixevia_phone",
+			"name": "Ixevia",
+			"avatar": "",
+			"player": false,
+			"bio": ""
+		},
+		"enuma_phone": {
+			"id": "enuma_phone",
+			"name": "Enuma",
+			"avatar": "",
+			"player": false,
+			"bio": ""
+		},
+		"noire_phone": {
+			"id": "noire_phone",
+			"name": "Noire",
+			"avatar": "",
+			"player": false,
+			"bio": ""
 		}
 	}
 }

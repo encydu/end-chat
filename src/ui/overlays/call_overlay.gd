@@ -337,12 +337,12 @@ func _build_subtitles() -> void:
 	add_child(_hint)
 
 func _bubble(text: String, who: String) -> PanelContainer:
-	var lina:= who != "mc"
+	var other:= who != "mc"
 	var bubble:= PanelContainer.new()
 	bubble.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	bubble.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
 	var style:= StyleBoxFlat.new()
-	style.bg_color = Color(PINK if lina else BLUE, 0.9)
+	style.bg_color = Color(PINK if other else BLUE, 0.9)
 	style.set_corner_radius_all(_i(22))
 	style.content_margin_left = _s(20);style.content_margin_right = _s(20)
 	style.content_margin_top = _s(11);style.content_margin_bottom = _s(12)
@@ -353,7 +353,7 @@ func _bubble(text: String, who: String) -> PanelContainer:
 	column.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	column.add_theme_constant_override("separation", _i(2))
 	bubble.add_child(column)
-	var who_label:= _label(TextCatalog.content_field(_callee(), "name", "?") if lina else _t("call.you", "You"), _i(12), Color(1, 1, 1, 0.78))
+	var who_label:= _label(TextCatalog.content_field(_callee(), "name", "?") if other else _t("call.you", "You"), _i(12), Color(1, 1, 1, 0.78))
 	column.add_child(who_label)
 	var line:= _label(text, _i(20), INK)
 	var font:= line.get_theme_default_font()
@@ -370,7 +370,7 @@ func _subs_width() -> float:
 
 func _show_line(index: int) -> void:
 	var line: Dictionary = _lines[index]
-	var who:= str(line.get("who", "lina"))
+	var who:= str(line.get("who", "lucia"))
 	var item:= line.duplicate()
 	item["sender"] = str(call_step.get("caller", "")) if who == "mc" else str(call_step.get("with", ""))
 	var text:= str(localize.call(item)) if localize.is_valid() else TextCatalog.content_field(item, "body")

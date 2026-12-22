@@ -16,6 +16,18 @@ const CHARS:= [
 	{"id": "lucia", "name": "Lucia", "quest": "lucia", "character": "lucia_phone",
 		"collection": "Lucia", "tint": Color("b89bff"),
 		"portrait": "res://assets/quests/chars/lucia.png"},
+	{"id": "quinn", "name": "Quinn", "quest": "quinn", "character": "quinn_phone",
+		"collection": "Quinn", "tint": Color("f5c04a"),
+		"portrait": "res://assets/quests/chars/quinn.png"},
+	{"id": "ixevia", "name": "Ixevia", "quest": "ixevia", "character": "ixevia_phone",
+		"collection": "Ixevia", "tint": Color("ff7fbf"),
+		"portrait": "res://assets/quests/chars/ixevia.png"},
+	{"id": "enuma", "name": "Enuma", "quest": "enuma", "character": "enuma_phone",
+		"collection": "Enuma", "tint": Color("c3d0e8"),
+		"portrait": "res://assets/quests/chars/enuma.png"},
+	{"id": "noire", "name": "Noire", "quest": "noire", "character": "noire_phone",
+		"collection": "Noire", "tint": Color("e05a7a"),
+		"portrait": "res://assets/quests/chars/noire.png"},
 ]
 
 func is_soon(char_data: Dictionary) -> bool:

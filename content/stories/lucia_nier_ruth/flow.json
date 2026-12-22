@@ -1427,6 +1427,474 @@
 				"sender": "ruth_phone",
 				"body": "Someone has to be."
 			}
+		],
+		"CH0_QUINN_INTRO": 		[
+			{
+				"id": "qni_001",
+				"kind": "message",
+				"sender": "quinn_phone",
+				"body": "You're the one with the blue curtains, right?"
+			},
+			{
+				"id": "qni_002",
+				"kind": "message",
+				"sender": "quinn_phone",
+				"body": "Third floor. I moved in across the street on Saturday."
+			},
+			{
+				"id": "qni_003",
+				"kind": "message",
+				"sender": "quinn_phone",
+				"body": "I'm Quinn. I wave at you every morning, and you never wave back."
+			},
+			{
+				"id": "qni_004",
+				"kind": "monologue",
+				"sender": "mc_main",
+				"body": "Blonde. Sun on her shoulders even indoors. The kind of person who smiles like it costs nothing."
+			},
+			{
+				"id": "qni_005",
+				"kind": "message",
+				"sender": "quinn_phone",
+				"body": "I'm having a coffee on my balcony in ten minutes. Wave at me this time?"
+			},
+			{
+				"id": "qni_006",
+				"kind": "choice",
+				"options": [
+					{
+						"key": "wave",
+						"label": "I'll be at the window.",
+						"next": "CH0_QUINN_WARM"
+					},
+					{
+						"key": "shy",
+						"label": "I'm not much of a waver.",
+						"next": "CH0_QUINN_COOL"
+					}
+				]
+			}
+		],
+		"CH0_QUINN_WARM": 		[
+			{
+				"id": "qnw_001",
+				"kind": "message",
+				"sender": "quinn_phone",
+				"body": "Good. Stand where I can see you."
+			},
+			{
+				"id": "qnw_002",
+				"kind": "message",
+				"sender": "quinn_phone",
+				"body": "There you are. Okay. That just made my whole morning."
+			},
+			{
+				"id": "qnw_003",
+				"kind": "message",
+				"sender": "quinn_phone",
+				"body": "I'm going to be insufferable about this, just so you know."
+			},
+			{
+				"id": "qnw_004",
+				"kind": "route",
+				"thread": "mc_quinn",
+				"block": "CH0_QUINN_END"
+			}
+		],
+		"CH0_QUINN_COOL": 		[
+			{
+				"id": "qnc_001",
+				"kind": "message",
+				"sender": "quinn_phone",
+				"body": "Too bad. I'm waving anyway."
+			},
+			{
+				"id": "qnc_002",
+				"kind": "message",
+				"sender": "quinn_phone",
+				"body": "You can pretend you didn't see me. I'll never mention it again."
+			},
+			{
+				"id": "qnc_003",
+				"kind": "message",
+				"sender": "quinn_phone",
+				"body": "That was a lie. I'll mention it constantly."
+			},
+			{
+				"id": "qnc_004",
+				"kind": "route",
+				"thread": "mc_quinn",
+				"block": "CH0_QUINN_END"
+			}
+		],
+		"CH0_QUINN_END": 		[
+			{
+				"id": "qne_001",
+				"kind": "effect",
+				"effect": "set_flag",
+				"args": {
+					"flag": "lnr_quinn_done",
+					"value": true
+				}
+			},
+			{
+				"id": "qne_002",
+				"kind": "message",
+				"sender": "quinn_phone",
+				"body": "Coffee tomorrow? Same window. Bring nothing but your face."
+			}
+		],
+		"CH0_IXEVIA_INTRO": 		[
+			{
+				"id": "ixi_001",
+				"kind": "message",
+				"sender": "ixevia_phone",
+				"body": "you followed me at 2am"
+			},
+			{
+				"id": "ixi_002",
+				"kind": "message",
+				"sender": "ixevia_phone",
+				"body": "that's not creepy at all. i respect it."
+			},
+			{
+				"id": "ixi_003",
+				"kind": "message",
+				"sender": "ixevia_phone",
+				"body": "Ixevia. two pink pigtails, zero shame. you've seen the stream, right?"
+			},
+			{
+				"id": "ixi_004",
+				"kind": "monologue",
+				"sender": "mc_main",
+				"body": "Pink pigtails and a grin that says she already knows how this ends."
+			},
+			{
+				"id": "ixi_005",
+				"kind": "message",
+				"sender": "ixevia_phone",
+				"body": "i'm going live at nine. chat's empty without a familiar face in it."
+			},
+			{
+				"id": "ixi_006",
+				"kind": "choice",
+				"options": [
+					{
+						"key": "watch",
+						"label": "I'll be in chat. Front row.",
+						"next": "CH0_IXEVIA_WARM"
+					},
+					{
+						"key": "tease",
+						"label": "Only if you promise to behave.",
+						"next": "CH0_IXEVIA_COOL"
+					}
+				]
+			}
+		],
+		"CH0_IXEVIA_WARM": 		[
+			{
+				"id": "ixw_001",
+				"kind": "message",
+				"sender": "ixevia_phone",
+				"body": "front row gets a shoutout. don't blush when it happens."
+			},
+			{
+				"id": "ixw_002",
+				"kind": "message",
+				"sender": "ixevia_phone",
+				"body": "and it WILL happen. i read names out loud, it's my only talent."
+			},
+			{
+				"id": "ixw_003",
+				"kind": "message",
+				"sender": "ixevia_phone",
+				"body": "okay it's not my only talent. see you at nine."
+			},
+			{
+				"id": "ixw_004",
+				"kind": "route",
+				"thread": "mc_ixevia",
+				"block": "CH0_IXEVIA_END"
+			}
+		],
+		"CH0_IXEVIA_COOL": 		[
+			{
+				"id": "ixc_001",
+				"kind": "message",
+				"sender": "ixevia_phone",
+				"body": "behave? me? on stream?"
+			},
+			{
+				"id": "ixc_002",
+				"kind": "message",
+				"sender": "ixevia_phone",
+				"body": "fine. i'll be on my best behaviour for exactly eleven seconds."
+			},
+			{
+				"id": "ixc_003",
+				"kind": "message",
+				"sender": "ixevia_phone",
+				"body": "you can count them. see you at nine."
+			},
+			{
+				"id": "ixc_004",
+				"kind": "route",
+				"thread": "mc_ixevia",
+				"block": "CH0_IXEVIA_END"
+			}
+		],
+		"CH0_IXEVIA_END": 		[
+			{
+				"id": "ixe_001",
+				"kind": "effect",
+				"effect": "set_flag",
+				"args": {
+					"flag": "lnr_ixevia_done",
+					"value": true
+				}
+			},
+			{
+				"id": "ixe_002",
+				"kind": "message",
+				"sender": "ixevia_phone",
+				"body": "don't be late. i'll notice. i always notice."
+			}
+		],
+		"CH0_ENUMA_INTRO": 		[
+			{
+				"id": "eni_001",
+				"kind": "message",
+				"sender": "enuma_phone",
+				"body": "Sorry. Wrong chat."
+			},
+			{
+				"id": "eni_002",
+				"kind": "message",
+				"sender": "enuma_phone",
+				"body": "...No. That's not true. I meant to write."
+			},
+			{
+				"id": "eni_003",
+				"kind": "message",
+				"sender": "enuma_phone",
+				"body": "I'm Enuma. I sit by the window at the bookshop on Eight Street. Silver hair. You left your receipt on the counter."
+			},
+			{
+				"id": "eni_004",
+				"kind": "monologue",
+				"sender": "mc_main",
+				"body": "Small in her chair, silver hair falling over her eyes. She looked like she would apologise for taking up space."
+			},
+			{
+				"id": "eni_005",
+				"kind": "message",
+				"sender": "enuma_phone",
+				"body": "There was a phone number on it. I'm sorry. I should have just left it there."
+			},
+			{
+				"id": "eni_006",
+				"kind": "choice",
+				"options": [
+					{
+						"key": "keep",
+						"label": "Keep the receipt. Talk to me instead.",
+						"next": "CH0_ENUMA_WARM"
+					},
+					{
+						"key": "thanks",
+						"label": "Thanks for holding onto it.",
+						"next": "CH0_ENUMA_COOL"
+					}
+				]
+			}
+		],
+		"CH0_ENUMA_WARM": 		[
+			{
+				"id": "enw_001",
+				"kind": "message",
+				"sender": "enuma_phone",
+				"body": "Oh."
+			},
+			{
+				"id": "enw_002",
+				"kind": "message",
+				"sender": "enuma_phone",
+				"body": "Okay. I'd like that."
+			},
+			{
+				"id": "enw_003",
+				"kind": "message",
+				"sender": "enuma_phone",
+				"body": "I'm not very good at talking. But I'm better at writing."
+			},
+			{
+				"id": "enw_004",
+				"kind": "route",
+				"thread": "mc_enuma",
+				"block": "CH0_ENUMA_END"
+			}
+		],
+		"CH0_ENUMA_COOL": 		[
+			{
+				"id": "enc_001",
+				"kind": "message",
+				"sender": "enuma_phone",
+				"body": "You're welcome. It's nothing."
+			},
+			{
+				"id": "enc_002",
+				"kind": "message",
+				"sender": "enuma_phone",
+				"body": "I reordered the third shelf while I waited. That's not nothing to me."
+			},
+			{
+				"id": "enc_003",
+				"kind": "message",
+				"sender": "enuma_phone",
+				"body": "Sorry. I'm not very good at this."
+			},
+			{
+				"id": "enc_004",
+				"kind": "route",
+				"thread": "mc_enuma",
+				"block": "CH0_ENUMA_END"
+			}
+		],
+		"CH0_ENUMA_END": 		[
+			{
+				"id": "ene_001",
+				"kind": "effect",
+				"effect": "set_flag",
+				"args": {
+					"flag": "lnr_enuma_done",
+					"value": true
+				}
+			},
+			{
+				"id": "ene_002",
+				"kind": "message",
+				"sender": "enuma_phone",
+				"body": "If you come by the shop tomorrow, I'll pretend I don't see you first."
+			}
+		],
+		"CH0_NOIRE_INTRO": 		[
+			{
+				"id": "noi_001",
+				"kind": "message",
+				"sender": "noire_phone",
+				"body": "You're awake."
+			},
+			{
+				"id": "noi_002",
+				"kind": "message",
+				"sender": "noire_phone",
+				"body": "No light under your door at this hour usually means sleep. It doesn't tonight."
+			},
+			{
+				"id": "noi_003",
+				"kind": "message",
+				"sender": "noire_phone",
+				"body": "Noire. Across the hall. Black hair, blue door, no patience for small talk."
+			},
+			{
+				"id": "noi_004",
+				"kind": "monologue",
+				"sender": "mc_main",
+				"body": "She watches the corridor like she owns it. Maybe she does."
+			},
+			{
+				"id": "noi_005",
+				"kind": "message",
+				"sender": "noire_phone",
+				"body": "I'm making coffee at midnight. One cup. Say yes or say nothing."
+			},
+			{
+				"id": "noi_006",
+				"kind": "choice",
+				"options": [
+					{
+						"key": "yes",
+						"label": "Yes. I'll knock.",
+						"next": "CH0_NOIRE_WARM"
+					},
+					{
+						"key": "no",
+						"label": "Not tonight.",
+						"next": "CH0_NOIRE_COOL"
+					}
+				]
+			}
+		],
+		"CH0_NOIRE_WARM": 		[
+			{
+				"id": "now_001",
+				"kind": "message",
+				"sender": "noire_phone",
+				"body": "Good. Don't knock too loud. The walls are thin and I like the neighbours ignorant."
+			},
+			{
+				"id": "now_002",
+				"kind": "message",
+				"sender": "noire_phone",
+				"body": "Bring your cup if you have one. I don't share mine."
+			},
+			{
+				"id": "now_003",
+				"kind": "message",
+				"sender": "noire_phone",
+				"body": "...I'm joking. I'll share mine."
+			},
+			{
+				"id": "now_004",
+				"kind": "route",
+				"thread": "mc_noire",
+				"block": "CH0_NOIRE_END"
+			}
+		],
+		"CH0_NOIRE_COOL": 		[
+			{
+				"id": "noc_001",
+				"kind": "message",
+				"sender": "noire_phone",
+				"body": "Fine. The coffee will be bitter by morning anyway."
+			},
+			{
+				"id": "noc_002",
+				"kind": "message",
+				"sender": "noire_phone",
+				"body": "I thought you were braver. Noted."
+			},
+			{
+				"id": "noc_003",
+				"kind": "message",
+				"sender": "noire_phone",
+				"body": "The offer stands tomorrow. Same hour. Same wall."
+			},
+			{
+				"id": "noc_004",
+				"kind": "route",
+				"thread": "mc_noire",
+				"block": "CH0_NOIRE_END"
+			}
+		],
+		"CH0_NOIRE_END": 		[
+			{
+				"id": "noe_001",
+				"kind": "effect",
+				"effect": "set_flag",
+				"args": {
+					"flag": "lnr_noire_done",
+					"value": true
+				}
+			},
+			{
+				"id": "noe_002",
+				"kind": "message",
+				"sender": "noire_phone",
+				"body": "Don't leave me waiting at the door."
+			}
 		]
 	}
 }

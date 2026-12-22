@@ -13,3 +13,6 @@ desktop.ini
 
 # Hasil export
 build/
+
+# Output generate_image (bukan aset game; aset final ada di assets/)
+images/
