@@ -205,6 +205,7 @@ player cannot afford it, the option still shows but the button is locked.
 | `set_clock` | `time` | advances the story clock (forward only) |
 | `set_var` | `var`, `value` | sets a variable |
 | `add_var` | `var`, `amount` | adds to a variable |
+| `arm_quest` | `quest` | arms a quest appointment (uses the next step's `start_time`/`next_day`); the clock skip button will then jump to it |
 
 ### Requirements
 
@@ -486,6 +487,17 @@ instead of an inner thought.
 - Unless `silent: true`, the label is echoed as the player's message.
 - `cost` + `currency` turns the option into a paid option.
 - The chosen `key` is saved in `choices[choice_id]`.
+
+### 10.4b Appointments, time skip, and auto-VN
+
+A quest step with `start_time` (e.g. `"20:00"`) becomes an appointment: the player
+taps **Set up** in Quests (or the story uses `{"kind":"effect","effect":"arm_quest","args":{"quest":"quinn_date"}}`),
+then the clock button shows `⏩ 20:00`. Pressing it runs `skip_ahead()`: the clock
+jumps, `TimeJumpOverlay` plays, and `_fire_due_quests()` routes the thread to the
+block. If the block's **first step is `vn_scene`**, `main.gd` marks the thread as
+auto-VN and opens the scene automatically once the time-jump overlay is gone
+(no Continue tap needed). Blocks reached this way must start directly with
+`vn_scene`; anything before it (effects, route) disables auto-open.
 
 ### 10.5 A flag and a branch
 
@@ -787,6 +799,10 @@ Real incidents, not theory.
     supaya tidak ter-unlock di Gallery.
 17. **`vn_scene` diikuti `choice`/`route` biasa.** Tidak ada pilihan di dalam scene
     (v1); jangan mengandalkan field yang tidak ada di §10.16b.
+18. **Appointment `start_time` yang sudah lewat** memajukan hari satu kali bila hari
+    berikutnya ada di `story.json`; pada hari terakhir jam hanya mundur tanpa menambah
+    hari (guard `day < repository.get_days().size()`). Appointment quest dengan
+    `vn_scene` di step pertama block-nya otomatis membuka VN setelah time skip.
 
 ---
 

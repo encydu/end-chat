@@ -1082,8 +1082,9 @@ func skip_ahead() -> bool:
 	var origin:= clock
 
 	if _next_today_time().is_empty():
-		day += 1
-		_enter_day(day)
+		if day < repository.get_days().size():
+			day += 1
+			_enter_day(day)
 	clock = target
 	JournalScript.write("time", "saut %s → %s" % [origin, target], {"day": day})
 	time_jumped.emit(origin, target)
@@ -1106,8 +1107,9 @@ func _fire_due_quests() -> bool:
 		armed_quests.erase(quest_id)
 		if thread.is_empty() or block.is_empty(): continue
 		if not at.is_empty() and minutes_of(at) < minutes_of(clock):
-			day += 1
-			_enter_day(day)
+			if day < repository.get_days().size():
+				day += 1
+				_enter_day(day)
 			var origin:= clock
 
 			clock = at
@@ -1247,8 +1249,31 @@ func _apply_effect(step: Dictionary) -> void:
 				value = int(args.get("value", 0))
 			variables[name] = value
 			JournalScript.write("compteur", name, {"valeur": value, "day": day, "time": clock})
+		"arm_quest":
+			_arm_quest_from_effect(str(args.get("quest", "")))
 		_:
 			pass
+
+func _arm_quest_from_effect(quest_id: String) -> void:
+	if quest_id.is_empty() or repository == null: return
+	if not can_take_quest(quest_id): return
+	for raw in repository.quests:
+		if str((raw as Dictionary).get("id", "")) != quest_id: continue
+		var step:= next_quest_step(raw)
+		if step.is_empty(): return
+		var entry:= {
+			"step": str(step.get("id", "")),
+			"thread": str(step.get("thread", "")),
+			"block": str(step.get("block", "")),
+			"time": str(step.get("start_time", "")),
+		}
+		if bool(step.get("next_day", false)):
+			entry["day"] = mini(day + 1, maxi(repository.get_days().size(), 1))
+		armed_quests[quest_id] = entry
+		JournalScript.write("quest", "%s armed (story)" % quest_id, {
+			"step": str(step.get("id", "")), "at": str(step.get("start_time", "")),
+			"demain": bool(step.get("next_day", false)), "day": day, "time": clock})
+		return
 
 func _set_story_clock(value: String) -> void:
 	if value.is_empty() or minutes_of(value) <= minutes_of(clock): return

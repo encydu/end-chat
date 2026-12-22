@@ -426,3 +426,20 @@ Aturan penting:
 | 5. Aset + pilot | 2–4 jam (aset bisa paralel) |
 | 6. Dokumentasi + QA + export | 1–2 jam |
 | **Total** | **±12–20 jam kerja** |
+
+---
+
+## 15. Integrasi time skip (appointment VN) — sudah diimplementasikan
+
+- Quest step dengan `start_time` (mis. `20:00`) + `requirements` → tombol **Set up**
+  di Quests (atau effect baru `{"effect":"arm_quest","args":{"quest":"<id>"}}`).
+- Tombol jam `⏩ 20:00` memanggil `skip_ahead()` → `TimeJumpOverlay` →
+  `_fire_due_quests()` me-route thread ke block appointment.
+- Jika step pertama block adalah `vn_scene`: `main._on_quest_due()` menandai
+  `_auto_vn_threads[thread]`; `_sync_vn_scene()` men-set `_cinematic_gate = true`
+  dan membuka overlay otomatis setelah `cinematic` (time jump) selesai.
+- Guard hari: `_fire_due_quests()` dan `skip_ahead()` hanya menambah `day` bila
+  `day < repository.get_days().size()` (tidak pernah membuat day 3 tanpa data).
+- Pilot: `quinn_date` ("Coffee at eight", `start_time: 20:00`, requirements
+  `lnr_quinn_done`) → block `CH0_QUINN_DATE` (`vn_quinn_date_001`, bg senja
+  `bg_balcony_evening.png`) → `lnr_quinn_date_done` → pesan penutup.

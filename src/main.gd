@@ -124,6 +124,7 @@ var vn_overlay
 var _vn_thread:= ""
 var _vn_shown:= ""
 var _vn_stepping:= false
+var _auto_vn_threads: Dictionary = {}
 
 var input_overlay: Control
 
@@ -1082,6 +1083,10 @@ func _sync_vn_scene() -> bool:
 	var key:= str(step.get("id", ""))
 	if open and vn_overlay.is_ending():
 		return true
+	if not open and _auto_vn_threads.has(thread):
+		var jump_on_screen:= cinematic != null and is_instance_valid(cinematic)
+		if not jump_on_screen:
+			_cinematic_gate = true
 	if not open:
 		if not bool(resume.get("resume", false)) and not _cinematic_gate: return true
 		_open_vn_overlay(thread)
@@ -1112,6 +1117,7 @@ func _open_vn_overlay(thread: String) -> void:
 			vn_overlay = null
 			_vn_shown = ""
 			_vn_thread = "")
+	_auto_vn_threads.erase(thread)
 	vn_overlay = overlay
 	_vn_thread = thread
 	_vn_shown = ""
@@ -1119,6 +1125,7 @@ func _open_vn_overlay(thread: String) -> void:
 	overlay.move_to_front()
 
 func _drop_vn_overlay() -> void:
+	_auto_vn_threads.clear()
 	if vn_overlay != null and is_instance_valid(vn_overlay):
 		vn_overlay.queue_free()
 	vn_overlay = null
@@ -1963,6 +1970,9 @@ func _show_fatal_error(message: String) -> void:
 
 func _on_quest_due(_quest_id: String, thread_id: String) -> void:
 	if _rewinding: return
+	var booked_steps: Array = repository.get_block(engine.thread_block(thread_id))
+	if not booked_steps.is_empty() and str((booked_steps[0] as Dictionary).get("kind", "")) == "vn_scene":
+		_auto_vn_threads[thread_id] = true
 	_notify({
 		"title": engine.get_profile_name(_quest_character(thread_id)),
 		"body": TextCatalog.ui_text("quests.notify_body", "New message"),

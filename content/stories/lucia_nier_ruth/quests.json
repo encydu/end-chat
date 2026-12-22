@@ -94,6 +94,21 @@
 					"done_flag": "lnr_quinn_done",
 					"requirements": [],
 					"audience": "public"
+				},
+				{
+					"id": "quinn_date",
+					"title": "Coffee at eight",
+					"thread": "mc_quinn",
+					"block": "CH0_QUINN_DATE",
+					"done_flag": "lnr_quinn_date_done",
+					"requirements": [
+						{
+							"flag": "lnr_quinn_done",
+							"value": true
+						}
+					],
+					"start_time": "20:00",
+					"audience": "public"
 				}
 			]
 		},

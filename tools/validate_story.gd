@@ -244,6 +244,7 @@ func _validate(story_id: String) -> void:
 	var set_flags:= {}
 	var requirement_flags:= {}
 	var used_media:= {}
+	var arm_quest_refs:= {}
 
 	for block_id in blocks:
 		var steps: Variant = blocks[block_id]
@@ -308,6 +309,12 @@ func _validate(story_id: String) -> void:
 					var app:= str(args.get("app", ""))
 					if app.is_empty():
 						_err("step %s enable_app without app" % step_id)
+				elif effect == "arm_quest":
+					var quest_ref:= str(args.get("quest", ""))
+					if quest_ref.is_empty():
+						_err("step %s arm_quest without quest" % step_id)
+					else:
+						arm_quest_refs[quest_ref] = true
 				elif not ["notify", "set_clock", "set_var", "add_var"].has(effect):
 					_warn("step %s has an effect the engine ignores: %s" % [step_id, effect])
 
@@ -364,6 +371,14 @@ func _validate(story_id: String) -> void:
 					_err("quest step %s done_flag is never set: %s" % [step_id, done_flag])
 				for flag in _requirement_flags_of(step):
 					requirement_flags[flag] = true
+		for quest_ref in arm_quest_refs:
+			var known_quest:= false
+			for raw in quest_list:
+				if raw is Dictionary and str((raw as Dictionary).get("id", "")) == str(quest_ref):
+					known_quest = true
+					break
+			if not known_quest:
+				_err("arm_quest effect references unknown quest: %s" % str(quest_ref))
 
 	# ---------------------------------------------------------------- path
 	if not path_data is Dictionary:

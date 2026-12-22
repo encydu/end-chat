@@ -1944,6 +1944,76 @@
 				"sender": "noire_phone",
 				"body": "Don't leave me waiting at the door."
 			}
+		],
+		"CH0_QUINN_DATE": 		[
+			{
+				"id": "vqd_001",
+				"kind": "vn_scene",
+				"bg": "res://assets/vn/bg_balcony_evening.png",
+				"cast": {
+					"quinn_phone": {
+						"side": "left",
+						"sprites": {
+							"neutral": "res://assets/vn/quinn_neutral.png",
+							"smile": "res://assets/vn/quinn_smile.png",
+							"shy": "res://assets/vn/quinn_shy.png"
+						}
+					}
+				},
+				"lines": [
+					{
+						"who": "narrator",
+						"body": "Eight o'clock. The street lamps come on one by one, and the balcony across the street is already lit."
+					},
+					{
+						"who": "quinn_phone",
+						"expr": "smile",
+						"body": "You're punctual. I had a whole speech prepared for if you were late."
+					},
+					{
+						"who": "mc",
+						"body": "You can still do it."
+					},
+					{
+						"who": "quinn_phone",
+						"expr": "shy",
+						"body": "It was mostly 'I can't believe you came'. Not much of a speech."
+					},
+					{
+						"who": "quinn_phone",
+						"expr": "neutral",
+						"body": "I made two cups again. One of them is getting cold on the rail."
+					},
+					{
+						"who": "mc",
+						"body": "Which one is mine?"
+					},
+					{
+						"who": "quinn_phone",
+						"expr": "smile",
+						"body": "The one I didn't drink. Come over tomorrow and I'll make a fresh one."
+					},
+					{
+						"who": "narrator",
+						"body": "She raises her cup toward your window. Across the street, the distance feels a little smaller."
+					}
+				]
+			},
+			{
+				"id": "vqd_002",
+				"kind": "effect",
+				"effect": "set_flag",
+				"args": {
+					"flag": "lnr_quinn_date_done",
+					"value": true
+				}
+			},
+			{
+				"id": "vqd_003",
+				"kind": "message",
+				"sender": "quinn_phone",
+				"body": "Good night. Sleep with the curtains open."
+			}
 		]
 	}
 }
