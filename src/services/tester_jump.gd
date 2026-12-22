@@ -147,6 +147,9 @@ static func step_title_with_route(steps: Array, step: Dictionary) -> String:
 	var tag:= route_tag(steps, step)
 	return step_title(step) if tag.is_empty() else "%s (%s)" % [step_title(step), tag]
 
+static func _has_prologue(engine: StoryEngine) -> bool:
+	return engine != null and engine.repository != null and not engine.repository.free_after_flags().is_empty()
+
 static func jump_to(engine: StoryEngine, device_id: String, quest_id: String, step_index: int) -> Dictionary:
 	var plan:= begin_jump(engine, device_id, quest_id, step_index)
 	while step_jump(plan, MAX_PASSES):
@@ -212,9 +215,11 @@ static func begin_jump(engine: StoryEngine, device_id: String, quest_id: String,
 
 	LivestreamStore.load_save_data({})
 	if interactive:
-		plan["prologue"] = true
+		plan["prologue"] = _has_prologue(engine) and not PrologueSkipScript.is_done(engine)
 		return plan
-	var prologue: Dictionary = PrologueSkipScript.skip(engine, device_id, {}, route_flags, plan["replay_choices"])
+	var prologue: Dictionary = {"ok": true, "passes": 0}
+	if _has_prologue(engine):
+		prologue = PrologueSkipScript.skip(engine, device_id, {}, route_flags, plan["replay_choices"])
 	(plan["report"] as Dictionary)["passes"] = int(prologue.get("passes", 0))
 	if not bool(prologue.get("ok", false)):
 		JournalScript.write_problem("tester", "jump aborted: the prologue could not play")
@@ -399,7 +404,7 @@ static func step_jump(plan: Dictionary, budget: int = 400) -> bool:
 	var report: Dictionary = plan["report"]
 	var spent:= 0
 	while bool(plan.get("prologue", false)) and spent < budget:
-		if PrologueSkipScript.is_done(engine):
+		if PrologueSkipScript.is_done(engine) or not _has_prologue(engine):
 			plan["prologue"] = false
 			break
 		PrologueSkipScript.prepare_second_line(engine, device_id)
