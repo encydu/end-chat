@@ -7,23 +7,7 @@
 				"mc_main",
 				"lucia_phone"
 			],
-			"initial_block": "CH0_LUCIA_PAGI"
-		},
-		{
-			"id": "mc_nier",
-			"participants": [
-				"mc_main",
-				"nier_phone"
-			],
-			"initial_block": "CH0_NIER_SORE"
-		},
-		{
-			"id": "mc_ruth",
-			"participants": [
-				"mc_main",
-				"ruth_phone"
-			],
-			"initial_block": "CH0_RUTH_MALAM"
+			"initial_block": "D1_WRONG"
 		},
 		{
 			"id": "mc_quinn",

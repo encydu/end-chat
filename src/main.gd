@@ -183,8 +183,8 @@ func _ready() -> void:
 
 	AchievementsScript.catch_up(engine, saves)
 	print("[story] day 1: %d steps — mc_lucia can advance: %s" % [
-		repository.get_block("CH0_LUCIA_PAGI").size(),
-		"yes" if engine.can_advance("mc_lucia") else "no"])
+		repository.get_block(str(repository.flow.get("start_block", ""))).size(),
+		"yes" if engine.can_advance(str(repository.flow.get("start_thread", "mc_lucia"))) else "no"])
 	if onboarding.has_identity():
 		engine.player_first_name = onboarding.first_name;engine.player_last_name = onboarding.last_name
 	park_root = Control.new();park_root.name = "ParkRoot";park_root.visible = false;add_child(park_root)

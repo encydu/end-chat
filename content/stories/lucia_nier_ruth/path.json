@@ -1,32 +1,20 @@
 {
 	"schema": 1,
-	"routes": {
-		"lnr_route_verite": {
-			"kind": "verite",
-			"name": "The truth"
-		},
-		"lnr_route_silence": {
-			"kind": "silence",
-			"name": "Silence"
-		}
-	},
+	"routes": {},
 	"trunk": {
-		"prologue": "Prologue",
+		"prologue": "The wrong number",
 		"common": "Common path"
 	},
 	"titles": {
 		"quinn_intro": "The window across the street",
 		"quinn_date": "Coffee at eight",
-		"lucia_matin": "It's raining again",
-		"lucia_midi": "Two names",
-		"lucia_aprem": "Out, in the afternoon",
-		"lucia_soir": "What are you doing right now?",
-		"lucia_lendemain": "The letter"
+		"lucia_01_wrong": "Wrong number",
+		"lucia_02_noon": "You're still in my phone",
+		"lucia_03_afternoon": "Out, in the afternoon",
+		"lucia_04_meet": "The blue café",
+		"lucia_05_evening": "One true thing",
+		"lucia_06_morning": "Seven hours",
+		"lucia_07_rain": "It's raining again"
 	},
-	"app_flags": {
-		"lnr_ghostlink_installed": {
-			"app": "ghostlink",
-			"link": "ghostlink.app"
-		}
-	}
+	"app_flags": {}
 }

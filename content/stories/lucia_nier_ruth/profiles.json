@@ -15,20 +15,6 @@
 			"player": false,
 			"bio": ""
 		},
-		"nier_phone": {
-			"id": "nier_phone",
-			"name": "NieR",
-			"avatar": "",
-			"player": false,
-			"bio": ""
-		},
-		"ruth_phone": {
-			"id": "ruth_phone",
-			"name": "Ruth",
-			"avatar": "",
-			"player": false,
-			"bio": ""
-		},
 		"quinn_phone": {
 			"id": "quinn_phone",
 			"name": "Quinn",

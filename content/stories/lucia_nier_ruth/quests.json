@@ -1,8 +1,6 @@
 {
 	"schema": 1,
 	"free_threads": [
-		"mc_nier",
-		"mc_ruth",
 		"mc_quinn",
 		"mc_ixevia",
 		"mc_enuma",
@@ -16,65 +14,93 @@
 			"character": "lucia_phone",
 			"steps": [
 				{
-					"id": "lucia_matin",
-					"title": "It's raining again",
+					"id": "lucia_01_wrong",
+					"title": "Wrong number",
 					"thread": "mc_lucia",
-					"block": "CH0_LUCIA_PAGI",
-					"done_flag": "lnr_lucia_matin_done",
+					"block": "D1_WRONG",
+					"done_flag": "lucia_01_wrong_done",
 					"requirements": [],
 					"audience": "public"
 				},
 				{
-					"id": "lucia_midi",
-					"title": "Two names",
+					"id": "lucia_02_noon",
+					"title": "You're still in my phone",
 					"thread": "mc_lucia",
-					"block": "CH0_LUCIA_MIDI",
-					"done_flag": "lnr_lucia_midi_done",
+					"block": "D1_NOON",
+					"done_flag": "lucia_02_noon_done",
 					"requirements": [
 						{
-							"flag": "lnr_lucia_matin_done",
+							"flag": "lucia_01_wrong_done",
 							"value": true
 						}
 					],
 					"audience": "public"
 				},
 				{
-					"id": "lucia_aprem",
+					"id": "lucia_03_afternoon",
 					"title": "Out, in the afternoon",
 					"thread": "mc_lucia",
-					"block": "CH0_LUCIA_APREM",
-					"done_flag": "lnr_lucia_aprem_done",
+					"block": "D1_AFTERNOON",
+					"done_flag": "lucia_03_afternoon_done",
 					"requirements": [
 						{
-							"flag": "lnr_lucia_midi_done",
+							"flag": "lucia_02_noon_done",
 							"value": true
 						}
 					],
 					"audience": "public"
 				},
 				{
-					"id": "lucia_soir",
-					"title": "What are you doing right now?",
+					"id": "lucia_04_meet",
+					"title": "The blue café",
 					"thread": "mc_lucia",
-					"block": "CH0_LUCIA_SOIR",
-					"done_flag": "lnr_lucia_soir_done",
+					"block": "D1_MEET",
+					"done_flag": "lucia_04_meet_done",
 					"requirements": [
 						{
-							"flag": "lnr_lucia_aprem_done",
+							"flag": "lucia_03_afternoon_done",
 							"value": true
 						}
 					],
 					"audience": "public"
 				},
 				{
-					"id": "lucia_lendemain",
-					"title": "The letter",
+					"id": "lucia_05_evening",
+					"title": "One true thing",
 					"thread": "mc_lucia",
-					"block": "CH1_LUCIA_MATIN",
-					"done_flag": "lnr_lucia_lendemain_done",
+					"block": "D1_EVENING",
+					"done_flag": "lucia_05_evening_done",
 					"requirements": [
 						{
-							"flag": "lnr_lucia_soir_done",
+							"flag": "lucia_04_meet_done",
+							"value": true
+						}
+					],
+					"audience": "public"
+				},
+				{
+					"id": "lucia_06_morning",
+					"title": "Seven hours",
+					"thread": "mc_lucia",
+					"block": "D2_MORNING",
+					"done_flag": "lucia_06_morning_done",
+					"requirements": [
+						{
+							"flag": "lucia_05_evening_done",
+							"value": true
+						}
+					],
+					"audience": "public"
+				},
+				{
+					"id": "lucia_07_rain",
+					"title": "It's raining again",
+					"thread": "mc_lucia",
+					"block": "D2_RAIN",
+					"done_flag": "lucia_07_rain_done",
+					"requirements": [
+						{
+							"flag": "lucia_06_morning_done",
 							"value": true
 						}
 					],

@@ -1,10 +1,10 @@
 {
 	"schema": 1,
 	"id": "lucia_nier_ruth",
-	"title": "Lucia, NieR and Ruth",
-	"subtitle": "An original story",
-	"description": "Three people, one message thread, and what gets said when you cannot see each other.",
-	"start_time": "08:00",
+	"title": "Lucia",
+	"subtitle": "A wrong number",
+	"description": "One digit off, and a stranger answers. Two days with Lucia.",
+	"start_time": "08:10",
 	"start_date": "2026-09-01",
 	"player_profile": "mc_main",
 	"all_characters_are_adults": true,
@@ -13,16 +13,16 @@
 		{
 			"id": "day_1",
 			"title": "Day 1",
-			"subtitle": "It's raining again",
+			"subtitle": "Wrong number",
 			"start_thread": "mc_lucia",
-			"start_block": "CH0_LUCIA_PAGI"
+			"start_block": "D1_WRONG"
 		},
 		{
 			"id": "day_2",
 			"title": "Day 2",
-			"subtitle": "The letter",
+			"subtitle": "It's raining again",
 			"start_thread": "mc_lucia",
-			"start_block": "CH1_LUCIA_MATIN"
+			"start_block": "D2_MORNING"
 		}
 	]
 }

@@ -1718,19 +1718,19 @@
       "category": "lucia",
       "secret": false,
       "tier": "public",
-      "condition": "Le drapeau lnr_lucia_doux ou lnr_lucia_direct est posé : la première réponse à Lucia.",
+      "condition": "Flags lucia_reply_teasing or lucia_reply_kind: first reply to the wrong number.",
       "measure": {
         "kind": "flags_any",
         "flags": [
-          "lnr_lucia_doux",
-          "lnr_lucia_direct"
+          "lucia_reply_teasing",
+          "lucia_reply_kind"
         ]
       },
       "name": {
         "en": "First message"
       },
       "description": {
-        "en": "Answer Lucia on the first morning."
+        "en": "Answer a wrong number and start something."
       }
     },
     {
@@ -1738,87 +1738,84 @@
       "category": "lucia",
       "secret": false,
       "tier": "public",
-      "condition": "Le drapeau lnr_honnete est posé : avoir dit la vérité à Lucia sur son air épuisé.",
+      "condition": "Flag lucia_honest is set: told Lucia the truth.",
       "measure": {
         "kind": "flag",
-        "flag": "lnr_honnete"
+        "flag": "lucia_honest"
       },
       "name": {
         "en": "No lying"
       },
       "description": {
-        "en": "Tell Lucia she looks exhausted instead of complimenting her."
+        "en": "Tell Lucia the truth when she asks how she looks."
       }
     },
     {
       "id": "story_lucia_letter",
-      "category": "nier",
+      "category": "lucia",
       "secret": false,
       "tier": "public",
-      "condition": "Le drapeau lnr_lettre_lue ou lnr_ensemble est posé : la lettre de NieR, lue ou non.",
+      "condition": "Flag lucia_warm_02: told Lucia you were thinking about tonight.",
       "measure": {
-        "kind": "flags_any",
-        "flags": [
-          "lnr_lettre_lue",
-          "lnr_ensemble"
-        ]
+        "kind": "flag",
+        "flag": "lucia_warm_02"
       },
       "name": {
-        "en": "The letter"
+        "en": "Thinking about tonight"
       },
       "description": {
-        "en": "See the second day through."
+        "en": "Tell her what you were thinking about after the café."
       }
     },
     {
       "id": "nier_ruth_named",
-      "category": "nier",
+      "category": "lucia",
       "secret": false,
       "tier": "public",
-      "condition": "Le drapeau lnr_nier_ruth_nomme est posé : avoir prononcé le nom de Ruth devant NieR.",
+      "condition": "Flag lucia_curious: asked to see one of Lucia's maps.",
       "measure": {
         "kind": "flag",
-        "flag": "lnr_nier_ruth_nomme"
+        "flag": "lucia_curious"
       },
       "name": {
-        "en": "The name he wouldn't say"
+        "en": "Show me your map"
       },
       "description": {
-        "en": "Say “Ruth” to NieR and watch him nod."
+        "en": "Ask to see one of Lucia's maps."
       }
     },
     {
       "id": "ruth_respected",
-      "category": "ruth",
+      "category": "lucia",
       "secret": false,
       "tier": "public",
-      "condition": "Le drapeau lnr_ruth_respectee est posé : ne rien demander à Ruth.",
+      "condition": "Flag lucia_asked: made Lucia ask you to come.",
       "measure": {
         "kind": "flag",
-        "flag": "lnr_ruth_respectee"
+        "flag": "lucia_asked"
       },
       "name": {
-        "en": "Asking for nothing"
+        "en": "Ask me properly"
       },
       "description": {
-        "en": "Let her keep her side of the story."
+        "en": "Make Lucia ask you to come to the café."
       }
     },
     {
       "id": "ruth_pushed",
-      "category": "ruth",
+      "category": "lucia",
       "secret": true,
       "tier": "public",
-      "condition": "Le drapeau lnr_ruth_poussee est posé : avoir insisté auprès de Ruth.",
+      "condition": "Flag lucia_flirty: suggested coming to check the view.",
       "measure": {
         "kind": "flag",
-        "flag": "lnr_ruth_poussee"
+        "flag": "lucia_flirty"
       },
       "name": {
-        "en": "Pushing it"
+        "en": "Bold move"
       },
       "description": {
-        "en": "Ask anyway, after she said no."
+        "en": "Tell Lucia you might come and check the view."
       }
     },
     {
@@ -1826,16 +1823,16 @@
       "category": "lucia",
       "secret": false,
       "tier": "public",
-      "condition": "Le drapeau lnr_reste_chez_lui est posé : être resté chez soi le premier soir.",
+      "condition": "Flag lucia_stayed_home: stayed home on the rainy night.",
       "measure": {
         "kind": "flag",
-        "flag": "lnr_reste_chez_lui"
+        "flag": "lucia_stayed_home"
       },
       "name": {
         "en": "Staying in"
       },
       "description": {
-        "en": "Not go, and regret it a little."
+        "en": "Stay home and let her send the night to you."
       }
     },
     {
@@ -1863,16 +1860,16 @@
       "category": "lucia",
       "secret": false,
       "tier": "public",
-      "condition": "Le drapeau lnr_va_chez_lucia est posé : être allé chez Lucia le premier soir.",
+      "condition": "Flag lucia_came_over: came over to Lucia's flat.",
       "measure": {
         "kind": "flag",
-        "flag": "lnr_va_chez_lucia"
+        "flag": "lucia_came_over"
       },
       "name": {
         "en": "At her place"
       },
       "description": {
-        "en": "Take the address and go."
+        "en": "Take the broken door as an invitation."
       }
     },
     {
@@ -1880,33 +1877,33 @@
       "category": "lucia",
       "secret": false,
       "tier": "public",
-      "condition": "Le drapeau lnr_compliment est posé : avoir complimenté Lucia l’après-midi.",
+      "condition": "Flag lucia_compliment: complimented Lucia in the afternoon.",
       "measure": {
         "kind": "flag",
-        "flag": "lnr_compliment"
+        "flag": "lucia_compliment"
       },
       "name": {
         "en": "The compliment"
       },
       "description": {
-        "en": "Tell her she's gorgeous, and make her smile."
+        "en": "Tell her she's beautiful, and make her smile."
       }
     },
     {
       "id": "nier_silence",
-      "category": "nier",
+      "category": "lucia",
       "secret": true,
       "tier": "public",
-      "condition": "Le drapeau lnr_nier_silence est posé : ne pas nommer Ruth devant NieR.",
+      "condition": "Flag lucia_soft: told Lucia to stay in with her tablet.",
       "measure": {
         "kind": "flag",
-        "flag": "lnr_nier_silence"
+        "flag": "lucia_soft"
       },
       "name": {
-        "en": "The silence"
+        "en": "Reasonable"
       },
       "description": {
-        "en": "Say nothing, and let him think everyone already knows."
+        "en": "Tell her to stay inside and keep her tablet warm."
       }
     },
     {
