@@ -675,8 +675,10 @@ func _check_vn_scene(step: Dictionary, step_id: String, profile_ids: Dictionary)
 			for key in line:
 				if not ["who", "expr", "body"].has(str(key)):
 					_warn("step %s vn_scene line has unknown key: %s" % [step_id, str(key)])
+	if step.has("caption") and not step.get("caption") is String:
+		_err("step %s vn_scene caption must be a string" % step_id)
 	for key in step:
-		if not ["id", "kind", "bg", "cast", "lines", "variant", "part"].has(str(key)):
+		if not ["id", "kind", "bg", "cast", "lines", "caption", "variant", "part"].has(str(key)):
 			_warn("step %s vn_scene has unknown key: %s" % [step_id, str(key)])
 
 func _targets_of(step: Dictionary) -> Array:

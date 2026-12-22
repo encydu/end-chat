@@ -1576,7 +1576,8 @@
 						"expr": "smile",
 						"body": "Then we're even. Wave properly this time."
 					}
-				]
+				],
+				"caption": "Across the street — 08:00"
 			},
 			{
 				"id": "qne_001",
@@ -1997,7 +1998,8 @@
 						"who": "narrator",
 						"body": "She raises her cup toward your window. Across the street, the distance feels a little smaller."
 					}
-				]
+				],
+				"caption": "The balcony — 20:00"
 			},
 			{
 				"id": "vqd_002",

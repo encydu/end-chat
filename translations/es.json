@@ -1869,6 +1869,8 @@
     "quests.char.noire.desc": "Pelo negro, una puerta azul y una mirada que se niega a apartarse primero. Noire no pide mucho: solo que no la hagas esperar.",
     "vn.tap_to_continue": "Haz clic o pulsa Espacio para continuar",
     "vn.you": "Tú",
+    "vn.log_title": "Historial de diálogo",
+    "vn.log_empty": "Aún nada.",
     "novacoin.manual_hint": "El saldo se ajusta a mano aquí.",
     "novacoin.add_button": "+ 1 000",
     "novacoin.sub_button": "− 1 000",

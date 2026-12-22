@@ -670,6 +670,9 @@ Each line references a slide by `n`. Media is unlocked from the slides used.
 Rules:
 - `bg` wajib: path `res://...` yang file-nya ada di disk. Aset VN disimpan di
   `assets/vn/` dan **tidak** didaftarkan di `media.json` (tidak masuk Gallery).
+- `caption` opsional (string): label lokasi/waktu di pojok kiri atas (mis. `"The balcony — 20:00"`).
+- Kontrol pemutar di overlay: AUTO (A), SKIP (S), LOG/riwayat (L), kecepatan teks
+  (1×/2×/4×/INST), progres baris `n / total`, klik/Space/Enter/→ untuk lanjut.
 - `cast` opsional: key = id profil di `profiles.json`. Nilai: `side` (`left`/`right`)
   dan `sprites` (minimal 1 ekspresi; path file harus ada). Ekspresi default `neutral`
   atau entri pertama.

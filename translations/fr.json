@@ -1869,6 +1869,8 @@
     "quests.char.noire.desc": "Cheveux noirs, une porte bleue et un regard qui refuse de se détourner le premier. Noire ne demande pas grand-chose — juste de ne pas la faire attendre.",
     "vn.tap_to_continue": "Clique ou appuie sur Espace pour continuer",
     "vn.you": "Toi",
+    "vn.log_title": "Historique du dialogue",
+    "vn.log_empty": "Rien pour l'instant.",
     "novacoin.manual_hint": "Le solde se règle à la main ici.",
     "novacoin.add_button": "+ 1 000",
     "novacoin.sub_button": "− 1 000",

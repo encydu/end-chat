@@ -1869,6 +1869,8 @@
     "quests.char.noire.desc": "Black hair, a blue door and a stare that refuses to look away first. Noire doesn't ask for much — only that you don't keep her waiting.",
     "vn.tap_to_continue": "Click or press Space to continue",
     "vn.you": "You",
+    "vn.log_title": "Dialogue history",
+    "vn.log_empty": "Nothing yet.",
     "novacoin.manual_hint": "Balance is set by hand here.",
     "novacoin.add_button": "+ 1 000",
     "novacoin.sub_button": "− 1 000",

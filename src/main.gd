@@ -1093,7 +1093,7 @@ func _sync_vn_scene() -> bool:
 	if key == _vn_shown and _vn_thread == thread: return true
 	_vn_thread = thread
 	_vn_shown = key
-	vn_overlay.configure(step, resume, _vn_text, repository)
+	vn_overlay.configure(step, resume, _vn_text, repository, _vn_name)
 	return true
 
 func _vn_pending_thread() -> String:
@@ -1135,6 +1135,15 @@ func _drop_vn_overlay() -> void:
 func _vn_text(entry: Dictionary, field: String) -> String:
 	var text:= TextCatalog.content_field(entry, field, "")
 	return text.replace("{player}", engine.player_first_name).replace("{mc_surname}", engine.player_last_name).strip_edges()
+
+func _vn_name(who: String) -> String:
+	if who == "narrator" or who.is_empty(): return ""
+	if who == "mc":
+		var first:= str(engine.player_first_name).strip_edges()
+		return first if not first.is_empty() else TextCatalog.ui_text("vn.you", "You")
+	var profile: Dictionary = repository.get_profile(who)
+	if not profile.is_empty(): return TextCatalog.content_field(profile, "name", who)
+	return who.capitalize()
 
 func _on_vn_progressed(cursor: int) -> void:
 	if _vn_thread.is_empty(): return

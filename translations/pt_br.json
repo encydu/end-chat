@@ -1869,6 +1869,8 @@
     "quests.char.noire.desc": "Cabelo preto, uma porta azul e um olhar que se recusa a desviar primeiro. Noire não pede muito — só que você não a deixe esperando.",
     "vn.tap_to_continue": "Clique ou pressione Espaço para continuar",
     "vn.you": "Você",
+    "vn.log_title": "Histórico do diálogo",
+    "vn.log_empty": "Nada ainda.",
     "novacoin.manual_hint": "O saldo é ajustado na mão aqui.",
     "novacoin.add_button": "+ 1 000",
     "novacoin.sub_button": "− 1 000",
