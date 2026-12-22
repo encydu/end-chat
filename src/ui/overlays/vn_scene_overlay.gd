@@ -345,10 +345,10 @@ func _layout() -> void:
 	var bottom_margin: float
 	var box_height: float
 	if phone_layout:
-		_u = clampf(minf(w / 1080.0, h / 1900.0), 0.6, 2.2)
+		_u = clampf(minf(w / 860.0, h / 1700.0), 0.6, 2.4)
 		side_margin = w * 0.04
 		bottom_margin = h * 0.06
-		box_height = clampf(h * 0.22, 180.0 * _u, h * 0.36)
+		box_height = clampf(h * 0.21, 260.0 * _u, h * 0.34)
 	else:
 		_u = clampf(minf(w / 1600.0, h / 1000.0), 0.6, 2.4)
 		side_margin = w * 0.055
@@ -365,8 +365,8 @@ func _layout() -> void:
 		_caption_label.position = Vector2(side_margin + 4.0 * _u, h * 0.062)
 	else:
 		_caption_label.position = Vector2(side_margin + 6.0 * _u, h * 0.045)
-	_caption_label.add_theme_font_size_override("font_size", int(round((18.0 if phone_layout else 22.0) * _u)))
-	_caption_label.add_theme_constant_override("outline_size", int(round((6.0 if phone_layout else 8.0) * _u)))
+	_caption_label.add_theme_font_size_override("font_size", int(round(22.0 * _u)))
+	_caption_label.add_theme_constant_override("outline_size", int(round(8.0 * _u)))
 
 	_log_panel.offset_left = side_margin
 	_log_panel.offset_right = - side_margin
@@ -375,17 +375,17 @@ func _layout() -> void:
 	_log_panel.add_theme_stylebox_override("panel", _log_style())
 
 	_dialog_box.add_theme_constant_override("separation", int(round(6.0 * _u)))
-	_name_label.add_theme_font_size_override("font_size", int(round((21.0 if phone_layout else 25.0) * _u)))
-	_progress_label.add_theme_font_size_override("font_size", int(round((13.0 if phone_layout else 15.0) * _u)))
-	_body_label.add_theme_font_size_override("font_size", int(round((25.0 if phone_layout else 28.0) * _u)))
-	_hint_label.add_theme_font_size_override("font_size", int(round((12.0 if phone_layout else 15.0) * _u)))
+	_name_label.add_theme_font_size_override("font_size", int(round((26.0 if phone_layout else 25.0) * _u)))
+	_progress_label.add_theme_font_size_override("font_size", int(round((20.0 if phone_layout else 15.0) * _u)))
+	_body_label.add_theme_font_size_override("font_size", int(round((30.0 if phone_layout else 28.0) * _u)))
+	_hint_label.add_theme_font_size_override("font_size", int(round((20.0 if phone_layout else 15.0) * _u)))
 	for button in _control_buttons:
-		button.add_theme_font_size_override("font_size", int(round((12.0 if phone_layout else 13.0) * _u)))
-		button.custom_minimum_size = Vector2(0.0, (28.0 if phone_layout else 30.0) * _u)
+		button.add_theme_font_size_override("font_size", int(round((20.0 if phone_layout else 13.0) * _u)))
+		button.custom_minimum_size = Vector2(0.0, (38.0 if phone_layout else 30.0) * _u)
 		_style_control(button)
 	var log_title: Label = _log_panel.find_child("LogTitle", true, false) as Label
 	if log_title != null:
-		log_title.add_theme_font_size_override("font_size", int(round(20.0 * _u)))
+		log_title.add_theme_font_size_override("font_size", int(round((24.0 if phone_layout else 20.0) * _u)))
 
 	var dialog_top:= h - box_height - bottom_margin
 	var count:= maxi(_sprite_nodes.size(), 1)
@@ -424,9 +424,9 @@ func _sync_log_fonts() -> void:
 		var name_label: Label = child.find_child("LogName", true, false) as Label
 		var body_label: Label = child.find_child("LogBody", true, false) as Label
 		if name_label != null:
-			name_label.add_theme_font_size_override("font_size", int(round(16.0 * _u)))
+			name_label.add_theme_font_size_override("font_size", int(round((22.0 if phone_layout else 16.0) * _u)))
 		if body_label != null:
-			body_label.add_theme_font_size_override("font_size", int(round(19.0 * _u)))
+			body_label.add_theme_font_size_override("font_size", int(round((26.0 if phone_layout else 19.0) * _u)))
 
 func _style_control(button: Button) -> void:
 	if button == null:
@@ -679,7 +679,7 @@ func _populate_log() -> void:
 		speaker.name = "LogName"
 		speaker.text = str(entry.get("name", ""))
 		speaker.add_theme_color_override("font_color", NAME_COLOR)
-		speaker.add_theme_font_size_override("font_size", int(round(16.0 * _u)))
+		speaker.add_theme_font_size_override("font_size", int(round((22.0 if phone_layout else 16.0) * _u)))
 		block.add_child(speaker)
 		var body:= Label.new()
 		body.name = "LogBody"
@@ -687,7 +687,7 @@ func _populate_log() -> void:
 		body.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 		body.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		body.add_theme_color_override("font_color", BODY_COLOR)
-		body.add_theme_font_size_override("font_size", int(round(19.0 * _u)))
+		body.add_theme_font_size_override("font_size", int(round((26.0 if phone_layout else 19.0) * _u)))
 		block.add_child(body)
 		_log_box.add_child(block)
 	_sync_log_fonts()
