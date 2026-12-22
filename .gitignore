@@ -19,3 +19,6 @@ images/
 
 # Webhook Discord untuk laporan bug (lokal, jangan di-commit)
 content/bug_report_webhook.local*
+
+# Screenshot tool output
+.freepi/
