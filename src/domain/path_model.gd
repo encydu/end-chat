@@ -195,6 +195,8 @@ static func _summaries(blocks: Dictionary, bits: Dictionary, data: Dictionary = 
 
 				media.append_array(StoryEngine.live_media(step))
 				continue
+			if kind == "vn_scene":
+				continue
 			if not open: continue
 			if kind == "effect":
 				if str(step.get("effect", "")) == "set_flag":

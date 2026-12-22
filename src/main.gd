@@ -1136,6 +1136,7 @@ func _on_vn_progressed(cursor: int) -> void:
 func _on_vn_finished() -> void:
 	var thread:= _vn_thread
 	if thread.is_empty() or engine.get_pending_vn(thread).is_empty(): return
+	AchievementsScript.bump("vn_scenes_seen")
 	_vn_stepping = true
 	engine.acknowledge_scene(thread)
 	if engine.can_background_advance(thread, ""): engine.advance(thread)

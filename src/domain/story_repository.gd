@@ -63,6 +63,8 @@ func _collect_gallery_media() -> void:
 			if str(step.get("kind", "")) == "live_scene":
 				for shown in StoryEngine.live_media(step): delivered[str(shown)] = true
 				continue
+			if str(step.get("kind", "")) == "vn_scene":
+				continue
 			if str(step.get("kind", "")) != "image":
 				continue
 			delivered[str(step.get("media_id", ""))] = true

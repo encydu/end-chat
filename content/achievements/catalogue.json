@@ -1908,6 +1908,24 @@
       "description": {
         "en": "Say nothing, and let him think everyone already knows."
       }
+    },
+    {
+      "id": "story_vn_first",
+      "category": "story",
+      "secret": false,
+      "tier": "public",
+      "condition": "Terminer une scène visuelle (step vn_scene) — compteur vn_scenes_seen ≥ 1.",
+      "measure": {
+        "kind": "counter",
+        "counter": "vn_scenes_seen",
+        "min": 1
+      },
+      "name": {
+        "en": "Curtain up"
+      },
+      "description": {
+        "en": "Finish your first visual-novel scene."
+      }
     }
   ]
 }

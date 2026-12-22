@@ -1658,6 +1658,7 @@ func _cinematic_pending() -> bool:
 	var scene: Dictionary = engine.get_pending_scene(selected_thread)
 
 	if str(scene.get("kind", "")) == "live_scene": return true
+	if str(scene.get("kind", "")) == "vn_scene": return true
 	if scene.is_empty() or str(scene.get("kind", "")) != "scene": return false
 	if compact_layout: return false
 

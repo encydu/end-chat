@@ -50,6 +50,7 @@ static func badge_count(app_id: String) -> int:
 			or not engine.get_pending_payment(thread).is_empty()\
 			or not engine.get_pending_link(thread).is_empty()\
 			or not engine.get_pending_input(thread).is_empty()\
+			or not engine.get_pending_vn(thread).is_empty()\
 			or engine.can_advance(thread):
 				waiting += 1
 		return waiting

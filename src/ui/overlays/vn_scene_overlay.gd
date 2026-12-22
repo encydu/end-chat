@@ -290,6 +290,8 @@ func _show_current() -> void:
 		_set_expr(who, expr)
 
 	var text:= _line_text(line, "body")
+	if who != "narrator":
+		_play_line_sound()
 	_body_label.text = text
 	_type_total = text.length()
 	_type_accum = 0.0
@@ -350,6 +352,13 @@ func _set_expr(who: String, expr: String) -> void:
 
 func _t(key: String, fallback: String) -> String:
 	return TextCatalog.ui_text(key, fallback)
+
+func _play_line_sound() -> void:
+	if not is_inside_tree():
+		return
+	var player: Node = get_tree().root.get_node_or_null("SoundPlayer")
+	if player != null and player.has_method("play_message"):
+		player.call("play_message")
 
 func _is_advance_key(keycode: int) -> bool:
 	return keycode in [KEY_SPACE, KEY_ENTER, KEY_KP_ENTER, KEY_RIGHT]
