@@ -16,7 +16,7 @@ const STORY_ROOT:= "res://content/stories"
 const KINDS:= [
 	"message", "image", "link", "notice", "day_card", "day_end",
 	"money_request", "ask_text", "await_flag", "choice", "monologue",
-	"scene", "scene_end", "call", "live_scene",
+	"scene", "scene_end", "call", "live_scene", "vn_scene",
 	"route", "activate", "clock_sync", "clock", "delay", "effect", "branch",
 ]
 
@@ -276,6 +276,10 @@ func _validate(story_id: String) -> void:
 			if not sender.is_empty() and not profile_ids.is_empty() and not profile_ids.has(sender):
 				if not ghost_block:
 					_err("step %s sender not in profiles: %s" % [step_id, sender])
+
+			# vn_scene
+			if kind == "vn_scene":
+				_check_vn_scene(step, step_id, profile_ids)
 
 			# media
 			var media_id:= str(step.get("media_id", ""))
@@ -591,6 +595,74 @@ func _validate_cross_file(story_id: String, blocks: Dictionary, profile_ids: Dic
 		for flag in set_flags:
 			if str(flag).ends_with("_ghostlink_target") and not known_flags.has(str(flag)):
 				_warn("flag %s is set but no GhostLink target reads it" % flag)
+
+func _check_vn_scene(step: Dictionary, step_id: String, profile_ids: Dictionary) -> void:
+	var bg:= str(step.get("bg", ""))
+	if bg.is_empty():
+		_err("step %s vn_scene has no bg" % step_id)
+	elif bg.begins_with("res://") and not FileAccess.file_exists(bg):
+		_err("step %s vn_scene bg missing: %s" % [step_id, bg])
+
+	var cast: Dictionary = {}
+	if step.has("cast"):
+		if not step.get("cast") is Dictionary:
+			_err("step %s vn_scene cast must be an object" % step_id)
+		else:
+			cast = step.get("cast")
+	for who in cast:
+		var who_id:= str(who)
+		if not profile_ids.is_empty() and not profile_ids.has(who_id):
+			_err("step %s vn_scene cast profile not in profiles: %s" % [step_id, who_id])
+		if not cast[who] is Dictionary:
+			_err("step %s vn_scene cast %s must be an object" % [step_id, who_id])
+			continue
+		var entry: Dictionary = cast[who]
+		var side:= str(entry.get("side", "left"))
+		if not ["left", "right"].has(side):
+			_warn("step %s vn_scene cast %s unknown side: %s" % [step_id, who_id, side])
+		var sprites: Variant = entry.get("sprites", {})
+		if not sprites is Dictionary or (sprites as Dictionary).is_empty():
+			_err("step %s vn_scene cast %s has no sprites" % [step_id, who_id])
+		else:
+			for expr in (sprites as Dictionary):
+				var sprite_path:= str((sprites as Dictionary)[expr])
+				if sprite_path.is_empty():
+					_err("step %s vn_scene cast %s expr %s has empty path" % [step_id, who_id, str(expr)])
+				elif sprite_path.begins_with("res://") and not FileAccess.file_exists(sprite_path):
+					_err("step %s vn_scene cast %s sprite missing: %s" % [step_id, who_id, sprite_path])
+
+	var raw_lines: Variant = step.get("lines", [])
+	if not raw_lines is Array or (raw_lines as Array).is_empty():
+		_err("step %s vn_scene has no lines" % step_id)
+	else:
+		for raw_line in (raw_lines as Array):
+			if not raw_line is Dictionary:
+				_err("step %s vn_scene has a non-object line" % step_id)
+				continue
+			var line: Dictionary = raw_line
+			var who:= str(line.get("who", ""))
+			if who.is_empty():
+				_err("step %s vn_scene line has no who" % step_id)
+			elif who != "mc" and who != "narrator" and not profile_ids.is_empty() and not profile_ids.has(who):
+				_err("step %s vn_scene line who not in profiles: %s" % [step_id, who])
+			elif who != "mc" and who != "narrator" and not cast.has(who):
+				_warn("step %s vn_scene line who has no cast entry: %s" % [step_id, who])
+			if str(line.get("body", "")).strip_edges().is_empty():
+				_err("step %s vn_scene line has empty body" % step_id)
+			var expr_name:= str(line.get("expr", ""))
+			if not expr_name.is_empty():
+				if not cast.has(who):
+					_warn("step %s vn_scene expr on %s without cast entry" % [step_id, who])
+				elif cast[who] is Dictionary:
+					var sprites_map: Variant = (cast[who] as Dictionary).get("sprites", {})
+					if sprites_map is Dictionary and not (sprites_map as Dictionary).has(expr_name):
+						_err("step %s vn_scene expr not in cast sprites: %s/%s" % [step_id, who, expr_name])
+			for key in line:
+				if not ["who", "expr", "body"].has(str(key)):
+					_warn("step %s vn_scene line has unknown key: %s" % [step_id, str(key)])
+	for key in step:
+		if not ["id", "kind", "bg", "cast", "lines", "variant", "part"].has(str(key)):
+			_warn("step %s vn_scene has unknown key: %s" % [step_id, str(key)])
 
 func _targets_of(step: Dictionary) -> Array:
 	var out: Array = []

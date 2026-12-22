@@ -73,6 +73,8 @@ var pending_scenes: Dictionary = {}
 
 var live_progress: Dictionary = {}
 
+var vn_progress: Dictionary = {}
+
 var pending_payments: Dictionary = {}
 
 var pending_links: Dictionary = {}
@@ -146,6 +148,7 @@ func reset() -> void:
 	variables.clear()
 	pending_scenes.clear()
 	live_progress.clear()
+	vn_progress.clear()
 	pending_payments.clear()
 	armed_quests.clear()
 	started_quests.clear()
@@ -297,6 +300,8 @@ func acknowledge_scene(thread_id: String) -> void:
 		_append_visible(thread_id, {"id": str(step.get("id", "")) + "_log", "kind": "call_log",
 			"sender": str(step.get("caller", "")), "with": str(step.get("with", "")),
 			"minutes": int(step.get("minutes", 0))})
+	if str(step.get("kind", "")) == "vn_scene":
+		vn_progress.erase(thread_id)
 	changed.emit()
 
 func get_pending_live(thread_id: String) -> Dictionary:
@@ -306,6 +311,31 @@ func get_pending_live(thread_id: String) -> Dictionary:
 func get_pending_live_choice(thread_id: String) -> Dictionary:
 	var choice: Dictionary = pending_choices.get(thread_id, {})
 	return choice if not str(choice.get("live", "")).is_empty() else {}
+
+func get_pending_vn(thread_id: String) -> Dictionary:
+	var step: Dictionary = pending_scenes.get(thread_id, {})
+	return step if str(step.get("kind", "")) == "vn_scene" else {}
+
+func vn_resume(thread_id: String) -> Dictionary:
+	var step:= get_pending_vn(thread_id)
+	var progress: Dictionary = vn_progress.get(thread_id, {})
+	var cursor:= 0
+	if not step.is_empty() and str(progress.get("id", "")) == str(step.get("id", "")):
+		cursor = clampi(int(progress.get("cursor", 0)), 0, (step.get("lines", []) as Array).size())
+	return {"step": step, "cursor": cursor, "resume": cursor > 0}
+
+func vn_progressed(thread_id: String, cursor: int) -> void:
+	var step:= get_pending_vn(thread_id)
+	if step.is_empty(): return
+	var clamped:= clampi(cursor, 0, (step.get("lines", []) as Array).size())
+	var existing: Dictionary = vn_progress.get(thread_id, {})
+	if str(existing.get("id", "")) == str(step.get("id", "")) and int(existing.get("cursor", 0)) == clamped:
+		return
+	vn_progress[thread_id] = {"id": str(step.get("id", "")), "cursor": clamped}
+	changed.emit()
+
+func finish_vn(thread_id: String) -> void:
+	vn_progress.erase(thread_id)
 
 static func live_media(step: Dictionary) -> Array:
 	var used:= {}
@@ -514,7 +544,7 @@ func advance(thread_id: String) -> void:
 				pending_monologues[thread_id] = step
 				changed.emit()
 				return
-			"scene", "scene_end", "call", "live_scene":
+			"scene", "scene_end", "call", "live_scene", "vn_scene":
 
 				pending_scenes[thread_id] = step
 				if kind == "live_scene": _enter_live(thread_id, step, block_id, cursor)
@@ -1313,6 +1343,7 @@ func snapshot() -> Dictionary:
 		"pending_monologues": pending_monologues,
 		"pending_scenes": pending_scenes,
 		"live_progress": live_progress,
+		"vn_progress": vn_progress,
 		"pending_payments": pending_payments,
 		"pending_links": pending_links,
 		"pending_waits": pending_waits,
@@ -1372,6 +1403,10 @@ func restore(data: Dictionary) -> bool:
 	live_progress = data.get("live_progress", {}).duplicate(true)
 	for thread in live_progress.keys():
 		if not live_progress[thread] is Dictionary: live_progress.erase(thread)
+
+	vn_progress = data.get("vn_progress", {}).duplicate(true)
+	for thread in vn_progress.keys():
+		if not vn_progress[thread] is Dictionary: vn_progress.erase(thread)
 
 	pending_payments = data.get("pending_payments", {}).duplicate(true)
 

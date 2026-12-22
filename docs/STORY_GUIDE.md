@@ -164,6 +164,7 @@ The complete list recognised by `StoryEngine.advance()`. Any other `kind` is
 | `day_end` | — | closes the day; fires `day_completed` |
 | `call` | `caller`, `with`, `minutes`, `lines[]` | voice call. Each line: `{who, body, image?}`; `who: "mc"` = player |
 | `live_scene` | `slides[]`, `lines[]` | livestream scene. Each line has `slide` matching `n` in `slides` |
+| `vn_scene` | `bg`, `cast` (opsional), `lines[]` | visual-novel scene: background + sprite + kotak dialog. Lihat §10.16b |
 | `scene` | `scene` | cinematic scene |
 | `scene_end` | — | closes a scene |
 
@@ -631,6 +632,42 @@ outside the conversation (install an app, visit a site, finish a quest).
 
 Each line references a slide by `n`. Media is unlocked from the slides used.
 
+### 10.16b A visual-novel scene
+
+```json
+{
+  "id": "vn_quinn_001", "kind": "vn_scene",
+  "bg": "res://assets/vn/bg_balcony_day.png",
+  "cast": {
+    "quinn_phone": {
+      "side": "left",
+      "sprites": {
+        "neutral": "res://assets/vn/quinn_neutral.png",
+        "smile": "res://assets/vn/quinn_smile.png"
+      }
+    }
+  },
+  "lines": [
+    { "who": "narrator", "body": "You pull the curtain back." },
+    { "who": "quinn_phone", "expr": "smile", "body": "There you are." },
+    { "who": "mc", "body": "You really were watching my window." }
+  ]
+}
+```
+
+Rules:
+- `bg` wajib: path `res://...` yang file-nya ada di disk. Aset VN disimpan di
+  `assets/vn/` dan **tidak** didaftarkan di `media.json` (tidak masuk Gallery).
+- `cast` opsional: key = id profil di `profiles.json`. Nilai: `side` (`left`/`right`)
+  dan `sprites` (minimal 1 ekspresi; path file harus ada). Ekspresi default `neutral`
+  atau entri pertama.
+- `lines` wajib non-kosong: tiap baris punya `who` (`mc`, `narrator`, atau id profil),
+  `body` non-kosong, dan `expr` opsional yang harus ada di `cast[who].sprites`.
+- Substitusi `{player}` / `{mc_surname}` didukung seperti `call`/`live_scene`.
+- Setelah baris terakhir, alur lanjut ke step berikutnya di blok yang sama (biasanya
+  `choice`/`route`). Jangan taruh `vn_scene` di blok `CH_GHOST*`.
+- `vn_scene` tidak meng-unlock media apa pun; tidak ada pilihan di dalam scene (v1).
+
 ### 10.17 A cinematic scene
 
 ```json
@@ -744,6 +781,12 @@ Real incidents, not theory.
 13. **Route flags must contain `_route_`** or `PathModel` will not see them as routes.
 14. **`--script` harnesses do not load autoloads.** A test script touching
     `DeviceDirectory` fails to compile. That is a harness limit, not a story bug.
+15. **`vn_scene` bukan untuk blok `CH_GHOST*`.** Blok ghost dibaca `GhostlinkFeed`,
+    bukan `StoryEngine.advance()`.
+16. **Aset VN tidak masuk `media.json`.** Taruh background/sprite di `assets/vn/`
+    supaya tidak ter-unlock di Gallery.
+17. **`vn_scene` diikuti `choice`/`route` biasa.** Tidak ada pilihan di dalam scene
+    (v1); jangan mengandalkan field yang tidak ada di §10.16b.
 
 ---
 
@@ -754,6 +797,8 @@ Real incidents, not theory.
       points at an existing block
 - [ ] Every `sender` exists in `profiles.json`
 - [ ] Every `media_id` exists in `media.json` and the file exists on disk
+- [ ] Every `vn_scene` has a `bg` file and at least one sprite file on disk
+- [ ] Every `vn_scene` line `who` is valid and its `expr` exists in `cast[who].sprites`
 - [ ] Every `done_flag` in `quests.json` is set by some `set_flag`
 - [ ] Every `requirements[].flag` is reachable from the flow
 - [ ] `quests.json` is not empty if the Quests app is used

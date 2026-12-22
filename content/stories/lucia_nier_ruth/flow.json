@@ -1478,6 +1478,55 @@
 		],
 		"CH0_QUINN_WARM": 		[
 			{
+				"id": "vn_quinn_001",
+				"kind": "vn_scene",
+				"bg": "res://assets/vn/bg_balcony_day.png",
+				"cast": {
+					"quinn_phone": {
+						"side": "left",
+						"sprites": {
+							"neutral": "res://assets/vn/quinn_neutral.png",
+							"smile": "res://assets/vn/quinn_smile.png",
+							"shy": "res://assets/vn/quinn_shy.png"
+						}
+					}
+				},
+				"lines": [
+					{
+						"who": "narrator",
+						"body": "You pull the curtain back. Across the street, third floor, a girl in a cream cardigan leans on the railing with two cups of coffee."
+					},
+					{
+						"who": "quinn_phone",
+						"expr": "smile",
+						"body": "There you are."
+					},
+					{
+						"who": "mc",
+						"body": "You really were watching my window."
+					},
+					{
+						"who": "quinn_phone",
+						"expr": "neutral",
+						"body": "I prefer 'paying attention'. It sounds less unhinged."
+					},
+					{
+						"who": "quinn_phone",
+						"expr": "shy",
+						"body": "One of these was supposed to be an apology for the noise last night. I dropped a whole shelf of books."
+					},
+					{
+						"who": "mc",
+						"body": "I heard that. I thought it was thunder."
+					},
+					{
+						"who": "quinn_phone",
+						"expr": "smile",
+						"body": "Then we're even. Wave properly this time."
+					}
+				]
+			},
+			{
 				"id": "qnw_001",
 				"kind": "message",
 				"sender": "quinn_phone",

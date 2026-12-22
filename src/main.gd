@@ -29,6 +29,7 @@ const DayCardOverlayScript = preload("res://src/ui/overlays/day_card_overlay.gd"
 const MonologueOverlayScript = preload("res://src/ui/overlays/monologue_overlay.gd")
 const SceneOverlayScript = preload("res://src/ui/overlays/scene_overlay.gd")
 const LiveSceneOverlayScript = preload("res://src/ui/overlays/live_scene_overlay.gd")
+const VnSceneOverlayScript = preload("res://src/ui/overlays/vn_scene_overlay.gd")
 const InputOverlayScript = preload("res://src/ui/overlays/input_overlay.gd")
 const JumpOverlayScript = preload("res://src/ui/overlays/jump_overlay.gd")
 const ChangelogOverlayScript = preload("res://src/ui/overlays/changelog_overlay.gd")
@@ -118,6 +119,11 @@ var _live_thread:= ""
 var _live_shown:= ""
 
 var _live_stepping:= false
+
+var vn_overlay
+var _vn_thread:= ""
+var _vn_shown:= ""
+var _vn_stepping:= false
 
 var input_overlay: Control
 
@@ -305,7 +311,8 @@ func _process(delta: float) -> void:
 	_advance_autosave(delta)
 
 	var held:= (cinematic != null and is_instance_valid(cinematic))\
-	or (live_overlay != null and is_instance_valid(live_overlay))
+	or (live_overlay != null and is_instance_valid(live_overlay))\
+	or (vn_overlay != null and is_instance_valid(vn_overlay))
 	if held != StoryContextScript.is_story_held():
 		StoryContextScript.set_story_hold(held)
 	if not _background_ready or engine == null or shell == null: return
@@ -910,6 +917,7 @@ func _on_engine_changed() -> void:
 	engine.pump_quests()
 
 	_sync_live_scene()
+	_sync_vn_scene()
 	if not _cinematic_gate and _cinematic_waiting():
 
 		return
@@ -924,6 +932,7 @@ func _on_engine_changed() -> void:
 func _cinematic_on_screen() -> bool:
 	if scene_overlay != null and is_instance_valid(scene_overlay): return true
 	if live_overlay != null and is_instance_valid(live_overlay): return true
+	if vn_overlay != null and is_instance_valid(vn_overlay): return true
 	if input_overlay != null and is_instance_valid(input_overlay): return true
 	return monologue != null and is_instance_valid(monologue)
 
@@ -931,6 +940,8 @@ func _cinematic_waiting() -> bool:
 	if engine == null: return false
 	for thread_id in engine.unlocked_threads:
 		if not engine.get_pending_monologue(str(thread_id)).is_empty():
+			return true
+		if not engine.get_pending_vn(str(thread_id)).is_empty():
 			return true
 		var scene: Dictionary = engine.get_pending_scene(str(thread_id))
 
@@ -959,9 +970,10 @@ func _release_cinematic() -> void:
 func _show_pending_scene() -> void:
 
 	if _sync_live_scene(): return
+	if _sync_vn_scene(): return
 	for thread_id in engine.unlocked_threads:
 		var pending: Dictionary = engine.get_pending_scene(str(thread_id))
-		if pending.is_empty() or str(pending.get("kind", "")) in ["call", "live_scene"]: continue
+		if pending.is_empty() or str(pending.get("kind", "")) in ["call", "live_scene", "vn_scene"]: continue
 		var thread:= str(thread_id)
 		if str(pending.get("kind", "")) == "scene_end":
 			_close_scene(thread)
@@ -1053,6 +1065,82 @@ func _drop_live_overlay() -> void:
 	live_overlay = null
 	_live_shown = ""
 	_live_thread = ""
+
+func _sync_vn_scene() -> bool:
+	if _vn_stepping: return true
+	var thread:= _vn_pending_thread()
+	var open:= vn_overlay != null and is_instance_valid(vn_overlay)
+	if thread.is_empty():
+		if open and not vn_overlay.is_ending():
+			var finished_thread:= _vn_thread
+			vn_overlay.close_scene()
+			engine.finish_vn(finished_thread)
+		return false
+	var resume:= engine.vn_resume(thread)
+	var step: Dictionary = resume.get("step", {})
+	if step.is_empty(): return false
+	var key:= str(step.get("id", ""))
+	if open and vn_overlay.is_ending():
+		return true
+	if not open:
+		if not bool(resume.get("resume", false)) and not _cinematic_gate: return true
+		_open_vn_overlay(thread)
+	if key == _vn_shown and _vn_thread == thread: return true
+	_vn_thread = thread
+	_vn_shown = key
+	vn_overlay.configure(step, resume, _vn_text, repository)
+	return true
+
+func _vn_pending_thread() -> String:
+	if not _vn_thread.is_empty() and engine.unlocked_threads.has(_vn_thread):
+		if not engine.get_pending_vn(_vn_thread).is_empty():
+			return _vn_thread
+	for thread_id in engine.unlocked_threads:
+		var id:= str(thread_id)
+		if not engine.get_pending_vn(id).is_empty():
+			return id
+	return ""
+
+func _open_vn_overlay(thread: String) -> void:
+	var overlay = VnSceneOverlayScript.new()
+	overlay.set_compact_layout(preferences != null and preferences.is_phone())
+	overlay.reduced_motion = UiPreferences.reduced_effects()
+	overlay.progressed.connect(_on_vn_progressed)
+	overlay.finished.connect(_on_vn_finished)
+	overlay.closed.connect( func() -> void:
+		if vn_overlay == overlay:
+			vn_overlay = null
+			_vn_shown = ""
+			_vn_thread = "")
+	vn_overlay = overlay
+	_vn_thread = thread
+	_vn_shown = ""
+	_overlay_parent().add_child(overlay)
+	overlay.move_to_front()
+
+func _drop_vn_overlay() -> void:
+	if vn_overlay != null and is_instance_valid(vn_overlay):
+		vn_overlay.queue_free()
+	vn_overlay = null
+	_vn_shown = ""
+	_vn_thread = ""
+
+func _vn_text(entry: Dictionary, field: String) -> String:
+	var text:= TextCatalog.content_field(entry, field, "")
+	return text.replace("{player}", engine.player_first_name).replace("{mc_surname}", engine.player_last_name).strip_edges()
+
+func _on_vn_progressed(cursor: int) -> void:
+	if _vn_thread.is_empty(): return
+	engine.vn_progressed(_vn_thread, cursor)
+
+func _on_vn_finished() -> void:
+	var thread:= _vn_thread
+	if thread.is_empty() or engine.get_pending_vn(thread).is_empty(): return
+	_vn_stepping = true
+	engine.acknowledge_scene(thread)
+	if engine.can_background_advance(thread, ""): engine.advance(thread)
+	_vn_stepping = false
+	_sync_vn_scene()
 
 func _live_progress_for(resume: Dictionary) -> Dictionary:
 	var progress:= resume.duplicate()
@@ -1390,6 +1478,7 @@ func _skip_prologue(second_name: String, stop_at_route_choice: bool = false) -> 
 	if scene_overlay != null and is_instance_valid(scene_overlay) and not scene_overlay.is_ending():
 		scene_overlay.close_scene()
 	_drop_live_overlay()
+	_drop_vn_overlay()
 	_cinematic_gate = false
 	if not bool(result.get("ok", false)):
 		JournalScript.write_problem("prologue", "jump failed after %d passes" % int(result.get("passes", 0)), {
@@ -1514,6 +1603,7 @@ func _tester_jump(quest_id: String, step_index: int) -> Dictionary:
 	if scene_overlay != null and is_instance_valid(scene_overlay) and not scene_overlay.is_ending():
 		scene_overlay.close_scene()
 	_drop_live_overlay()
+	_drop_vn_overlay()
 	_cinematic_gate = false
 
 	for open_view in app_views.values():
