@@ -10,3 +10,6 @@ gdre_export.log
 Thumbs.db
 desktop.ini
 .DS_Store
+
+# Hasil export
+build/
