@@ -1,4 +1,4 @@
-﻿{
+{
 	"schema": 1,
 	"wallpapers": [
 		{
@@ -42,10 +42,10 @@
 			"height": 941
 		},
 		{
-			"id": "collection/mira_gaming",
-			"title": "Mira gaming",
+			"id": "collection/vera_gaming",
+			"title": "Vera gaming",
 			"category": "Collection",
-			"path": "res://assets/wallpapers/collection/mira_gaming.png",
+			"path": "res://assets/wallpapers/collection/vera_gaming.png",
 			"width": 1672,
 			"height": 941
 		},

@@ -6,9 +6,9 @@ const TextureProvider = preload("res://src/services/texture_provider.gd")
 const UiPreferences = preload("res://src/services/ui_preferences.gd")
 
 const AVATAR_ROOT:= "res://assets/ui/twerch/"
-const MIRA_FLAG:= "mira_twerch_live"
+const VERA_FLAG:= "vera_twerch_live"
 
-const MIRA_SUBSCRIBED_FLAG:= "mira_twerch_subscribed"
+const VERA_SUBSCRIBED_FLAG:= "vera_twerch_subscribed"
 
 const BG:= Color("0e0e10")
 const SURFACE:= Color("18181b")
@@ -21,7 +21,7 @@ const PURPLE_DIM:= Color(0.569, 0.278, 1.0, 0.18)
 const LIVE:= Color("eb0400")
 
 const STREAMERS:= [
-	{"id": "mira", "name": "mira.exe", "category": "clover", "viewers": 12, "followers": 0, "female": true, "flag": MIRA_FLAG,
+	{"id": "vera", "name": "vera.exe", "category": "clover", "viewers": 12, "followers": 0, "female": true, "flag": VERA_FLAG,
 		"title": {"fr": "première fois ici soyez gentils 😭", "en": "first time here be nice 😭", "es": "primera vez aquí sed buenos 😭", "pt_br": "primeira vez aqui sejam gentis 😭", "id": "pertama kali di sini, tolong baik-baik 😭"}},
 	{"id": "nyxx_plays", "name": "nyxx_plays", "category": "clover", "viewers": 2314, "followers": 17200, "female": true,
 		"title": {"fr": "Ranked jusqu'à Diamant, pas de pause 😤", "en": "Ranked until Diamond, no breaks 😤", "es": "Ranked hasta Diamante, sin pausas 😤", "pt_br": "Ranqueada até Diamante, sem pausa 😤", "id": "Ranked sampai Diamond, tanpa jeda 😤"}},
@@ -85,14 +85,14 @@ func card_count() -> int:
 	return _cards.size()
 
 func is_subscribed(streamer_id: String) -> bool:
-	if streamer_id == "mira" and _engine != null:
-		return bool(_engine.flags.get(MIRA_SUBSCRIBED_FLAG, false))
+	if streamer_id == "vera" and _engine != null:
+		return bool(_engine.flags.get(VERA_SUBSCRIBED_FLAG, false))
 	return bool(_subscribed.get(streamer_id, false))
 
 func toggle_subscribe(streamer_id: String) -> void:
-	if streamer_id == "mira":
-		if _engine == null or is_subscribed("mira"): return
-		_engine.raise_flag(MIRA_SUBSCRIBED_FLAG)
+	if streamer_id == "vera":
+		if _engine == null or is_subscribed("vera"): return
+		_engine.raise_flag(VERA_SUBSCRIBED_FLAG)
 		_render()
 		return
 	_subscribed[streamer_id] = not is_subscribed(streamer_id)
@@ -256,7 +256,7 @@ func _build_card(s: Dictionary) -> Control:
 
 	var foot:= UiKit.row(lines, _px(10), true, true)
 	var count:= int(s.get("followers", 0))
-	if id == "mira" and is_subscribed("mira"): count += 1
+	if id == "vera" and is_subscribed("vera"): count += 1
 	var followers:= UiKit.plain_label(_t("twerch.followers", "{n} followers").replace("{n}", _compact_number(count)), _px(12), MUTED)
 	followers.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	foot.add_child(followers)

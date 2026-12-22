@@ -10,7 +10,7 @@ const Preferences = preload("res://src/services/ui_preferences.gd")
 const Context = preload("res://src/services/story_context.gd")
 const STRINGS:= {
 	"back": ["Retour", "Back", "Volver", "Voltar", "Kembali"],
-	"confidence": ["Envie de Mira", "Mira's desire", "Ganas de Mira", "Vontade da Mira", "Keinginan Mira"],
+	"confidence": ["Envie de Vera", "Vera's desire", "Ganas de Vera", "Vontade da Vera", "Keinginan Vera"],
 	"viewers": ["spectateurs", "viewers", "espectadores", "espectadores", "penonton"],
 	"balance": ["Solde", "Balance", "Saldo", "Saldo", "Saldo"],
 	"donate": ["Donner", "Donate", "Donar", "Doar", "Donasi"],
@@ -341,7 +341,7 @@ func _build_bubble(canvas: Control) -> void:
 	_bubble.add_child(box)
 	(_bubble as BubbleShape).content = box
 	_speaker = _label(box, 13, PURPLE)
-	_speaker.text = "Mira"
+	_speaker.text = "Vera"
 	_dialogue = _label(box, 15, Color("1a1523"))
 	_dialogue.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	_dialogue.size_flags_vertical = Control.SIZE_EXPAND_FILL

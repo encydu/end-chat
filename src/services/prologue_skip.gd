@@ -9,7 +9,7 @@ const MAX_ROUTE_DEPTH:= 8
 
 const PREFERRED_KEYS:= {
 	"ch1_choice_trap": "trap",
-	"ch1_mira_skin_choice": "non",
+	"ch1_vera_skin_choice": "non",
 }
 
 const DEFAULT_SECOND_NAME:= "Sacha"
