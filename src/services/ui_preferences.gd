@@ -10,7 +10,7 @@ static func path() -> String: return UserPaths.file("owned-app-preferences-v1.js
 const DEFAULT_WALLPAPER:= "res://assets/ui/backgrounds/desktop.png"
 const DEFAULT_PHONE_WALLPAPER:= "res://assets/ui/backgrounds/phone.png"
 static var _loaded:= false
-static var _language:= "fr"
+static var _language:= "en"
 static var _wallpaper:= DEFAULT_WALLPAPER
 
 static var _wallpaper_playlist: Array = []
@@ -128,7 +128,7 @@ static func _assign(value: Dictionary, with_auto_send: bool = true) -> void:
 
 static func forget_everything() -> void:
 	_loaded = false
-	_language = "fr"
+	_language = "en"
 	_wallpaper = DEFAULT_WALLPAPER
 	_wallpaper_playlist = []
 	_wallpaper_interval = 0

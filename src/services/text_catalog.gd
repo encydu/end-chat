@@ -20,7 +20,7 @@ static func get_language_ids() -> Array:
 	return ids
 
 static func canonical_language(value: String) -> String:
-	return value if get_language_ids().has(value) else "fr"
+	return value if get_language_ids().has(value) else "en"
 
 static func key_variants(key: String) -> Array:
 	return [key, "ui.%s" % key]
@@ -39,12 +39,12 @@ static func content_field(data: Dictionary, field: String, fallback: String = ""
 
 	return translated if not translated.is_empty() else source
 
-const SOURCE_LANGUAGE:= "fr"
+const SOURCE_LANGUAGE:= "en"
 
 static func ui_text(key: String, fallback: String) -> String:
 	return translate(key_variants(key), fallback, UiPreferences.get_language_id())
 
-static func translate(candidates: Array, fallback: String, language_id: String = "fr") -> String:
+static func translate(candidates: Array, fallback: String, language_id: String = "en") -> String:
 	var strings:= _strings(language_id)
 	for candidate in candidates:
 		var key:= str(candidate)

@@ -2,7 +2,7 @@ class_name OnboardingState
 extends RefCounted
 
 static func path() -> String: return UserPaths.file("onboarding-profile-v3.json")
-var language:= "fr"
+var language:= "en"
 var language_selected:= false
 var age_confirmed:= false
 var disclaimer_confirmed:= false

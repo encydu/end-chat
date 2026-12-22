@@ -1139,7 +1139,7 @@ func date_dict(index:= 0) -> Dictionary:
 func date_label(index:= 0) -> String:
 	var parts:= date_dict(index)
 	if parts.is_empty(): return ""
-	var months: Array = MONTHS.get(UiPreferencesScript.get_language_id(), MONTHS["fr"])
+	var months: Array = MONTHS.get(UiPreferencesScript.get_language_id(), MONTHS["en"])
 	var day_number:= int(parts.get("day", 1))
 	var month_name: String = months[int(parts.get("month", 1)) - 1]
 	var year:= int(parts.get("year", 2026))
