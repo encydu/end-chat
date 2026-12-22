@@ -7,7 +7,7 @@ var _current_device_id:= "mc_main"
 var _enabled_apps: Dictionary = {}
 
 const RETIRED_APP_IDS:= ["chapters", "routes", "stats", "chaos"]
-const DEFAULT_APP_IDS:= ["messages", "gallery", "wallet", "crypto", "browser", "mail", "wixel", "story_tree", "settings", "saves", "slutify", "credits", "discord", "achievements", "novashop", "novacasino", "twerch", "path"]
+const DEFAULT_APP_IDS:= ["messages", "gallery", "quests", "wallet", "crypto", "browser", "mail", "wixel", "story_tree", "settings", "saves", "slutify", "credits", "discord", "achievements", "novashop", "novacasino", "twerch", "path", "playtest"]
 
 func current_device_id() -> String:
 	return _current_device_id

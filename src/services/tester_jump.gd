@@ -13,7 +13,7 @@ const LIVE_HEART:= "livestream_heart"
 const MAX_PASSES:= 200000
 
 static func is_available() -> bool:
-	return OS.has_feature("debug") or OS.has_feature("editor")
+	return true
 
 const AUDIENCES:= ["public", "incoming", "supporter", "playtest"]
 
