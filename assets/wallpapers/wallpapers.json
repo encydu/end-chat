@@ -1,0 +1,77 @@
+﻿{
+	"schema": 1,
+	"wallpapers": [
+		{
+			"id": "collection/best_years",
+			"title": "Best years",
+			"category": "Collection",
+			"path": "res://assets/wallpapers/collection/best_years.png",
+			"width": 1672,
+			"height": 941
+		},
+		{
+			"id": "collection/cuisine_chaleureuse_entre_amies",
+			"title": "Cuisine chaleureuse entre amies",
+			"category": "Collection",
+			"path": "res://assets/wallpapers/collection/cuisine_chaleureuse_entre_amies.png",
+			"width": 1672,
+			"height": 941
+		},
+		{
+			"id": "collection/detente_tropicale_sous_les_palmiers",
+			"title": "Détente tropicale sous les palmiers",
+			"category": "Collection",
+			"path": "res://assets/wallpapers/collection/detente_tropicale_sous_les_palmiers.png",
+			"width": 1672,
+			"height": 941
+		},
+		{
+			"id": "collection/douce_nuit_dhalloween_sous_la_pleine_lune",
+			"title": "Douce nuit d’Halloween sous la pleine lune",
+			"category": "Collection",
+			"path": "res://assets/wallpapers/collection/douce_nuit_dhalloween_sous_la_pleine_lune.png",
+			"width": 1672,
+			"height": 941
+		},
+		{
+			"id": "collection/logo_peche_neon_violet_os",
+			"title": "Logo pêche néon violet « END CHAT OS »",
+			"category": "Collection",
+			"path": "res://assets/wallpapers/collection/logo_peche_neon_violet_os.png",
+			"width": 1672,
+			"height": 941
+		},
+		{
+			"id": "collection/mira_gaming",
+			"title": "Mira gaming",
+			"category": "Collection",
+			"path": "res://assets/wallpapers/collection/mira_gaming.png",
+			"width": 1672,
+			"height": 941
+		},
+		{
+			"id": "collection/paysage_cosmique_abstrait_aux_rubans_indigo",
+			"title": "Paysage cosmique abstrait aux rubans indigo",
+			"category": "Collection",
+			"path": "res://assets/wallpapers/collection/paysage_cosmique_abstrait_aux_rubans_indigo.png",
+			"width": 1672,
+			"height": 941
+		},
+		{
+			"id": "collection/veillee_sous_le_clair_de_lune_japonais",
+			"title": "Veillée sous le clair de lune japonais",
+			"category": "Collection",
+			"path": "res://assets/wallpapers/collection/veillee_sous_le_clair_de_lune_japonais.png",
+			"width": 1672,
+			"height": 941
+		},
+		{
+			"id": "collection/wallpaper_aestetic_1",
+			"title": "Wallpaper aestetic 1",
+			"category": "Collection",
+			"path": "res://assets/wallpapers/collection/wallpaper_aestetic_1.png",
+			"width": 1672,
+			"height": 941
+		}
+	]
+}

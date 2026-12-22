@@ -1,0 +1,65 @@
+{
+	"schema": 1,
+	"media": {
+		"lucia_sofa": {
+			"id": "lucia_sofa",
+			"title": "Morning, in the rain",
+			"collection": "Lucia",
+			"path": "res://content/stories/lucia_nier_ruth/media/lucia_sofa.jpg"
+		},
+		"lucia_429": {
+			"id": "lucia_429",
+			"title": "What she's holding",
+			"collection": "Lucia",
+			"path": "res://content/stories/lucia_nier_ruth/media/lucia_429.jpg"
+		},
+		"lucia_blouse": {
+			"id": "lucia_blouse",
+			"title": "Out, in the afternoon",
+			"collection": "Lucia",
+			"path": "res://content/stories/lucia_nier_ruth/media/lucia_blouse.jpg"
+		},
+		"lucia_cuisine": {
+			"id": "lucia_cuisine",
+			"title": "Supper",
+			"collection": "Lucia",
+			"path": "res://content/stories/lucia_nier_ruth/media/lucia_cuisine.jpg"
+		},
+		"lucia_biblio": {
+			"id": "lucia_biblio",
+			"title": "The back room",
+			"collection": "Lucia",
+			"path": "res://content/stories/lucia_nier_ruth/media/lucia_biblio.jpg"
+		},
+		"lucia_nuit": {
+			"id": "lucia_nuit",
+			"title": "Night",
+			"collection": "Lucia",
+			"path": "res://content/stories/lucia_nier_ruth/media/lucia_nuit.jpg"
+		},
+		"lucia_214": {
+			"id": "lucia_214",
+			"title": "The next morning",
+			"collection": "Lucia",
+			"path": "res://content/stories/lucia_nier_ruth/media/lucia_214.jpg"
+		},
+		"lucia_nue_01": {
+			"id": "lucia_nue_01",
+			"title": "Like this",
+			"collection": "Lucia",
+			"path": "res://content/stories/lucia_nier_ruth/media/lucia_nue_01.jpg"
+		},
+		"lucia_nue_02": {
+			"id": "lucia_nue_02",
+			"title": "Without a word",
+			"collection": "Lucia",
+			"path": "res://content/stories/lucia_nier_ruth/media/lucia_nue_02.jpg"
+		},
+		"lucia_nue_03": {
+			"id": "lucia_nue_03",
+			"title": "Now",
+			"collection": "Lucia",
+			"path": "res://content/stories/lucia_nier_ruth/media/lucia_nue_03.jpg"
+		}
+	}
+}

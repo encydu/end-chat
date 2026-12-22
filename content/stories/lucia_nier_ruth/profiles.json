@@ -1,0 +1,33 @@
+{
+	"schema": 1,
+	"profiles": {
+		"mc_main": {
+			"id": "mc_main",
+			"name": "Me",
+			"avatar": "",
+			"player": true,
+			"bio": ""
+		},
+		"lucia_phone": {
+			"id": "lucia_phone",
+			"name": "Lucia",
+			"avatar": "",
+			"player": false,
+			"bio": ""
+		},
+		"nier_phone": {
+			"id": "nier_phone",
+			"name": "NieR",
+			"avatar": "",
+			"player": false,
+			"bio": ""
+		},
+		"ruth_phone": {
+			"id": "ruth_phone",
+			"name": "Ruth",
+			"avatar": "",
+			"player": false,
+			"bio": ""
+		}
+	}
+}

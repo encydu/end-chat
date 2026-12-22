@@ -1,0 +1,19 @@
+[remap]
+
+importer="mp3"
+type="AudioStreamMP3"
+uid="uid://b2vngj0ao46r2"
+path="res://.godot/imported/LAKEY INSPIRED - Better Days.mp3-a6b6c0a17133c3488162bc0a798d3f07.mp3str"
+
+[deps]
+
+source_file="res://assets/audio/music/LAKEY INSPIRED - Better Days.mp3"
+dest_files=["res://.godot/imported/LAKEY INSPIRED - Better Days.mp3-a6b6c0a17133c3488162bc0a798d3f07.mp3str"]
+
+[params]
+
+loop=false
+loop_offset=0.0
+bpm=0.0
+beat_count=0
+bar_beats=4

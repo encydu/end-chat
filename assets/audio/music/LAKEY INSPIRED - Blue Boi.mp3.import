@@ -1,0 +1,19 @@
+[remap]
+
+importer="mp3"
+type="AudioStreamMP3"
+uid="uid://boghrdrf7fj8r"
+path="res://.godot/imported/LAKEY INSPIRED - Blue Boi.mp3-0693824a9a9530fb0c0b013b10826982.mp3str"
+
+[deps]
+
+source_file="res://assets/audio/music/LAKEY INSPIRED - Blue Boi.mp3"
+dest_files=["res://.godot/imported/LAKEY INSPIRED - Blue Boi.mp3-0693824a9a9530fb0c0b013b10826982.mp3str"]
+
+[params]
+
+loop=false
+loop_offset=0.0
+bpm=0.0
+beat_count=0
+bar_beats=4

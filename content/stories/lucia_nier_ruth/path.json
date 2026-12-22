@@ -1,0 +1,30 @@
+{
+	"schema": 1,
+	"routes": {
+		"lnr_route_verite": {
+			"kind": "verite",
+			"name": "The truth"
+		},
+		"lnr_route_silence": {
+			"kind": "silence",
+			"name": "Silence"
+		}
+	},
+	"trunk": {
+		"prologue": "Prologue",
+		"common": "Common path"
+	},
+	"titles": {
+		"lucia_matin": "It's raining again",
+		"lucia_midi": "Two names",
+		"lucia_aprem": "Out, in the afternoon",
+		"lucia_soir": "What are you doing right now?",
+		"lucia_lendemain": "The letter"
+	},
+	"app_flags": {
+		"lnr_ghostlink_installed": {
+			"app": "ghostlink",
+			"link": "ghostlink.app"
+		}
+	}
+}

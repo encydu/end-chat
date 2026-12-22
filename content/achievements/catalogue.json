@@ -1,0 +1,1913 @@
+{
+  "schema": 1,
+  "format": [
+    "Catalogue des succès de END CHAT (T-111, Romane, 7 nov. 2026). Format convenu avec Elias le 7 nov. 2026.",
+    "id : stable, ne se renomme jamais (le serveur et le registre local le retiennent). Un succès retiré garde son id réservé.",
+    "category : une des catégories ci-dessous. secret : vrai = nom et description cachés tant que le succès n'est pas débloqué (l'appli montre « Succès secret »).",
+    "quests : les quêtes dont le succès dépend. Le palier requis se recalcule à la construction depuis game/tools/playtest/audience.json : le plus haut des paliers de ces quêtes. tier n'est écrit à la main que pour un succès sans quête : public, incoming (palier 2) ou omm (palier 3).",
+    "condition : la règle exacte, en français, pour l'équipe. measure : ce que le moteur vérifie (voir measure_kinds).",
+    "name / description : fr, en, es, pt_br, les langues de l'interface. Le russe ne traduit que l'histoire : ses joueurs ont les menus en anglais.",
+    "Monnaie : le Wallet du jeu est en euros, les montants des succès d'argent aussi.",
+    "Un succès débloqué le reste pour toujours, même si on recharge une vieille partie : le registre vit par installation, comme la galerie (gallery-collection-v1.json). Seuls les NovaCoins viennent du compte, côté serveur.",
+    "Le sélecteur de quêtes des testeurs compte pour les succès d'histoire (il pose les vrais drapeaux), pas pour les compteurs d'activité.",
+    "Casino et NovaShop : ne comptent que les parties jouées depuis le jeu, en ligne (NovaCasino, NovaShop), pas ce qui se joue sur Discord. Le solde NovaCoin, lui, est celui du compte.",
+    "Mesures confirmées faisables par Elias le 7 nov. 2026 (branchement : T-112)."
+  ],
+  "measure_kinds": {
+    "flag": "le drapeau `flag` est vrai dans la partie en cours.",
+    "flags_any": "au moins un des drapeaux `flags` est vrai.",
+    "flag_number": "le drapeau numérique `flag` vaut au moins `min`.",
+    "quest_done": "le done_flag de la quête `quest` (quests.json ou pack) est posé.",
+    "achievements": "tous les succès `ids` sont débloqués, dans n'importe quelles parties.",
+    "achievement_count": "au moins `min` succès débloqués ; `count: all` = tous les autres.",
+    "all_of": "toutes les mesures de `measures` sont vraies en même temps.",
+    "story_day": "le numéro du jour de la partie (celui de « Jour 12 ») vaut au moins `min`. Pas has_reached_day, qui s'arrête au jour 4.",
+    "story_exhausted": "StoryEngine.is_story_exhausted() : plus rien à jouer dans la version installée.",
+    "wallet_balance": "compte principal mc_main. `min` : solde + enveloppes ≥ min ; `below` : solde seul < below. `without_cheat` : on retire tout ce que le Super pouvoir a versé dans la partie.",
+    "novacoin_linked": "le jeu est lié au compte Discord (/coins link).",
+    "novacoin_balance": "solde NovaCoin lu sur le serveur ≥ `min` (jeu lié, serveur joignable).",
+    "gallery_unlocked": "photos débloquées dans GalleryCollection. `min` : au moins N ; `count: all` : toutes ; `scope` : access (ce que le palier du joueur permet) ou game (le catalogue complet, paliers compris) ; `collection` : seulement cette collection de media.json.",
+    "playtime": "temps de jeu cumulé de l'installation, toutes parties, ≥ `seconds`.",
+    "real_time": "horloge de la machine pendant que le jeu est ouvert : `hour_from` ≤ heure < `hour_to`, ou `weekday`.",
+    "apps_opened": "chaque appli `ids` (identifiants de os_app_catalog.gd) a été ouverte au moins une fois.",
+    "browser_sites": "chaque site `ids` (BrowserState.SITES) a été visité au moins une fois.",
+    "counter": "le compteur cumulé `counter` (installation, toutes parties, ne redescend jamais ; un *_max garde le plus haut atteint) vaut au moins `min`."
+  },
+  "languages": [
+    "en"
+  ],
+  "categories": [
+    {
+      "id": "story",
+      "name": {
+        "en": "Story"
+      }
+    },
+    {
+      "id": "lucia",
+      "name": {
+        "en": "Lucia"
+      }
+    },
+    {
+      "id": "nier",
+      "name": {
+        "en": "NieR"
+      }
+    },
+    {
+      "id": "ruth",
+      "name": {
+        "en": "Ruth"
+      }
+    },
+    {
+      "id": "money",
+      "name": {
+        "en": "Money"
+      }
+    },
+    {
+      "id": "novacoin",
+      "name": {
+        "en": "NovaCoins"
+      }
+    },
+    {
+      "id": "freelance",
+      "name": {
+        "en": "Freelance"
+      }
+    },
+    {
+      "id": "casino",
+      "name": {
+        "en": "Casino"
+      }
+    },
+    {
+      "id": "crypto",
+      "name": {
+        "en": "Crypto"
+      }
+    },
+    {
+      "id": "gallery",
+      "name": {
+        "en": "Gallery"
+      }
+    },
+    {
+      "id": "time",
+      "name": {
+        "en": "Playtime"
+      }
+    },
+    {
+      "id": "apps",
+      "name": {
+        "en": "Apps"
+      }
+    },
+    {
+      "id": "meta",
+      "name": {
+        "en": "Achievements"
+      }
+    }
+  ],
+  "achievements": [
+    {
+      "id": "story_choices_50",
+      "category": "story",
+      "secret": false,
+      "tier": "public",
+      "condition": "50 choix faits, toutes parties confondues (compteur story_choices).",
+      "measure": {
+        "kind": "counter",
+        "counter": "story_choices",
+        "min": 50
+      },
+      "name": {
+        "en": "Decision made"
+      },
+      "description": {
+        "en": "Make 50 choices in conversations."
+      }
+    },
+    {
+      "id": "money_10k",
+      "category": "money",
+      "secret": false,
+      "tier": "public",
+      "condition": "Solde du compte principal (mc_main) + enveloppes d'épargne, MOINS tout ce que le Super pouvoir des Réglages a versé dans cette partie, ≥ 10 000 €.",
+      "measure": {
+        "kind": "wallet_balance",
+        "min": 10000,
+        "without_cheat": true
+      },
+      "name": {
+        "en": "Now we're talking"
+      },
+      "description": {
+        "en": "Have €10,000 in your account, without the superpower."
+      }
+    },
+    {
+      "id": "money_100k",
+      "category": "money",
+      "secret": false,
+      "tier": "public",
+      "condition": "Solde du compte principal (mc_main) + enveloppes d'épargne, MOINS tout ce que le Super pouvoir des Réglages a versé dans cette partie, ≥ 100 000 €.",
+      "measure": {
+        "kind": "wallet_balance",
+        "min": 100000,
+        "without_cheat": true
+      },
+      "name": {
+        "en": "Six figures"
+      },
+      "description": {
+        "en": "Have €100,000 in your account, without the superpower."
+      }
+    },
+    {
+      "id": "money_1m",
+      "category": "money",
+      "secret": false,
+      "tier": "public",
+      "condition": "Solde du compte principal (mc_main) + enveloppes d'épargne, MOINS tout ce que le Super pouvoir des Réglages a versé dans cette partie, ≥ 1 000 000 €. Réalisable surtout par la crypto, le jeu ouvert longtemps.",
+      "measure": {
+        "kind": "wallet_balance",
+        "min": 1000000,
+        "without_cheat": true
+      },
+      "name": {
+        "en": "Millionaire, no cheats"
+      },
+      "description": {
+        "en": "Have €1,000,000 in your account, without the superpower."
+      }
+    },
+    {
+      "id": "money_broke",
+      "category": "money",
+      "secret": false,
+      "tier": "public",
+      "condition": "Solde du compte principal (mc_main) < 10 €, à n'importe quel moment.",
+      "measure": {
+        "kind": "wallet_balance",
+        "below": 10
+      },
+      "name": {
+        "en": "Flat broke"
+      },
+      "description": {
+        "en": "Drop below €10 in your account."
+      }
+    },
+    {
+      "id": "money_pot",
+      "category": "money",
+      "secret": false,
+      "tier": "public",
+      "condition": "WalletState.create_pot réussi (compteur wallet_pots_created ≥ 1).",
+      "measure": {
+        "kind": "counter",
+        "counter": "wallet_pots_created",
+        "min": 1
+      },
+      "name": {
+        "en": "Rainy-day fund"
+      },
+      "description": {
+        "en": "Create a savings pot in Wallet."
+      }
+    },
+    {
+      "id": "money_pot_goal",
+      "category": "money",
+      "secret": false,
+      "tier": "public",
+      "condition": "Une enveloppe atteint son objectif après un dépôt (compteur wallet_pot_goals_reached ≥ 1).",
+      "measure": {
+        "kind": "counter",
+        "counter": "wallet_pot_goals_reached",
+        "min": 1
+      },
+      "name": {
+        "en": "Goal reached"
+      },
+      "description": {
+        "en": "Fill a savings pot all the way to its goal."
+      }
+    },
+    {
+      "id": "money_freeze",
+      "category": "money",
+      "secret": false,
+      "tier": "public",
+      "condition": "set_card_frozen(vrai) appelé par le joueur (compteur wallet_card_frozen ≥ 1).",
+      "measure": {
+        "kind": "counter",
+        "counter": "wallet_card_frozen",
+        "min": 1
+      },
+      "name": {
+        "en": "Card on ice"
+      },
+      "description": {
+        "en": "Freeze your bank card."
+      }
+    },
+    {
+      "id": "money_budget",
+      "category": "money",
+      "secret": false,
+      "tier": "public",
+      "condition": "set_budget avec un montant > 0 (compteur wallet_budgets_set ≥ 1).",
+      "measure": {
+        "kind": "counter",
+        "counter": "wallet_budgets_set",
+        "min": 1
+      },
+      "name": {
+        "en": "Human spreadsheet"
+      },
+      "description": {
+        "en": "Set a budget for a spending category."
+      }
+    },
+    {
+      "id": "money_cheat",
+      "category": "money",
+      "secret": false,
+      "tier": "public",
+      "condition": "Bouton « + 1 000 € » des Réglages (Salary.grant) (compteur cheat_uses ≥ 1).",
+      "measure": {
+        "kind": "counter",
+        "counter": "cheat_uses",
+        "min": 1
+      },
+      "name": {
+        "en": "Magic money"
+      },
+      "description": {
+        "en": "Use the superpower in Settings."
+      }
+    },
+    {
+      "id": "money_printer",
+      "category": "money",
+      "secret": false,
+      "tier": "public",
+      "condition": "Compteur cheat_uses ≥ 25.",
+      "measure": {
+        "kind": "counter",
+        "counter": "cheat_uses",
+        "min": 25
+      },
+      "name": {
+        "en": "Money printer go brrr"
+      },
+      "description": {
+        "en": "Use the superpower 25 times."
+      }
+    },
+    {
+      "id": "nova_linked",
+      "category": "novacoin",
+      "secret": false,
+      "tier": "public",
+      "condition": "NovaCoin.linked = vrai (lien /coins link réussi).",
+      "measure": {
+        "kind": "novacoin_linked"
+      },
+      "name": {
+        "en": "Plugged in"
+      },
+      "description": {
+        "en": "Link your game to Discord with /coins link."
+      }
+    },
+    {
+      "id": "nova_10k",
+      "category": "novacoin",
+      "secret": false,
+      "tier": "public",
+      "condition": "Solde NovaCoin lu sur le serveur ≥ 10 000 (jeu lié).",
+      "measure": {
+        "kind": "novacoin_balance",
+        "min": 10000
+      },
+      "name": {
+        "en": "Piggy bank's full"
+      },
+      "description": {
+        "en": "Have 10,000 NovaCoins on Discord."
+      }
+    },
+    {
+      "id": "nova_100k",
+      "category": "novacoin",
+      "secret": false,
+      "tier": "public",
+      "condition": "Solde NovaCoin lu sur le serveur ≥ 100 000 (jeu lié).",
+      "measure": {
+        "kind": "novacoin_balance",
+        "min": 100000
+      },
+      "name": {
+        "en": "Discord tycoon"
+      },
+      "description": {
+        "en": "Have 100,000 NovaCoins on Discord."
+      }
+    },
+    {
+      "id": "nova_1m",
+      "category": "novacoin",
+      "secret": false,
+      "tier": "public",
+      "condition": "Solde NovaCoin lu sur le serveur ≥ 1 000 000 (jeu lié).",
+      "measure": {
+        "kind": "novacoin_balance",
+        "min": 1000000
+      },
+      "name": {
+        "en": "You are the bank"
+      },
+      "description": {
+        "en": "Have 1,000,000 NovaCoins on Discord."
+      }
+    },
+    {
+      "id": "shop_first",
+      "category": "novacoin",
+      "secret": false,
+      "tier": "public",
+      "condition": "NovaShop.pull réussi (compteur shop_pulls ≥ 1).",
+      "measure": {
+        "kind": "counter",
+        "counter": "shop_pulls",
+        "min": 1
+      },
+      "name": {
+        "en": "First pull"
+      },
+      "description": {
+        "en": "Do a pull in the NovaShop."
+      }
+    },
+    {
+      "id": "shop_50",
+      "category": "novacoin",
+      "secret": false,
+      "tier": "public",
+      "condition": "Compteur shop_pulls ≥ 50.",
+      "measure": {
+        "kind": "counter",
+        "counter": "shop_pulls",
+        "min": 50
+      },
+      "name": {
+        "en": "Just one more pull"
+      },
+      "description": {
+        "en": "Do 50 pulls in the NovaShop."
+      }
+    },
+    {
+      "id": "shop_legendary",
+      "category": "novacoin",
+      "secret": false,
+      "tier": "public",
+      "condition": "Un tirage révèle une image de rareté « legendaire » (compteur shop_legendaries ≥ 1).",
+      "measure": {
+        "kind": "counter",
+        "counter": "shop_legendaries",
+        "min": 1
+      },
+      "name": {
+        "en": "Golden touch"
+      },
+      "description": {
+        "en": "Pull a legendary picture."
+      }
+    },
+    {
+      "id": "shop_dupes",
+      "category": "novacoin",
+      "secret": false,
+      "tier": "public",
+      "condition": "NovaShop.sell_duplicates réussi (compteur shop_dupes_sold ≥ 1).",
+      "measure": {
+        "kind": "counter",
+        "counter": "shop_dupes_sold",
+        "min": 1
+      },
+      "name": {
+        "en": "Reseller"
+      },
+      "description": {
+        "en": "Sell your duplicates in the NovaShop."
+      }
+    },
+    {
+      "id": "shop_free",
+      "category": "novacoin",
+      "secret": false,
+      "tier": "public",
+      "condition": "Un tirage fait avec use_free = vrai (compteur shop_free_pulls ≥ 1).",
+      "measure": {
+        "kind": "counter",
+        "counter": "shop_free_pulls",
+        "min": 1
+      },
+      "name": {
+        "en": "On the house"
+      },
+      "description": {
+        "en": "Use your free pull."
+      }
+    },
+    {
+      "id": "shop_complete",
+      "category": "novacoin",
+      "secret": false,
+      "tier": "public",
+      "condition": "remaining_of(personnage) = 0 pour au moins un personnage (compteur shop_collections_complete ≥ 1).",
+      "measure": {
+        "kind": "counter",
+        "counter": "shop_collections_complete",
+        "min": 1
+      },
+      "name": {
+        "en": "Full set"
+      },
+      "description": {
+        "en": "Own every picture of one girl in the NovaShop."
+      }
+    },
+    {
+      "id": "fl_open",
+      "category": "freelance",
+      "secret": false,
+      "tier": "public",
+      "condition": "FreelanceState.publish (compteur freelance_published ≥ 1).",
+      "measure": {
+        "kind": "counter",
+        "counter": "freelance_published",
+        "min": 1
+      },
+      "name": {
+        "en": "Open for business"
+      },
+      "description": {
+        "en": "Publish your listing on Fivurr."
+      }
+    },
+    {
+      "id": "fl_first",
+      "category": "freelance",
+      "secret": false,
+      "tier": "public",
+      "condition": "Une livraison payée (statut paid) (compteur freelance_delivered ≥ 1).",
+      "measure": {
+        "kind": "counter",
+        "counter": "freelance_delivered",
+        "min": 1
+      },
+      "name": {
+        "en": "First client"
+      },
+      "description": {
+        "en": "Deliver a website to a client, and get paid."
+      }
+    },
+    {
+      "id": "fl_10",
+      "category": "freelance",
+      "secret": false,
+      "tier": "public",
+      "condition": "Compteur freelance_delivered ≥ 10, toutes parties confondues.",
+      "measure": {
+        "kind": "counter",
+        "counter": "freelance_delivered",
+        "min": 10
+      },
+      "name": {
+        "en": "Word of mouth"
+      },
+      "description": {
+        "en": "Deliver 10 paid websites."
+      }
+    },
+    {
+      "id": "fl_100",
+      "category": "freelance",
+      "secret": false,
+      "tier": "public",
+      "condition": "Compteur freelance_delivered ≥ 100, toutes parties confondues.",
+      "measure": {
+        "kind": "counter",
+        "counter": "freelance_delivered",
+        "min": 100
+      },
+      "name": {
+        "en": "A hundred clients, zero holidays"
+      },
+      "description": {
+        "en": "Deliver 100 paid websites, across all your playthroughs."
+      }
+    },
+    {
+      "id": "fl_five_stars",
+      "category": "freelance",
+      "secret": false,
+      "tier": "public",
+      "condition": "Une livraison sans aucune erreur (5 étoiles) (compteur freelance_five_stars ≥ 1).",
+      "measure": {
+        "kind": "counter",
+        "counter": "freelance_five_stars",
+        "min": 1
+      },
+      "name": {
+        "en": "Five stars"
+      },
+      "description": {
+        "en": "Get a 5-star rating from a client."
+      }
+    },
+    {
+      "id": "fl_favourite",
+      "category": "freelance",
+      "secret": false,
+      "tier": "public",
+      "condition": "Compteur freelance_five_stars ≥ 25.",
+      "measure": {
+        "kind": "counter",
+        "counter": "freelance_five_stars",
+        "min": 25
+      },
+      "name": {
+        "en": "Fivurr's favourite"
+      },
+      "description": {
+        "en": "Get 25 five-star ratings."
+      }
+    },
+    {
+      "id": "fl_flawless",
+      "category": "freelance",
+      "secret": false,
+      "tier": "public",
+      "condition": "10 livraisons consécutives à 5 étoiles, sans livraison ratée, chrono dépassé ni annulation entre deux (compteur freelance_clean_streak_max ≥ 10).",
+      "measure": {
+        "kind": "counter",
+        "counter": "freelance_clean_streak_max",
+        "min": 10
+      },
+      "name": {
+        "en": "Flawless"
+      },
+      "description": {
+        "en": "Deliver 10 websites in a row without a single mistake."
+      }
+    },
+    {
+      "id": "fl_rent",
+      "category": "freelance",
+      "secret": false,
+      "tier": "public",
+      "condition": "Somme versée par les clients ≥ 5 000 €, toutes parties confondues (compteur freelance_earned).",
+      "measure": {
+        "kind": "counter",
+        "counter": "freelance_earned",
+        "min": 5000
+      },
+      "name": {
+        "en": "Pays the rent"
+      },
+      "description": {
+        "en": "Earn €5,000 on Fivurr."
+      }
+    },
+    {
+      "id": "fl_in_demand",
+      "category": "freelance",
+      "secret": false,
+      "tier": "public",
+      "condition": "FreelanceState.reputation = 1,0 dans une partie (compteur freelance_reputation_max, en centièmes, ≥ 100).",
+      "measure": {
+        "kind": "counter",
+        "counter": "freelance_reputation_max",
+        "min": 100
+      },
+      "name": {
+        "en": "In high demand"
+      },
+      "description": {
+        "en": "Max out your Fivurr reputation."
+      }
+    },
+    {
+      "id": "fl_saved_by_the_bell",
+      "category": "freelance",
+      "secret": false,
+      "tier": "public",
+      "condition": "Une demande créée par le secours « fauché » de FreelanceState.advance (solde < 150 €, rien en attente) (compteur freelance_rescues ≥ 1).",
+      "measure": {
+        "kind": "counter",
+        "counter": "freelance_rescues",
+        "min": 1
+      },
+      "name": {
+        "en": "Saved by the bell"
+      },
+      "description": {
+        "en": "Get a client request right when your account drops below €150."
+      }
+    },
+    {
+      "id": "fl_timed_out",
+      "category": "freelance",
+      "secret": false,
+      "tier": "public",
+      "condition": "Un chantier passe au statut expired (chrono de 30 s écoulé) (compteur freelance_timed_out ≥ 1).",
+      "measure": {
+        "kind": "counter",
+        "counter": "freelance_timed_out",
+        "min": 1
+      },
+      "name": {
+        "en": "The client is still waiting"
+      },
+      "description": {
+        "en": "Let a job's timer run out: the client leaves without paying."
+      }
+    },
+    {
+      "id": "fl_comic_sans",
+      "category": "freelance",
+      "secret": false,
+      "tier": "public",
+      "condition": "Une livraison avec 3 erreurs ou plus (statut cancelled) (compteur freelance_cancelled ≥ 1).",
+      "measure": {
+        "kind": "counter",
+        "counter": "freelance_cancelled",
+        "min": 1
+      },
+      "name": {
+        "en": "Comic Sans special"
+      },
+      "description": {
+        "en": "Deliver a website so bad the client pays nothing."
+      }
+    },
+    {
+      "id": "fl_declined",
+      "category": "freelance",
+      "secret": false,
+      "tier": "public",
+      "condition": "FreelanceState.refuse (bouton Decline du Mail) (compteur freelance_refused ≥ 1).",
+      "measure": {
+        "kind": "counter",
+        "counter": "freelance_refused",
+        "min": 1
+      },
+      "name": {
+        "en": "Not my thing"
+      },
+      "description": {
+        "en": "Turn down a client request."
+      }
+    },
+    {
+      "id": "fl_left_on_read",
+      "category": "freelance",
+      "secret": false,
+      "tier": "public",
+      "condition": "Une proposition jamais acceptée effacée au bout de 2 jours (_purge_expired) (compteur freelance_ghosted ≥ 1).",
+      "measure": {
+        "kind": "counter",
+        "counter": "freelance_ghosted",
+        "min": 1
+      },
+      "name": {
+        "en": "Left on read"
+      },
+      "description": {
+        "en": "Ignore a client request long enough that they go elsewhere."
+      }
+    },
+    {
+      "id": "cas_spin",
+      "category": "casino",
+      "secret": false,
+      "tier": "public",
+      "condition": "Un tour de roulette réglé (spin_finished ok) (compteur roulette_spins ≥ 1).",
+      "measure": {
+        "kind": "counter",
+        "counter": "roulette_spins",
+        "min": 1
+      },
+      "name": {
+        "en": "No more bets"
+      },
+      "description": {
+        "en": "Spin the NovaCasino roulette wheel."
+      }
+    },
+    {
+      "id": "cas_regular",
+      "category": "casino",
+      "secret": false,
+      "tier": "public",
+      "condition": "Compteur roulette_spins ≥ 100.",
+      "measure": {
+        "kind": "counter",
+        "counter": "roulette_spins",
+        "min": 100
+      },
+      "name": {
+        "en": "Casino regular"
+      },
+      "description": {
+        "en": "Play 100 roulette spins."
+      }
+    },
+    {
+      "id": "cas_straight",
+      "category": "casino",
+      "secret": false,
+      "tier": "public",
+      "condition": "Le numéro sorti est celui d'une mise « plein » du joueur (compteur roulette_straight_wins ≥ 1).",
+      "measure": {
+        "kind": "counter",
+        "counter": "roulette_straight_wins",
+        "min": 1
+      },
+      "name": {
+        "en": "Bullseye"
+      },
+      "description": {
+        "en": "Win a bet on a single number at roulette."
+      }
+    },
+    {
+      "id": "cas_zero",
+      "category": "casino",
+      "secret": false,
+      "tier": "public",
+      "condition": "Un tour de roulette sort le 0 (compteur roulette_zero_seen ≥ 1).",
+      "measure": {
+        "kind": "counter",
+        "counter": "roulette_zero_seen",
+        "min": 1
+      },
+      "name": {
+        "en": "Big fat zero"
+      },
+      "description": {
+        "en": "The ball lands on 0."
+      }
+    },
+    {
+      "id": "cas_first_hand",
+      "category": "casino",
+      "secret": false,
+      "tier": "public",
+      "condition": "Une main de blackjack réglée (compteur blackjack_hands ≥ 1).",
+      "measure": {
+        "kind": "counter",
+        "counter": "blackjack_hands",
+        "min": 1
+      },
+      "name": {
+        "en": "Green felt"
+      },
+      "description": {
+        "en": "Play your first hand of blackjack."
+      }
+    },
+    {
+      "id": "cas_blackjack",
+      "category": "casino",
+      "secret": false,
+      "tier": "public",
+      "condition": "Une main avec blackjack naturel (outcome blackjack) (compteur blackjack_naturals ≥ 1).",
+      "measure": {
+        "kind": "counter",
+        "counter": "blackjack_naturals",
+        "min": 1
+      },
+      "name": {
+        "en": "Blackjack!"
+      },
+      "description": {
+        "en": "Hit 21 with your first two cards."
+      }
+    },
+    {
+      "id": "cas_double",
+      "category": "casino",
+      "secret": false,
+      "tier": "public",
+      "condition": "Une main doublée par le joueur, outcome win (compteur blackjack_double_wins ≥ 1).",
+      "measure": {
+        "kind": "counter",
+        "counter": "blackjack_double_wins",
+        "min": 1
+      },
+      "name": {
+        "en": "Double or nothing"
+      },
+      "description": {
+        "en": "Double down at blackjack and win the hand."
+      }
+    },
+    {
+      "id": "cas_split",
+      "category": "casino",
+      "secret": false,
+      "tier": "public",
+      "condition": "Action split jouée (compteur blackjack_splits ≥ 1).",
+      "measure": {
+        "kind": "counter",
+        "counter": "blackjack_splits",
+        "min": 1
+      },
+      "name": {
+        "en": "Split decision"
+      },
+      "description": {
+        "en": "Split a pair at blackjack."
+      }
+    },
+    {
+      "id": "cas_bust",
+      "category": "casino",
+      "secret": false,
+      "tier": "public",
+      "condition": "Dix mains du joueur à plus de 21 (bust) (compteur blackjack_busts ≥ 10).",
+      "measure": {
+        "kind": "counter",
+        "counter": "blackjack_busts",
+        "min": 10
+      },
+      "name": {
+        "en": "Hit me… again"
+      },
+      "description": {
+        "en": "Bust 10 times at blackjack."
+      }
+    },
+    {
+      "id": "cas_card_counter",
+      "category": "casino",
+      "secret": false,
+      "tier": "public",
+      "condition": "Compteur blackjack_hands ≥ 100.",
+      "measure": {
+        "kind": "counter",
+        "counter": "blackjack_hands",
+        "min": 100
+      },
+      "name": {
+        "en": "Card counter"
+      },
+      "description": {
+        "en": "Play 100 hands of blackjack."
+      }
+    },
+    {
+      "id": "cas_jackpot",
+      "category": "casino",
+      "secret": false,
+      "tier": "public",
+      "condition": "Un seul gain (tour de roulette ou main de blackjack) ≥ 5 000 NovaCoins (compteur casino_biggest_payout).",
+      "measure": {
+        "kind": "counter",
+        "counter": "casino_biggest_payout",
+        "min": 5000
+      },
+      "name": {
+        "en": "Jackpot"
+      },
+      "description": {
+        "en": "Win 5,000 NovaCoins in one go at the casino."
+      }
+    },
+    {
+      "id": "cas_house_wins",
+      "category": "casino",
+      "secret": false,
+      "tier": "public",
+      "condition": "Somme des mises perdues (roulette + blackjack) ≥ 10 000 (compteur casino_lost_total).",
+      "measure": {
+        "kind": "counter",
+        "counter": "casino_lost_total",
+        "min": 10000
+      },
+      "name": {
+        "en": "The house always wins"
+      },
+      "description": {
+        "en": "Lose 10,000 NovaCoins at the casino, all told."
+      }
+    },
+    {
+      "id": "cas_wiped_out",
+      "category": "casino",
+      "secret": false,
+      "tier": "public",
+      "condition": "Après une perte au casino, solde NovaCoin < mise minimale (10) (compteur casino_broke ≥ 1).",
+      "measure": {
+        "kind": "counter",
+        "counter": "casino_broke",
+        "min": 1
+      },
+      "name": {
+        "en": "All in, all gone"
+      },
+      "description": {
+        "en": "Lose at the casino until you can't place a bet anymore."
+      }
+    },
+    {
+      "id": "cr_first",
+      "category": "crypto",
+      "secret": false,
+      "tier": "public",
+      "condition": "CryptoState.buy réussi (compteur crypto_trades ≥ 1).",
+      "measure": {
+        "kind": "counter",
+        "counter": "crypto_trades",
+        "min": 1
+      },
+      "name": {
+        "en": "Baby steps on the blockchain"
+      },
+      "description": {
+        "en": "Buy your first crypto."
+      }
+    },
+    {
+      "id": "cr_couch_trader",
+      "category": "crypto",
+      "secret": false,
+      "tier": "public",
+      "condition": "Compteur crypto_trades ≥ 100 (achats + ventes, toutes parties).",
+      "measure": {
+        "kind": "counter",
+        "counter": "crypto_trades",
+        "min": 100
+      },
+      "name": {
+        "en": "Couch trader"
+      },
+      "description": {
+        "en": "Make 100 buy or sell trades."
+      }
+    },
+    {
+      "id": "cr_genius",
+      "category": "crypto",
+      "secret": false,
+      "tier": "public",
+      "condition": "Une vente dont le gain réalisé ≥ 1 000 € (compteur crypto_best_trade_profit).",
+      "measure": {
+        "kind": "counter",
+        "counter": "crypto_best_trade_profit",
+        "min": 1000
+      },
+      "name": {
+        "en": "Stroke of genius"
+      },
+      "description": {
+        "en": "Make €1,000 profit on a single sale."
+      }
+    },
+    {
+      "id": "cr_bought_top",
+      "category": "crypto",
+      "secret": false,
+      "tier": "public",
+      "condition": "Une vente dont la perte réalisée ≥ 500 € (compteur crypto_worst_trade_loss).",
+      "measure": {
+        "kind": "counter",
+        "counter": "crypto_worst_trade_loss",
+        "min": 500
+      },
+      "name": {
+        "en": "Bought the top"
+      },
+      "description": {
+        "en": "Lose €500 on a single sale."
+      }
+    },
+    {
+      "id": "cr_doge",
+      "category": "crypto",
+      "secret": false,
+      "tier": "public",
+      "condition": "Quantité de DGX détenue ≥ 100 000 (compteur crypto_max_dgx_held).",
+      "measure": {
+        "kind": "counter",
+        "counter": "crypto_max_dgx_held",
+        "min": 100000
+      },
+      "name": {
+        "en": "Much coin, very hodl"
+      },
+      "description": {
+        "en": "Hold 100,000 Dogex."
+      }
+    },
+    {
+      "id": "cr_baskets",
+      "category": "crypto",
+      "secret": false,
+      "tier": "public",
+      "condition": "Six pièces avec une quantité > 0 au même moment (compteur crypto_max_coins_held ≥ 6).",
+      "measure": {
+        "kind": "counter",
+        "counter": "crypto_max_coins_held",
+        "min": 6
+      },
+      "name": {
+        "en": "Eggs in every basket"
+      },
+      "description": {
+        "en": "Hold all six cryptos at the same time."
+      }
+    },
+    {
+      "id": "cr_whale",
+      "category": "crypto",
+      "secret": false,
+      "tier": "public",
+      "condition": "get_portfolio_value ≥ 100 000 € (compteur crypto_portfolio_value_max).",
+      "measure": {
+        "kind": "counter",
+        "counter": "crypto_portfolio_value_max",
+        "min": 100000
+      },
+      "name": {
+        "en": "Crypto whale"
+      },
+      "description": {
+        "en": "Grow your crypto portfolio to €100,000."
+      }
+    },
+    {
+      "id": "cr_alert",
+      "category": "crypto",
+      "secret": false,
+      "tier": "public",
+      "condition": "CryptoState.add_alert réussi (compteur crypto_alerts_set ≥ 1).",
+      "measure": {
+        "kind": "counter",
+        "counter": "crypto_alerts_set",
+        "min": 1
+      },
+      "name": {
+        "en": "Wake me up when it pumps"
+      },
+      "description": {
+        "en": "Set a price alert."
+      }
+    },
+    {
+      "id": "cr_patience",
+      "category": "crypto",
+      "secret": false,
+      "tier": "public",
+      "condition": "Un ordre placé avec place_order est exécuté par _process_orders (compteur crypto_orders_filled ≥ 1).",
+      "measure": {
+        "kind": "counter",
+        "counter": "crypto_orders_filled",
+        "min": 1
+      },
+      "name": {
+        "en": "Patience pays"
+      },
+      "description": {
+        "en": "Get a limit or stop order filled."
+      }
+    },
+    {
+      "id": "cr_fees",
+      "category": "crypto",
+      "secret": false,
+      "tier": "public",
+      "condition": "Somme des frais payés ≥ 100 € (compteur crypto_fees_paid).",
+      "measure": {
+        "kind": "counter",
+        "counter": "crypto_fees_paid",
+        "min": 100
+      },
+      "name": {
+        "en": "The exchange always wins"
+      },
+      "description": {
+        "en": "Pay €100 in trading fees."
+      }
+    },
+    {
+      "id": "gal_25",
+      "category": "gallery",
+      "secret": false,
+      "tier": "public",
+      "condition": "Photos débloquées dans la galerie (GalleryCollection, union de toutes les parties) ≥ 25.",
+      "measure": {
+        "kind": "gallery_unlocked",
+        "min": 5
+      },
+      "name": {
+        "en": "Camera roll started"
+      },
+      "description": {
+        "en": "Unlock 5 photos."
+      }
+    },
+    {
+      "id": "gal_100",
+      "category": "gallery",
+      "secret": false,
+      "tier": "public",
+      "condition": "Photos débloquées ≥ 100.",
+      "measure": {
+        "kind": "gallery_unlocked",
+        "min": 8
+      },
+      "name": {
+        "en": "A packed album"
+      },
+      "description": {
+        "en": "Unlock 8 photos."
+      }
+    },
+    {
+      "id": "gal_200",
+      "category": "gallery",
+      "secret": false,
+      "tier": "public",
+      "condition": "Photos débloquées ≥ 200 (au 7 nov., environ 239 photos dans le gratuit, réparties sur plusieurs routes).",
+      "measure": {
+        "kind": "gallery_unlocked",
+        "min": 10
+      },
+      "name": {
+        "en": "Storage almost full"
+      },
+      "description": {
+        "en": "Unlock all 10 photos."
+      }
+    },
+    {
+      "id": "gal_access",
+      "category": "gallery",
+      "secret": false,
+      "tier": "public",
+      "condition": "Toutes les photos que le joueur peut avoir avec son palier sont débloquées (scope access, calcul d'Elias).",
+      "measure": {
+        "kind": "gallery_unlocked",
+        "count": "all",
+        "scope": "access"
+      },
+      "name": {
+        "en": "Everything you could see"
+      },
+      "description": {
+        "en": "Unlock every photo your version gives you access to."
+      }
+    },
+    {
+      "id": "gal_all",
+      "category": "gallery",
+      "secret": false,
+      "tier": "supporter",
+      "condition": "Toutes les photos du catalogue complet du jeu (gratuit + paliers 2 et 3) sont débloquées (scope game).",
+      "measure": {
+        "kind": "gallery_unlocked",
+        "count": "all",
+        "scope": "game"
+      },
+      "name": {
+        "en": "Not a single one missing"
+      },
+      "description": {
+        "en": "Unlock every photo in the game."
+      }
+    },
+    {
+      "id": "gal_favourites",
+      "category": "gallery",
+      "secret": false,
+      "tier": "public",
+      "condition": "10 photos favorites en même temps (toggle_media_favorite) (compteur gallery_favorites_max ≥ 10).",
+      "measure": {
+        "kind": "counter",
+        "counter": "gallery_favorites_max",
+        "min": 5
+      },
+      "name": {
+        "en": "My favourites"
+      },
+      "description": {
+        "en": "Add 5 photos to your favourites."
+      }
+    },
+    {
+      "id": "time_1h",
+      "category": "time",
+      "secret": false,
+      "tier": "public",
+      "condition": "Temps de jeu cumulé de l'installation (toutes sauvegardes, jeu ouvert) ≥ 1 h.",
+      "measure": {
+        "kind": "playtime",
+        "seconds": 3600
+      },
+      "name": {
+        "en": "A whole hour"
+      },
+      "description": {
+        "en": "Play for 1 hour, across all your playthroughs."
+      }
+    },
+    {
+      "id": "time_5h",
+      "category": "time",
+      "secret": false,
+      "tier": "public",
+      "condition": "Temps de jeu cumulé de l'installation (toutes sauvegardes, jeu ouvert) ≥ 5 h.",
+      "measure": {
+        "kind": "playtime",
+        "seconds": 18000
+      },
+      "name": {
+        "en": "One more, I swear"
+      },
+      "description": {
+        "en": "Play for 5 hours, across all your playthroughs."
+      }
+    },
+    {
+      "id": "time_20h",
+      "category": "time",
+      "secret": false,
+      "tier": "public",
+      "condition": "Temps de jeu cumulé de l'installation (toutes sauvegardes, jeu ouvert) ≥ 20 h.",
+      "measure": {
+        "kind": "playtime",
+        "seconds": 72000
+      },
+      "name": {
+        "en": "Phone's overheating"
+      },
+      "description": {
+        "en": "Play for 20 hours, across all your playthroughs."
+      }
+    },
+    {
+      "id": "time_50h",
+      "category": "time",
+      "secret": false,
+      "tier": "public",
+      "condition": "Temps de jeu cumulé de l'installation (toutes sauvegardes, jeu ouvert) ≥ 50 h.",
+      "measure": {
+        "kind": "playtime",
+        "seconds": 180000
+      },
+      "name": {
+        "en": "You should go outside"
+      },
+      "description": {
+        "en": "Play for 50 hours, across all your playthroughs."
+      }
+    },
+    {
+      "id": "time_100h",
+      "category": "time",
+      "secret": false,
+      "tier": "public",
+      "condition": "Temps de jeu cumulé de l'installation (toutes sauvegardes, jeu ouvert) ≥ 100 h.",
+      "measure": {
+        "kind": "playtime",
+        "seconds": 360000
+      },
+      "name": {
+        "en": "Married to your phone"
+      },
+      "description": {
+        "en": "Play for 100 hours, across all your playthroughs."
+      }
+    },
+    {
+      "id": "time_insomniac",
+      "category": "time",
+      "secret": false,
+      "tier": "public",
+      "condition": "Heure de la machine (Time.get_datetime_dict_from_system) de 2 h 00 à 4 h 59, jeu ouvert.",
+      "measure": {
+        "kind": "real_time",
+        "hour_from": 2,
+        "hour_to": 5
+      },
+      "name": {
+        "en": "Insomniac"
+      },
+      "description": {
+        "en": "Play between 2 and 5 a.m."
+      }
+    },
+    {
+      "id": "time_sunday",
+      "category": "time",
+      "secret": false,
+      "tier": "public",
+      "condition": "Jour de la semaine de la machine = dimanche, jeu ouvert.",
+      "measure": {
+        "kind": "real_time",
+        "weekday": "sunday"
+      },
+      "name": {
+        "en": "Sunday ritual"
+      },
+      "description": {
+        "en": "Play on a Sunday, update day."
+      }
+    },
+    {
+      "id": "time_hooked",
+      "category": "time",
+      "secret": false,
+      "tier": "public",
+      "condition": "Nombre de dates réelles différentes où le jeu a été ouvert ≥ 7 (compteur days_played).",
+      "measure": {
+        "kind": "counter",
+        "counter": "days_played",
+        "min": 7
+      },
+      "name": {
+        "en": "Hooked"
+      },
+      "description": {
+        "en": "Play on 7 different days."
+      }
+    },
+    {
+      "id": "app_all",
+      "category": "apps",
+      "secret": false,
+      "tier": "public",
+      "condition": "Chaque appli de la liste ouverte au moins une fois (bureau ou téléphone). Hors liste : GhostLink, le live de Twerch, Contenu Premium et le sélecteur des testeurs, qui dépendent de l'histoire ou du statut.",
+      "measure": {
+        "kind": "apps_opened",
+        "ids": [
+          "messages",
+          "gallery",
+          "quests",
+          "settings",
+          "stats",
+          "story_tree",
+          "wallet",
+          "crypto",
+          "browser",
+          "mail",
+          "wixel",
+          "saves",
+          "slutify",
+          "credits",
+          "discord",
+          "novashop",
+          "novacasino",
+          "twerch",
+          "wallpaper"
+        ]
+      },
+      "name": {
+        "en": "Jack of all apps"
+      },
+      "description": {
+        "en": "Open every app in the game."
+      }
+    },
+    {
+      "id": "app_internet",
+      "category": "apps",
+      "secret": false,
+      "tier": "public",
+      "condition": "Chaque site de BrowserState.SITES visité au moins une fois.",
+      "measure": {
+        "kind": "browser_sites",
+        "ids": [
+          "gogole.com",
+          "onezone.com",
+          "fivurr.com",
+          "doubleline.app",
+          "lustfit.club",
+          "ghostlink.app",
+          "lamazone.com",
+          "kittycoffee.fr"
+        ]
+      },
+      "name": {
+        "en": "Internet explorer"
+      },
+      "description": {
+        "en": "Visit every site in the browser."
+      }
+    },
+    {
+      "id": "app_relations",
+      "category": "apps",
+      "secret": false,
+      "tier": "public",
+      "condition": "Appli « stats » ouverte.",
+      "measure": {
+        "kind": "apps_opened",
+        "ids": [
+          "stats"
+        ]
+      },
+      "name": {
+        "en": "It's complicated"
+      },
+      "description": {
+        "en": "Open the Relationships app."
+      }
+    },
+    {
+      "id": "app_story_tree",
+      "category": "apps",
+      "secret": false,
+      "tier": "public",
+      "condition": "Appli « story_tree » ouverte.",
+      "measure": {
+        "kind": "apps_opened",
+        "ids": [
+          "story_tree"
+        ]
+      },
+      "name": {
+        "en": "Bird's-eye view"
+      },
+      "description": {
+        "en": "Open the Story tree."
+      }
+    },
+    {
+      "id": "app_discord",
+      "category": "apps",
+      "secret": false,
+      "tier": "public",
+      "condition": "Appli « discord » ouverte.",
+      "measure": {
+        "kind": "apps_opened",
+        "ids": [
+          "discord"
+        ]
+      },
+      "name": {
+        "en": "Join the gang"
+      },
+      "description": {
+        "en": "Open the game's Discord app."
+      }
+    },
+    {
+      "id": "app_credits",
+      "category": "apps",
+      "secret": false,
+      "tier": "public",
+      "condition": "Appli « credits » ouverte.",
+      "measure": {
+        "kind": "apps_opened",
+        "ids": [
+          "credits"
+        ]
+      },
+      "name": {
+        "en": "Who made this?"
+      },
+      "description": {
+        "en": "Open the credits."
+      }
+    },
+    {
+      "id": "app_dj",
+      "category": "apps",
+      "secret": false,
+      "tier": "public",
+      "condition": "10 morceaux lancés dans le lecteur (MusicPlayer.play_track ou next) (compteur slutify_tracks ≥ 10).",
+      "measure": {
+        "kind": "counter",
+        "counter": "slutify_tracks",
+        "min": 10
+      },
+      "name": {
+        "en": "Desk DJ"
+      },
+      "description": {
+        "en": "Listen to 10 tracks on Slutify."
+      }
+    },
+    {
+      "id": "app_wallpaper",
+      "category": "apps",
+      "secret": false,
+      "tier": "public",
+      "condition": "Un fond d'écran importé (CustomWallpapers) appliqué (compteur wallpaper_custom_set ≥ 1).",
+      "measure": {
+        "kind": "counter",
+        "counter": "wallpaper_custom_set",
+        "min": 1
+      },
+      "name": {
+        "en": "Interior decorator"
+      },
+      "description": {
+        "en": "Set your own picture as wallpaper."
+      }
+    },
+    {
+      "id": "app_save",
+      "category": "apps",
+      "secret": false,
+      "tier": "public",
+      "condition": "Une sauvegarde manuelle dans l'appli Sauvegardes (compteur saves_manual ≥ 1).",
+      "measure": {
+        "kind": "counter",
+        "counter": "saves_manual",
+        "min": 1
+      },
+      "name": {
+        "en": "Just in case"
+      },
+      "description": {
+        "en": "Make a manual save."
+      }
+    },
+    {
+      "id": "app_load",
+      "category": "apps",
+      "secret": false,
+      "tier": "public",
+      "condition": "Un chargement de sauvegarde depuis l'appli Sauvegardes (compteur saves_loaded ≥ 1).",
+      "measure": {
+        "kind": "counter",
+        "counter": "saves_loaded",
+        "min": 1
+      },
+      "name": {
+        "en": "Rewind"
+      },
+      "description": {
+        "en": "Load an old save."
+      }
+    },
+    {
+      "id": "app_polyglot",
+      "category": "apps",
+      "secret": false,
+      "tier": "public",
+      "condition": "Langue de l'interface ou de l'histoire changée dans les Réglages, seulement quand la valeur change vraiment, pas le réglage relu au démarrage (compteur language_changes ≥ 1).",
+      "measure": {
+        "kind": "counter",
+        "counter": "language_changes",
+        "min": 1
+      },
+      "name": {
+        "en": "Polyglot"
+      },
+      "description": {
+        "en": "Change the game's language."
+      }
+    },
+    {
+      "id": "app_hang_up",
+      "category": "apps",
+      "secret": false,
+      "tier": "public",
+      "condition": "Bouton raccrocher pendant un appel, avant sa dernière réplique (call_overlay.gd, hang_up). Si hang_up est aussi appelé à la fin normale d'un appel, ne pas compter ce cas (compteur calls_hung_up ≥ 1).",
+      "measure": {
+        "kind": "counter",
+        "counter": "calls_hung_up",
+        "min": 1
+      },
+      "name": {
+        "en": "Hang-up artist"
+      },
+      "description": {
+        "en": "Hang up before a call is over."
+      }
+    },
+    {
+      "id": "meta_10",
+      "category": "meta",
+      "secret": false,
+      "tier": "public",
+      "condition": "10 succès débloqués.",
+      "measure": {
+        "kind": "achievement_count",
+        "min": 10
+      },
+      "name": {
+        "en": "Achievement hunter"
+      },
+      "description": {
+        "en": "Unlock 10 achievements."
+      }
+    },
+    {
+      "id": "meta_50",
+      "category": "meta",
+      "secret": false,
+      "tier": "public",
+      "condition": "50 succès débloqués.",
+      "measure": {
+        "kind": "achievement_count",
+        "min": 50
+      },
+      "name": {
+        "en": "Collector"
+      },
+      "description": {
+        "en": "Unlock 50 achievements."
+      }
+    },
+    {
+      "id": "meta_100",
+      "category": "meta",
+      "secret": false,
+      "tier": "public",
+      "condition": "100 succès débloqués (faisable dans le gratuit : 143 succès sur 160 y sont).",
+      "measure": {
+        "kind": "achievement_count",
+        "min": 94
+      },
+      "name": {
+        "en": "Nothing gets past you"
+      },
+      "description": {
+        "en": "Unlock 100 achievements."
+      }
+    },
+    {
+      "id": "meta_all",
+      "category": "meta",
+      "secret": false,
+      "tier": "supporter",
+      "condition": "Tous les succès du catalogue sauf celui-ci sont débloqués.",
+      "measure": {
+        "kind": "achievement_count",
+        "count": "all"
+      },
+      "name": {
+        "en": "Platinum"
+      },
+      "description": {
+        "en": "Unlock every other achievement."
+      }
+    },
+    {
+      "id": "story_lucia_first",
+      "category": "lucia",
+      "secret": false,
+      "tier": "public",
+      "condition": "Le drapeau lnr_lucia_doux ou lnr_lucia_direct est posé : la première réponse à Lucia.",
+      "measure": {
+        "kind": "flags_any",
+        "flags": [
+          "lnr_lucia_doux",
+          "lnr_lucia_direct"
+        ]
+      },
+      "name": {
+        "en": "First message"
+      },
+      "description": {
+        "en": "Answer Lucia on the first morning."
+      }
+    },
+    {
+      "id": "story_lucia_honest",
+      "category": "lucia",
+      "secret": false,
+      "tier": "public",
+      "condition": "Le drapeau lnr_honnete est posé : avoir dit la vérité à Lucia sur son air épuisé.",
+      "measure": {
+        "kind": "flag",
+        "flag": "lnr_honnete"
+      },
+      "name": {
+        "en": "No lying"
+      },
+      "description": {
+        "en": "Tell Lucia she looks exhausted instead of complimenting her."
+      }
+    },
+    {
+      "id": "story_lucia_letter",
+      "category": "nier",
+      "secret": false,
+      "tier": "public",
+      "condition": "Le drapeau lnr_lettre_lue ou lnr_ensemble est posé : la lettre de NieR, lue ou non.",
+      "measure": {
+        "kind": "flags_any",
+        "flags": [
+          "lnr_lettre_lue",
+          "lnr_ensemble"
+        ]
+      },
+      "name": {
+        "en": "The letter"
+      },
+      "description": {
+        "en": "See the second day through."
+      }
+    },
+    {
+      "id": "nier_ruth_named",
+      "category": "nier",
+      "secret": false,
+      "tier": "public",
+      "condition": "Le drapeau lnr_nier_ruth_nomme est posé : avoir prononcé le nom de Ruth devant NieR.",
+      "measure": {
+        "kind": "flag",
+        "flag": "lnr_nier_ruth_nomme"
+      },
+      "name": {
+        "en": "The name he wouldn't say"
+      },
+      "description": {
+        "en": "Say “Ruth” to NieR and watch him nod."
+      }
+    },
+    {
+      "id": "ruth_respected",
+      "category": "ruth",
+      "secret": false,
+      "tier": "public",
+      "condition": "Le drapeau lnr_ruth_respectee est posé : ne rien demander à Ruth.",
+      "measure": {
+        "kind": "flag",
+        "flag": "lnr_ruth_respectee"
+      },
+      "name": {
+        "en": "Asking for nothing"
+      },
+      "description": {
+        "en": "Let her keep her side of the story."
+      }
+    },
+    {
+      "id": "ruth_pushed",
+      "category": "ruth",
+      "secret": true,
+      "tier": "public",
+      "condition": "Le drapeau lnr_ruth_poussee est posé : avoir insisté auprès de Ruth.",
+      "measure": {
+        "kind": "flag",
+        "flag": "lnr_ruth_poussee"
+      },
+      "name": {
+        "en": "Pushing it"
+      },
+      "description": {
+        "en": "Ask anyway, after she said no."
+      }
+    },
+    {
+      "id": "lucia_stayed_home",
+      "category": "lucia",
+      "secret": false,
+      "tier": "public",
+      "condition": "Le drapeau lnr_reste_chez_lui est posé : être resté chez soi le premier soir.",
+      "measure": {
+        "kind": "flag",
+        "flag": "lnr_reste_chez_lui"
+      },
+      "name": {
+        "en": "Staying in"
+      },
+      "description": {
+        "en": "Not go, and regret it a little."
+      }
+    },
+    {
+      "id": "story_both_versions",
+      "category": "story",
+      "secret": false,
+      "tier": "public",
+      "condition": "Le drapeau lnr_ouvre_nier ou lnr_ouvre_ruth est posé : avoir ouvert l'une des deux versions.",
+      "measure": {
+        "kind": "flags_any",
+        "flags": [
+          "lnr_ouvre_nier",
+          "lnr_ouvre_ruth"
+        ]
+      },
+      "name": {
+        "en": "Both versions"
+      },
+      "description": {
+        "en": "Ask Lucia to talk about NieR or Ruth."
+      }
+    },
+    {
+      "id": "lucia_visited",
+      "category": "lucia",
+      "secret": false,
+      "tier": "public",
+      "condition": "Le drapeau lnr_va_chez_lucia est posé : être allé chez Lucia le premier soir.",
+      "measure": {
+        "kind": "flag",
+        "flag": "lnr_va_chez_lucia"
+      },
+      "name": {
+        "en": "At her place"
+      },
+      "description": {
+        "en": "Take the address and go."
+      }
+    },
+    {
+      "id": "lucia_compliment",
+      "category": "lucia",
+      "secret": false,
+      "tier": "public",
+      "condition": "Le drapeau lnr_compliment est posé : avoir complimenté Lucia l’après-midi.",
+      "measure": {
+        "kind": "flag",
+        "flag": "lnr_compliment"
+      },
+      "name": {
+        "en": "The compliment"
+      },
+      "description": {
+        "en": "Tell her she's gorgeous, and make her smile."
+      }
+    },
+    {
+      "id": "nier_silence",
+      "category": "nier",
+      "secret": true,
+      "tier": "public",
+      "condition": "Le drapeau lnr_nier_silence est posé : ne pas nommer Ruth devant NieR.",
+      "measure": {
+        "kind": "flag",
+        "flag": "lnr_nier_silence"
+      },
+      "name": {
+        "en": "The silence"
+      },
+      "description": {
+        "en": "Say nothing, and let him think everyone already knows."
+      }
+    }
+  ]
+}

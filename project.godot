@@ -1,0 +1,47 @@
+; Engine configuration file.
+; It's best edited using the editor UI and not directly,
+; since the parameters that go here are not all obvious.
+;
+; Format:
+;   [section] ; section goes between []
+;   param=value ; assign values to parameters
+
+config_version=5
+
+[application]
+
+config/name="END CHAT"
+config/version="1.0.0"
+run/main_scene="res://src/main.tscn"
+config/use_custom_user_dir=true
+config/custom_user_dir_name="EndChat"
+config/icon="res://assets/app_icons/endchat.png"
+config/features=PackedStringArray("4.7")
+
+[autoload]
+
+GameJournal="*res://src/services/game_journal.gd"
+DeviceDirectory="*res://src/services/device_directory.gd"
+SoundPlayer="*res://src/services/sound_player.gd"
+
+[display]
+
+window/size/viewport_width=1600
+window/size/viewport_height=1000
+window/size/window_width_override=1680
+window/size/window_height_override=1050
+window/stretch/mode="canvas_items"
+window/stretch/aspect="expand"
+
+[editor_overrides]
+
+text_editor/behavior/indent/type=0
+text_editor/behavior/indent/size=4
+
+[rendering]
+
+textures/canvas_textures/default_texture_filter=2
+renderer/rendering_method="gl_compatibility"
+renderer/rendering_method.mobile="gl_compatibility"
+textures/vram_compression/import_etc2_astc=true
+anti_aliasing/quality/msaa_2d=2

@@ -1,0 +1,1432 @@
+{
+	"schema": 1,
+	"start_thread": "mc_lucia",
+	"start_block": "CH0_LUCIA_PAGI",
+	"blocks": {
+		"CH0_LUCIA_PAGI": [
+			{
+				"id": "lcp_001",
+				"kind": "clock_sync",
+				"time": "08:00"
+			},
+			{
+				"id": "lcp_002",
+				"kind": "message",
+				"sender": "lucia_phone",
+				"body": "It's raining again."
+			},
+			{
+				"id": "lcp_003",
+				"kind": "message",
+				"sender": "lucia_phone",
+				"body": "I've been awake since six. Staring at the window like an idiot."
+			},
+			{
+				"id": "lcp_004",
+				"kind": "image",
+				"sender": "lucia_phone",
+				"media_id": "lucia_sofa"
+			},
+			{
+				"id": "lcp_005",
+				"kind": "message",
+				"sender": "lucia_phone",
+				"body": "This is my life this morning."
+			},
+			{
+				"id": "lcp_006",
+				"kind": "monologue",
+				"sender": "mc_main",
+				"body": "Lucia. Silver hair, red eyes, and a way of saying things as if they weighed nothing."
+			},
+			{
+				"id": "lcp_007",
+				"kind": "choice",
+				"options": [
+					{
+						"key": "bonjour",
+						"label": "Morning. Didn't you sleep?",
+						"next": "CH0_PAGI_A"
+					},
+					{
+						"key": "photo",
+						"label": "Send me another photo.",
+						"next": "CH0_PAGI_B"
+					}
+				]
+			}
+		],
+		"CH0_PAGI_A": [
+			{
+				"id": "lpa_001",
+				"kind": "effect",
+				"effect": "set_flag",
+				"args": {
+					"flag": "lnr_lucia_doux",
+					"value": true
+				}
+			},
+			{
+				"id": "lpa_002",
+				"kind": "message",
+				"sender": "lucia_phone",
+				"body": "A little. It happens."
+			},
+			{
+				"id": "lpa_003",
+				"kind": "message",
+				"sender": "lucia_phone",
+				"body": "You're the first person I've spoken to today."
+			},
+			{
+				"id": "lpa_004",
+				"kind": "image",
+				"sender": "lucia_phone",
+				"media_id": "lucia_429"
+			},
+			{
+				"id": "lpa_005",
+				"kind": "message",
+				"sender": "lucia_phone",
+				"body": "Look at what's in my hand."
+			},
+			{
+				"id": "lpa_006",
+				"kind": "message",
+				"sender": "lucia_phone",
+				"body": "I keep it near me. Don't read anything into it."
+			},
+			{
+				"id": "lpa_007",
+				"kind": "route",
+				"thread": "mc_lucia",
+				"block": "CH0_LUCIA_MIDI"
+			}
+		],
+		"CH0_PAGI_B": [
+			{
+				"id": "lpb_001",
+				"kind": "effect",
+				"effect": "set_flag",
+				"args": {
+					"flag": "lnr_lucia_direct",
+					"value": true
+				}
+			},
+			{
+				"id": "lpb_002",
+				"kind": "message",
+				"sender": "lucia_phone",
+				"body": "Already?"
+			},
+			{
+				"id": "lpb_003",
+				"kind": "message",
+				"sender": "lucia_phone",
+				"body": "You don't waste time."
+			},
+			{
+				"id": "lpb_004",
+				"kind": "image",
+				"sender": "lucia_phone",
+				"media_id": "lucia_429"
+			},
+			{
+				"id": "lpb_005",
+				"kind": "message",
+				"sender": "lucia_phone",
+				"body": "Here. But you won't get it for free."
+			},
+			{
+				"id": "lpb_006",
+				"kind": "message",
+				"sender": "lucia_phone",
+				"body": "Nothing is free with me. Remember that."
+			},
+			{
+				"id": "lpb_007",
+				"kind": "route",
+				"thread": "mc_lucia",
+				"block": "CH0_LUCIA_MIDI"
+			}
+		],
+		"CH0_LUCIA_MIDI": [
+			{
+				"id": "lcm_001",
+				"kind": "effect",
+				"effect": "set_flag",
+				"args": {
+					"flag": "lnr_lucia_matin_done",
+					"value": true
+				}
+			},
+			{
+				"id": "lcm_002",
+				"kind": "effect",
+				"effect": "enable_app",
+				"args": {
+					"app": "quests"
+				}
+			},
+			{
+				"id": "lcm_003",
+				"kind": "clock_sync",
+				"time": "12:30"
+			},
+			{
+				"id": "lcm_004",
+				"kind": "message",
+				"sender": "lucia_phone",
+				"body": "I have to tell you something and I need you not to judge."
+			},
+			{
+				"id": "lcm_005",
+				"kind": "message",
+				"sender": "lucia_phone",
+				"body": "There's NieR. And there's Ruth."
+			},
+			{
+				"id": "lcm_006",
+				"kind": "message",
+				"sender": "lucia_phone",
+				"body": "I don't know where I stand in all of it."
+			},
+			{
+				"id": "lcm_007",
+				"kind": "monologue",
+				"sender": "mc_main",
+				"body": "Two names. And she hands them to me without me asking for anything."
+			},
+			{
+				"id": "lcm_008",
+				"kind": "choice",
+				"options": [
+					{
+						"key": "nier",
+						"label": "Tell me about NieR.",
+						"next": "CH0_NIER_OUVRE"
+					},
+					{
+						"key": "ruth",
+						"label": "Tell me about Ruth.",
+						"next": "CH0_RUTH_OUVRE"
+					}
+				]
+			}
+		],
+		"CH0_NIER_OUVRE": [
+			{
+				"id": "lno_001",
+				"kind": "effect",
+				"effect": "set_flag",
+				"args": {
+					"flag": "lnr_ouvre_nier",
+					"value": true
+				}
+			},
+			{
+				"id": "lno_002",
+				"kind": "message",
+				"sender": "lucia_phone",
+				"body": "He'll write to you. He always writes first."
+			},
+			{
+				"id": "lno_003",
+				"kind": "message",
+				"sender": "lucia_phone",
+				"body": "Don't let him tell you it's my fault."
+			},
+			{
+				"id": "lno_004",
+				"kind": "activate",
+				"thread": "mc_nier",
+				"block": "CH0_NIER_SORE"
+			},
+			{
+				"id": "lno_005",
+				"kind": "effect",
+				"effect": "notify",
+				"args": {
+					"thread": "mc_nier"
+				}
+			},
+			{
+				"id": "lno_006",
+				"kind": "route",
+				"thread": "mc_lucia",
+				"block": "CH0_LUCIA_APREM"
+			}
+		],
+		"CH0_RUTH_OUVRE": [
+			{
+				"id": "lro_001",
+				"kind": "effect",
+				"effect": "set_flag",
+				"args": {
+					"flag": "lnr_ouvre_ruth",
+					"value": true
+				}
+			},
+			{
+				"id": "lro_002",
+				"kind": "message",
+				"sender": "lucia_phone",
+				"body": "Ruth won't write to you. She waits for you to come."
+			},
+			{
+				"id": "lro_003",
+				"kind": "message",
+				"sender": "lucia_phone",
+				"body": "She'll be cold. She's always cold."
+			},
+			{
+				"id": "lro_004",
+				"kind": "activate",
+				"thread": "mc_ruth",
+				"block": "CH0_RUTH_MALAM"
+			},
+			{
+				"id": "lro_005",
+				"kind": "effect",
+				"effect": "notify",
+				"args": {
+					"thread": "mc_ruth"
+				}
+			},
+			{
+				"id": "lro_006",
+				"kind": "route",
+				"thread": "mc_lucia",
+				"block": "CH0_LUCIA_APREM"
+			}
+		],
+		"CH0_LUCIA_APREM": [
+			{
+				"id": "lca_001",
+				"kind": "effect",
+				"effect": "set_flag",
+				"args": {
+					"flag": "lnr_lucia_midi_done",
+					"value": true
+				}
+			},
+			{
+				"id": "lca_002",
+				"kind": "clock_sync",
+				"time": "15:10"
+			},
+			{
+				"id": "lca_003",
+				"kind": "image",
+				"sender": "lucia_phone",
+				"media_id": "lucia_blouse"
+			},
+			{
+				"id": "lca_004",
+				"kind": "message",
+				"sender": "lucia_phone",
+				"body": "I went out. I needed air."
+			},
+			{
+				"id": "lca_005",
+				"kind": "message",
+				"sender": "lucia_phone",
+				"body": "Do I look like I'm doing okay?"
+			},
+			{
+				"id": "lca_006",
+				"kind": "choice",
+				"options": [
+					{
+						"key": "belle",
+						"label": "You're gorgeous.",
+						"next": "CH0_APREM_A"
+					},
+					{
+						"key": "vrai",
+						"label": "No. You look exhausted.",
+						"next": "CH0_APREM_B"
+					}
+				]
+			}
+		],
+		"CH0_APREM_A": [
+			{
+				"id": "laa_001",
+				"kind": "effect",
+				"effect": "set_flag",
+				"args": {
+					"flag": "lnr_compliment",
+					"value": true
+				}
+			},
+			{
+				"id": "laa_002",
+				"kind": "message",
+				"sender": "lucia_phone",
+				"body": "You say that to every girl in white."
+			},
+			{
+				"id": "laa_003",
+				"kind": "message",
+				"sender": "lucia_phone",
+				"body": "But it makes me smile. Go on."
+			},
+			{
+				"id": "laa_004",
+				"kind": "route",
+				"thread": "mc_lucia",
+				"block": "CH0_L_AUTRE"
+			}
+		],
+		"CH0_APREM_B": [
+			{
+				"id": "lab_001",
+				"kind": "effect",
+				"effect": "set_flag",
+				"args": {
+					"flag": "lnr_honnete",
+					"value": true
+				}
+			},
+			{
+				"id": "lab_002",
+				"kind": "message",
+				"sender": "lucia_phone",
+				"body": "…"
+			},
+			{
+				"id": "lab_003",
+				"kind": "message",
+				"sender": "lucia_phone",
+				"body": "Thank you."
+			},
+			{
+				"id": "lab_004",
+				"kind": "message",
+				"sender": "lucia_phone",
+				"body": "Nobody tells me that."
+			},
+			{
+				"id": "lab_005",
+				"kind": "route",
+				"thread": "mc_lucia",
+				"block": "CH0_L_AUTRE"
+			}
+		],
+		"CH0_L_AUTRE": [
+			{
+				"id": "laut_001",
+				"kind": "branch",
+				"thread": "mc_lucia",
+				"branches": [
+					{
+						"requirements": [
+							{
+								"flag": "lnr_ouvre_nier",
+								"value": true
+							}
+						],
+						"next": "CH0_OUVRE_RUTH_LATE"
+					},
+					{
+						"requirements": [
+							{
+								"flag": "lnr_ouvre_ruth",
+								"value": true
+							}
+						],
+						"next": "CH0_OUVRE_NIER_LATE"
+					}
+				],
+				"fallback": "CH0_LUCIA_SOIR"
+			}
+		],
+		"CH0_OUVRE_RUTH_LATE": [
+			{
+				"id": "lrl_001",
+				"kind": "message",
+				"sender": "lucia_phone",
+				"body": "Ruth will write to you tonight. She always waits until dark."
+			},
+			{
+				"id": "lrl_002",
+				"kind": "message",
+				"sender": "lucia_phone",
+				"body": "Don't say I didn't warn you."
+			},
+			{
+				"id": "lrl_003",
+				"kind": "activate",
+				"thread": "mc_ruth",
+				"block": "CH0_RUTH_MALAM"
+			},
+			{
+				"id": "lrl_004",
+				"kind": "effect",
+				"effect": "notify",
+				"args": {
+					"thread": "mc_ruth"
+				}
+			},
+			{
+				"id": "lrl_005",
+				"kind": "route",
+				"thread": "mc_lucia",
+				"block": "CH0_LUCIA_SOIR"
+			}
+		],
+		"CH0_OUVRE_NIER_LATE": [
+			{
+				"id": "lnl_001",
+				"kind": "message",
+				"sender": "lucia_phone",
+				"body": "NieR will write to you. He always writes first."
+			},
+			{
+				"id": "lnl_002",
+				"kind": "message",
+				"sender": "lucia_phone",
+				"body": "He'll be careful with you. He's careful with everyone."
+			},
+			{
+				"id": "lnl_003",
+				"kind": "activate",
+				"thread": "mc_nier",
+				"block": "CH0_NIER_SORE"
+			},
+			{
+				"id": "lnl_004",
+				"kind": "effect",
+				"effect": "notify",
+				"args": {
+					"thread": "mc_nier"
+				}
+			},
+			{
+				"id": "lnl_005",
+				"kind": "route",
+				"thread": "mc_lucia",
+				"block": "CH0_LUCIA_SOIR"
+			}
+		],
+		"CH0_NIER_SORE": [
+			{
+				"id": "lns_002",
+				"kind": "message",
+				"sender": "nier_phone",
+				"body": "Hey."
+			},
+			{
+				"id": "lns_003",
+				"kind": "message",
+				"sender": "nier_phone",
+				"body": "Lucia told you about me."
+			},
+			{
+				"id": "lns_004",
+				"kind": "message",
+				"sender": "nier_phone",
+				"body": "I'm not leaving to leave her."
+			},
+			{
+				"id": "lns_005",
+				"kind": "message",
+				"sender": "nier_phone",
+				"body": "I'm leaving because if I stay, I'll end up like her."
+			},
+			{
+				"id": "lns_006",
+				"kind": "monologue",
+				"sender": "mc_main",
+				"body": "He didn't say \"her\". He never needed to say who."
+			},
+			{
+				"id": "lns_007",
+				"kind": "notice",
+				"title": "This answer decides your route",
+				"body": "What you say to NieR now opens one of two routes, and it does not come back. Take your time."
+			},
+			{
+				"id": "lns_008",
+				"kind": "choice",
+				"options": [
+					{
+						"key": "ruth",
+						"label": "Are you talking about Ruth?",
+						"next": "CH0_NIER_RUTH"
+					},
+					{
+						"key": "silence",
+						"label": "I say nothing.",
+						"next": "CH0_NIER_SILENCE"
+					}
+				]
+			}
+		],
+		"CH0_NIER_RUTH": [
+			{
+				"id": "lnr_001",
+				"kind": "effect",
+				"effect": "set_flag",
+				"args": {
+					"flag": "lnr_nier_ruth_nomme",
+					"value": true
+				}
+			},
+			{
+				"id": "lnr_002",
+				"kind": "effect",
+				"effect": "set_flag",
+				"args": {
+					"flag": "lnr_route_verite",
+					"value": true
+				}
+			},
+			{
+				"id": "lnr_003",
+				"kind": "message",
+				"sender": "nier_phone",
+				"body": "You said it."
+			},
+			{
+				"id": "lnr_004",
+				"kind": "message",
+				"sender": "nier_phone",
+				"body": "Yes. Ruth."
+			},
+			{
+				"id": "lnr_005",
+				"kind": "message",
+				"sender": "nier_phone",
+				"body": "Don't tell her I told you."
+			},
+			{
+				"id": "lnr_006",
+				"kind": "message",
+				"sender": "nier_phone",
+				"body": "She'll know anyway. She always knows."
+			},
+			{
+				"id": "lnr_007",
+				"kind": "route",
+				"thread": "mc_nier",
+				"block": "CH0_NIER_FIN"
+			}
+		],
+		"CH0_NIER_SILENCE": [
+			{
+				"id": "lns2_001",
+				"kind": "effect",
+				"effect": "set_flag",
+				"args": {
+					"flag": "lnr_nier_silence",
+					"value": true
+				}
+			},
+			{
+				"id": "lns2_002",
+				"kind": "effect",
+				"effect": "set_flag",
+				"args": {
+					"flag": "lnr_route_silence",
+					"value": true
+				}
+			},
+			{
+				"id": "lns2_003",
+				"kind": "message",
+				"sender": "nier_phone",
+				"body": "You're right to keep quiet."
+			},
+			{
+				"id": "lns2_004",
+				"kind": "message",
+				"sender": "nier_phone",
+				"body": "Everyone already knows anyway."
+			},
+			{
+				"id": "lns2_005",
+				"kind": "message",
+				"sender": "nier_phone",
+				"body": "You're better at this than I expected."
+			},
+			{
+				"id": "lns2_006",
+				"kind": "route",
+				"thread": "mc_nier",
+				"block": "CH0_NIER_FIN"
+			}
+		],
+		"CH0_NIER_FIN": [
+			{
+				"id": "lnf_001",
+				"kind": "message",
+				"sender": "nier_phone",
+				"body": "I'll leave you to it. She'll write to you tonight."
+			},
+			{
+				"id": "lnf_002",
+				"kind": "message",
+				"sender": "nier_phone",
+				"body": "Good luck."
+			}
+		],
+		"CH0_RUTH_MALAM": [
+			{
+				"id": "lrm_002",
+				"kind": "message",
+				"sender": "ruth_phone",
+				"body": "So?"
+			},
+			{
+				"id": "lrm_003",
+				"kind": "message",
+				"sender": "ruth_phone",
+				"body": "You got both versions."
+			},
+			{
+				"id": "lrm_004",
+				"kind": "message",
+				"sender": "ruth_phone",
+				"body": "You're not getting mine."
+			},
+			{
+				"id": "lrm_005",
+				"kind": "monologue",
+				"sender": "mc_main",
+				"body": "She's right. I have nothing to ask her."
+			},
+			{
+				"id": "lrm_006",
+				"kind": "choice",
+				"options": [
+					{
+						"key": "respect",
+						"label": "I'm not asking for anything.",
+						"next": "CH0_RUTH_RESPECTE"
+					},
+					{
+						"key": "push",
+						"label": "I am. One thing only.",
+						"next": "CH0_RUTH_POUSSE"
+					}
+				]
+			}
+		],
+		"CH0_RUTH_RESPECTE": [
+			{
+				"id": "lrr_001",
+				"kind": "effect",
+				"effect": "set_flag",
+				"args": {
+					"flag": "lnr_ruth_respectee",
+					"value": true
+				}
+			},
+			{
+				"id": "lrr_002",
+				"kind": "message",
+				"sender": "ruth_phone",
+				"body": "Good."
+			},
+			{
+				"id": "lrr_003",
+				"kind": "message",
+				"sender": "ruth_phone",
+				"body": "That's the first time anyone's done that."
+			},
+			{
+				"id": "lrr_004",
+				"kind": "route",
+				"thread": "mc_ruth",
+				"block": "CH0_RUTH_FIN"
+			}
+		],
+		"CH0_RUTH_POUSSE": [
+			{
+				"id": "lrp_001",
+				"kind": "effect",
+				"effect": "set_flag",
+				"args": {
+					"flag": "lnr_ruth_poussee",
+					"value": true
+				}
+			},
+			{
+				"id": "lrp_002",
+				"kind": "message",
+				"sender": "ruth_phone",
+				"body": "No."
+			},
+			{
+				"id": "lrp_003",
+				"kind": "message",
+				"sender": "ruth_phone",
+				"body": "You're asking anyway."
+			},
+			{
+				"id": "lrp_004",
+				"kind": "route",
+				"thread": "mc_ruth",
+				"block": "CH0_RUTH_FIN"
+			}
+		],
+		"CH0_RUTH_FIN": [
+			{
+				"id": "lrf_001",
+				"kind": "message",
+				"sender": "ruth_phone",
+				"body": "Good night, you."
+			}
+		],
+		"CH0_LUCIA_SOIR": [
+			{
+				"id": "lcs_001",
+				"kind": "effect",
+				"effect": "set_flag",
+				"args": {
+					"flag": "lnr_lucia_aprem_done",
+					"value": true
+				}
+			},
+			{
+				"id": "lcs_002",
+				"kind": "clock_sync",
+				"time": "22:40"
+			},
+			{
+				"id": "lcs_003",
+				"kind": "image",
+				"sender": "lucia_phone",
+				"media_id": "lucia_cuisine"
+			},
+			{
+				"id": "lcs_004",
+				"kind": "message",
+				"sender": "lucia_phone",
+				"body": "I cooked for myself. First time in weeks."
+			},
+			{
+				"id": "lcs_005",
+				"kind": "message",
+				"sender": "lucia_phone",
+				"body": "What are you doing right now?"
+			},
+			{
+				"id": "lcs_006",
+				"kind": "choice",
+				"options": [
+					{
+						"key": "venir",
+						"label": "I'm coming. Send me the address.",
+						"next": "CH0_LUCIA_VENIR"
+					},
+					{
+						"key": "rester",
+						"label": "I'm staying home tonight.",
+						"next": "CH0_LUCIA_RESTER"
+					}
+				]
+			}
+		],
+		"CH0_LUCIA_VENIR": [
+			{
+				"id": "lcv_001",
+				"kind": "effect",
+				"effect": "set_flag",
+				"args": {
+					"flag": "lnr_va_chez_lucia",
+					"value": true
+				}
+			},
+			{
+				"id": "lcv_002",
+				"kind": "message",
+				"sender": "lucia_phone",
+				"body": "Twenty minutes. I'll wait."
+			},
+			{
+				"id": "lcv_003",
+				"kind": "clock",
+				"from": "22:40",
+				"to": "23:05"
+			},
+			{
+				"id": "lcv_004",
+				"kind": "image",
+				"sender": "lucia_phone",
+				"media_id": "lucia_biblio"
+			},
+			{
+				"id": "lcv_005",
+				"kind": "message",
+				"sender": "lucia_phone",
+				"body": "The door's open. I'm in the back room."
+			},
+			{
+				"id": "lcv_006",
+				"kind": "image",
+				"sender": "lucia_phone",
+				"media_id": "lucia_nuit"
+			},
+			{
+				"id": "lcv_007",
+				"kind": "message",
+				"sender": "lucia_phone",
+				"body": "I didn't ask you over to talk."
+			},
+			{
+				"id": "lcv_008",
+				"kind": "choice",
+				"options": [
+					{
+						"key": "talk",
+						"label": "Then let's not talk.",
+						"next": "CH0_NUIT_1"
+					},
+					{
+						"key": "slow",
+						"label": "Easy. We have time.",
+						"next": "CH0_NUIT_2"
+					}
+				]
+			}
+		],
+		"CH0_LUCIA_RESTER": [
+			{
+				"id": "lcr_001",
+				"kind": "effect",
+				"effect": "set_flag",
+				"args": {
+					"flag": "lnr_reste_chez_lui",
+					"value": true
+				}
+			},
+			{
+				"id": "lcr_002",
+				"kind": "message",
+				"sender": "lucia_phone",
+				"body": "Okay."
+			},
+			{
+				"id": "lcr_003",
+				"kind": "message",
+				"sender": "lucia_phone",
+				"body": "Maybe that's for the best."
+			},
+			{
+				"id": "lcr_004",
+				"kind": "image",
+				"sender": "lucia_phone",
+				"media_id": "lucia_nuit"
+			},
+			{
+				"id": "lcr_005",
+				"kind": "message",
+				"sender": "lucia_phone",
+				"body": "Look at what you're missing."
+			},
+			{
+				"id": "lcr_006",
+				"kind": "route",
+				"thread": "mc_lucia",
+				"block": "CH0_NUIT_2"
+			}
+		],
+		"CH0_NUIT_1": [
+			{
+				"id": "ln1_001",
+				"kind": "image",
+				"sender": "lucia_phone",
+				"media_id": "lucia_nue_01"
+			},
+			{
+				"id": "ln1_002",
+				"kind": "message",
+				"sender": "lucia_phone",
+				"body": "Like this."
+			},
+			{
+				"id": "ln1_003",
+				"kind": "image",
+				"sender": "lucia_phone",
+				"media_id": "lucia_nue_02"
+			},
+			{
+				"id": "ln1_004",
+				"kind": "message",
+				"sender": "lucia_phone",
+				"body": "You're not saying anything?"
+			},
+			{
+				"id": "ln1_005",
+				"kind": "message",
+				"sender": "mc_main",
+				"body": "I'm looking."
+			},
+			{
+				"id": "ln1_006",
+				"kind": "image",
+				"sender": "lucia_phone",
+				"media_id": "lucia_nue_03"
+			},
+			{
+				"id": "ln1_007",
+				"kind": "message",
+				"sender": "lucia_phone",
+				"body": "Come. Now."
+			},
+			{
+				"id": "ln1_008",
+				"kind": "monologue",
+				"sender": "mc_main",
+				"body": "She promised me nothing. Maybe that's what I like."
+			},
+			{
+				"id": "ln1_009",
+				"kind": "route",
+				"thread": "mc_lucia",
+				"block": "CH0_AKHIR"
+			}
+		],
+		"CH0_NUIT_2": [
+			{
+				"id": "ln2_001",
+				"kind": "message",
+				"sender": "lucia_phone",
+				"body": "You're too well-behaved."
+			},
+			{
+				"id": "ln2_002",
+				"kind": "message",
+				"sender": "lucia_phone",
+				"body": "But I like it."
+			},
+			{
+				"id": "ln2_003",
+				"kind": "image",
+				"sender": "lucia_phone",
+				"media_id": "lucia_nue_02"
+			},
+			{
+				"id": "ln2_004",
+				"kind": "message",
+				"sender": "lucia_phone",
+				"body": "Tomorrow. Promise me you'll come back tomorrow."
+			},
+			{
+				"id": "ln2_005",
+				"kind": "route",
+				"thread": "mc_lucia",
+				"block": "CH0_AKHIR"
+			}
+		],
+		"CH0_AKHIR": [
+			{
+				"id": "lka_001",
+				"kind": "effect",
+				"effect": "set_flag",
+				"args": {
+					"flag": "lnr_lucia_soir_done",
+					"value": true
+				}
+			},
+			{
+				"id": "lka_002",
+				"kind": "clock",
+				"from": "23:05",
+				"to": "23:50"
+			},
+			{
+				"id": "lka_003",
+				"kind": "monologue",
+				"sender": "mc_main",
+				"body": "Three people. None of them lied. That's exactly the problem."
+			},
+			{
+				"id": "lka_004",
+				"kind": "call",
+				"caller": "mc_main",
+				"with": "lucia_phone",
+				"minutes": 6,
+				"lines": [
+					{
+						"who": "lucia",
+						"body": "You're still awake."
+					},
+					{
+						"who": "mc",
+						"body": "So are you."
+					},
+					{
+						"who": "lucia",
+						"body": "Ruth came by tonight. She left something for you."
+					},
+					{
+						"who": "mc",
+						"body": "What is it?"
+					},
+					{
+						"who": "lucia",
+						"body": "I didn't open it. She said you'd need it before tomorrow."
+					}
+				]
+			},
+			{
+				"id": "lka_005",
+				"kind": "message",
+				"sender": "lucia_phone",
+				"body": "She left it on my table. I'm sending it now."
+			},
+			{
+				"id": "lka_006",
+				"kind": "link",
+				"sender": "lucia_phone",
+				"body": "GHOSTLINK — PRIVATE BUILD",
+				"url": "ghostlink.app",
+				"blocking": false
+			},
+			{
+				"id": "lka_007",
+				"kind": "effect",
+				"effect": "set_flag",
+				"args": {
+					"flag": "lnr_ghostlink_target",
+					"value": true
+				}
+			},
+			{
+				"id": "lka_008",
+				"kind": "day_end"
+			}
+		],
+		"CH1_LUCIA_MATIN": [
+			{
+				"id": "l1m_001",
+				"kind": "clock_sync",
+				"time": "09:00"
+			},
+			{
+				"id": "l1m_002",
+				"kind": "image",
+				"sender": "lucia_phone",
+				"media_id": "lucia_214"
+			},
+			{
+				"id": "l1m_003",
+				"kind": "message",
+				"sender": "lucia_phone",
+				"body": "You came back."
+			},
+			{
+				"id": "l1m_004",
+				"kind": "message",
+				"sender": "lucia_phone",
+				"body": "NieR left this morning. He left a letter."
+			},
+			{
+				"id": "l1m_005",
+				"kind": "message",
+				"sender": "lucia_phone",
+				"body": "Ruth isn't answering anymore."
+			},
+			{
+				"id": "l1m_006",
+				"kind": "branch",
+				"thread": "mc_lucia",
+				"branches": [
+					{
+						"requirements": [
+							{
+								"flag": "lnr_route_verite",
+								"value": true
+							}
+						],
+						"next": "CH1_VERITE"
+					},
+					{
+						"requirements": [
+							{
+								"flag": "lnr_route_silence",
+								"value": true
+							}
+						],
+						"next": "CH1_SILENCE"
+					}
+				],
+				"fallback": "CH1_SILENCE"
+			}
+		],
+		"CH1_VERITE": [
+			{
+				"id": "l1v_000",
+				"kind": "effect",
+				"effect": "set_flag",
+				"args": {
+					"flag": "lnr_lucia_verite_done",
+					"value": true
+				}
+			},
+			{
+				"id": "l1v_001",
+				"kind": "message",
+				"sender": "lucia_phone",
+				"body": "She asked me if you two had talked."
+			},
+			{
+				"id": "l1v_002",
+				"kind": "message",
+				"sender": "lucia_phone",
+				"body": "I said yes. She went quiet."
+			},
+			{
+				"id": "l1v_003",
+				"kind": "message",
+				"sender": "lucia_phone",
+				"body": "She knows you told him about her."
+			},
+			{
+				"id": "l1v_004",
+				"kind": "route",
+				"thread": "mc_lucia",
+				"block": "CH1_SURAT"
+			}
+		],
+		"CH1_SILENCE": [
+			{
+				"id": "l1s_000",
+				"kind": "effect",
+				"effect": "set_flag",
+				"args": {
+					"flag": "lnr_lucia_silence_done",
+					"value": true
+				}
+			},
+			{
+				"id": "l1s_001",
+				"kind": "message",
+				"sender": "lucia_phone",
+				"body": "She doesn't know what you said to him."
+			},
+			{
+				"id": "l1s_002",
+				"kind": "message",
+				"sender": "lucia_phone",
+				"body": "I don't either. I didn't ask."
+			},
+			{
+				"id": "l1s_003",
+				"kind": "route",
+				"thread": "mc_lucia",
+				"block": "CH1_SURAT"
+			}
+		],
+		"CH1_SURAT": [
+			{
+				"id": "l1s2_001",
+				"kind": "message",
+				"sender": "lucia_phone",
+				"body": "Do you want me to read it to you?"
+			},
+			{
+				"id": "l1s2_002",
+				"kind": "choice",
+				"options": [
+					{
+						"key": "lire",
+						"label": "Read me the letter.",
+						"next": "CH1_LETTRE"
+					},
+					{
+						"key": "venir",
+						"label": "I'm coming. We'll read it together.",
+						"next": "CH1_ENSEMBLE"
+					}
+				]
+			}
+		],
+		"CH1_LETTRE": [
+			{
+				"id": "l1l_001",
+				"kind": "effect",
+				"effect": "set_flag",
+				"args": {
+					"flag": "lnr_lettre_lue",
+					"value": true
+				}
+			},
+			{
+				"id": "l1l_002",
+				"kind": "message",
+				"sender": "lucia_phone",
+				"body": "\"I'm not leaving against you. I'm leaving before I become someone you won't recognise.\""
+			},
+			{
+				"id": "l1l_003",
+				"kind": "message",
+				"sender": "lucia_phone",
+				"body": "He didn't even sign it."
+			},
+			{
+				"id": "l1l_004",
+				"kind": "route",
+				"thread": "mc_lucia",
+				"block": "CH1_FIN"
+			}
+		],
+		"CH1_ENSEMBLE": [
+			{
+				"id": "l1e_001",
+				"kind": "effect",
+				"effect": "set_flag",
+				"args": {
+					"flag": "lnr_ensemble",
+					"value": true
+				}
+			},
+			{
+				"id": "l1e_002",
+				"kind": "message",
+				"sender": "lucia_phone",
+				"body": "Okay."
+			},
+			{
+				"id": "l1e_003",
+				"kind": "message",
+				"sender": "lucia_phone",
+				"body": "I'll wait. I'm not moving."
+			},
+			{
+				"id": "l1e_004",
+				"kind": "message",
+				"sender": "lucia_phone",
+				"body": "Bring nothing. Just come."
+			},
+			{
+				"id": "l1e_005",
+				"kind": "route",
+				"thread": "mc_lucia",
+				"block": "CH1_FIN"
+			}
+		],
+		"CH1_FIN": [
+			{
+				"id": "l1f_001",
+				"kind": "effect",
+				"effect": "set_flag",
+				"args": {
+					"flag": "lnr_lucia_lendemain_done",
+					"value": true
+				}
+			},
+			{
+				"id": "l1f_002",
+				"kind": "clock",
+				"from": "09:00",
+				"to": "10:30"
+			},
+			{
+				"id": "l1f_003",
+				"kind": "monologue",
+				"sender": "mc_main",
+				"body": "There are three people in this story. This morning, only two are left."
+			},
+			{
+				"id": "l1f_004",
+				"kind": "message",
+				"sender": "lucia_phone",
+				"body": "You're still here.",
+				"variant": {
+					"flag": "lnr_route_verite",
+					"body": "You're still here. Even after what you told him."
+				}
+			},
+			{
+				"id": "l1f_005",
+				"kind": "day_end"
+			}
+		],
+		"CH_GHOST_RUTH_NIER": [
+			{
+				"id": "grn_001",
+				"kind": "ghost_day",
+				"body": "MONDAY — 23:12"
+			},
+			{
+				"id": "grn_002",
+				"kind": "message",
+				"sender": "nier_phone",
+				"body": "She asked about you again."
+			},
+			{
+				"id": "grn_003",
+				"kind": "message",
+				"sender": "ruth_phone",
+				"body": "And?"
+			},
+			{
+				"id": "grn_004",
+				"kind": "message",
+				"sender": "nier_phone",
+				"body": "I told her nothing."
+			},
+			{
+				"id": "grn_005",
+				"kind": "ghost_gap",
+				"body": "0h41"
+			},
+			{
+				"id": "grn_006",
+				"kind": "message",
+				"sender": "ruth_phone",
+				"body": "You always say nothing."
+			},
+			{
+				"id": "grn_007",
+				"kind": "message",
+				"sender": "nier_phone",
+				"body": "It's the only thing I'm good at."
+			},
+			{
+				"id": "grn_008",
+				"kind": "message",
+				"sender": "ruth_phone",
+				"body": "Then leave properly. Don't make her watch."
+			},
+			{
+				"id": "grn_009",
+				"kind": "ghost_seen"
+			},
+			{
+				"id": "grn_010",
+				"kind": "message",
+				"sender": "nier_phone",
+				"body": "I wrote her a letter."
+			},
+			{
+				"id": "grn_011",
+				"kind": "message",
+				"sender": "ruth_phone",
+				"body": "I know. I read it before she did."
+			},
+			{
+				"id": "grn_012",
+				"kind": "ghost_gap",
+				"body": "1h05"
+			},
+			{
+				"id": "grn_013",
+				"kind": "message",
+				"sender": "nier_phone",
+				"body": "You're colder than I thought."
+			},
+			{
+				"id": "grn_014",
+				"kind": "message",
+				"sender": "ruth_phone",
+				"body": "Someone has to be."
+			}
+		]
+	}
+}

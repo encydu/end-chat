@@ -1,0 +1,12 @@
+# Godot 4 — cache impor, dibuat ulang otomatis saat editor membuka project
+.godot/
+
+# Artefak dekompilasi (GDRE) — tidak boleh ada di repo
+.autoconverted/
+gdre_export.log
+*.gdc
+
+# OS / file sampah
+Thumbs.db
+desktop.ini
+.DS_Store

@@ -1,0 +1,19 @@
+[remap]
+
+importer="mp3"
+type="AudioStreamMP3"
+uid="uid://bqquccje03w37"
+path="res://.godot/imported/In Dreamland  background music.mp3-2208afb58f7fef40c478dafe6b91ac26.mp3str"
+
+[deps]
+
+source_file="res://assets/audio/music/In Dreamland  background music.mp3"
+dest_files=["res://.godot/imported/In Dreamland  background music.mp3-2208afb58f7fef40c478dafe6b91ac26.mp3str"]
+
+[params]
+
+loop=false
+loop_offset=0.0
+bpm=0.0
+beat_count=0
+bar_beats=4

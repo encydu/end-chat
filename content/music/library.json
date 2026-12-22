@@ -1,0 +1,36 @@
+{
+	"schema": 1,
+	"_comment": "Facultatif. Slutify lit tout seul les fichiers de assets/audio/music/ ; ce fichier ne sert qu'à corriger ce que le nom du fichier ne dit pas bien. « id » est le nom du fichier sans son extension. « order » range le morceau plus haut dans la liste (les autres suivent par titre). « title » accepte title_en, title_es, title_pt_br.",
+	"tracks": [
+		{
+			"id": "In Dreamland  background music",
+			"title": "In Dreamland",
+			"artist": "LAKEY INSPIRED",
+			"order": 1
+		},
+		{
+			"id": "LAKEY INSPIRED - Better Days",
+			"order": 2
+		},
+		{
+			"id": "LAKEY INSPIRED - Blossom",
+			"order": 3
+		},
+		{
+			"id": "LAKEY INSPIRED - Blue Boi",
+			"order": 4
+		},
+		{
+			"id": "Last Night - LAKEY INSPIRED",
+			"title": "Last Night",
+			"artist": "LAKEY INSPIRED",
+			"order": 5
+		},
+		{
+			"id": "Watching The Clouds - LAKEY INSPIRED",
+			"title": "Watching The Clouds",
+			"artist": "LAKEY INSPIRED",
+			"order": 6
+		}
+	]
+}

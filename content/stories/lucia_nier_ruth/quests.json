@@ -1,0 +1,82 @@
+{
+	"schema": 1,
+	"free_threads": [
+		"mc_nier",
+		"mc_ruth"
+	],
+	"free_after_flag": "",
+	"free_after_flags": [],
+	"quests": [
+		{
+			"id": "lucia",
+			"character": "lucia_phone",
+			"steps": [
+				{
+					"id": "lucia_matin",
+					"title": "It's raining again",
+					"thread": "mc_lucia",
+					"block": "CH0_LUCIA_PAGI",
+					"done_flag": "lnr_lucia_matin_done",
+					"requirements": [],
+					"audience": "public"
+				},
+				{
+					"id": "lucia_midi",
+					"title": "Two names",
+					"thread": "mc_lucia",
+					"block": "CH0_LUCIA_MIDI",
+					"done_flag": "lnr_lucia_midi_done",
+					"requirements": [
+						{
+							"flag": "lnr_lucia_matin_done",
+							"value": true
+						}
+					],
+					"audience": "public"
+				},
+				{
+					"id": "lucia_aprem",
+					"title": "Out, in the afternoon",
+					"thread": "mc_lucia",
+					"block": "CH0_LUCIA_APREM",
+					"done_flag": "lnr_lucia_aprem_done",
+					"requirements": [
+						{
+							"flag": "lnr_lucia_midi_done",
+							"value": true
+						}
+					],
+					"audience": "public"
+				},
+				{
+					"id": "lucia_soir",
+					"title": "What are you doing right now?",
+					"thread": "mc_lucia",
+					"block": "CH0_LUCIA_SOIR",
+					"done_flag": "lnr_lucia_soir_done",
+					"requirements": [
+						{
+							"flag": "lnr_lucia_aprem_done",
+							"value": true
+						}
+					],
+					"audience": "public"
+				},
+				{
+					"id": "lucia_lendemain",
+					"title": "The letter",
+					"thread": "mc_lucia",
+					"block": "CH1_LUCIA_MATIN",
+					"done_flag": "lnr_lucia_lendemain_done",
+					"requirements": [
+						{
+							"flag": "lnr_lucia_soir_done",
+							"value": true
+						}
+					],
+					"audience": "public"
+				}
+			]
+		}
+	]
+}

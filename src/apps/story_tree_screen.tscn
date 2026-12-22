@@ -1,0 +1,72 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" uid="uid://uxio7tdqr31v" path="res://src/apps/story_tree_screen.gd" id="1"]
+
+[node name="StoryTreeScreen" type="Control" unique_id=212729415]
+layout_mode = 3
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+script = ExtResource("1")
+
+[node name="Background" type="ColorRect" parent="." unique_id=1875790343]
+layout_mode = 0
+offset_right = 1080.0
+offset_bottom = 1920.0
+color = Color(0.094, 0.094, 0.098, 1)
+
+[node name="CanvasHost" type="Control" parent="." unique_id=997761020]
+unique_name_in_owner = true
+clip_contents = true
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+offset_top = 224.0
+offset_bottom = -70.0
+grow_horizontal = 2
+grow_vertical = 2
+
+[node name="Header" type="Control" parent="." unique_id=1995958256]
+layout_mode = 1
+anchors_preset = 10
+anchor_right = 1.0
+offset_bottom = 224.0
+grow_horizontal = 2
+
+[node name="HeaderBackground" type="ColorRect" parent="Header" unique_id=522831981]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+color = Color(0.125, 0.125, 0.125, 1)
+
+[node name="HeaderRule" type="ColorRect" parent="Header" unique_id=236001911]
+layout_mode = 1
+anchors_preset = 12
+anchor_top = 1.0
+anchor_right = 1.0
+anchor_bottom = 1.0
+offset_top = -1.0
+grow_horizontal = 2
+grow_vertical = 0
+color = Color(1, 1, 1, 0.08)
+
+[node name="Title" type="Label" parent="Header" unique_id=1755439191]
+layout_mode = 1
+anchors_preset = 10
+anchor_right = 1.0
+offset_left = 150.0
+offset_top = 124.0
+offset_right = -150.0
+offset_bottom = 198.0
+grow_horizontal = 2
+theme_override_colors/font_color = Color(0.949, 0.953, 0.965, 1)
+theme_override_font_sizes/font_size = 54
+text = "Story tree"
+horizontal_alignment = 1
+vertical_alignment = 1
