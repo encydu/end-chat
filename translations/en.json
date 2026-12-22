@@ -1871,6 +1871,7 @@
     "vn.you": "You",
     "vn.log_title": "Dialogue history",
     "vn.log_empty": "Nothing yet.",
+    "vn.tap_short": "Tap to continue",
     "novacoin.manual_hint": "Balance is set by hand here.",
     "novacoin.add_button": "+ 1 000",
     "novacoin.sub_button": "− 1 000",

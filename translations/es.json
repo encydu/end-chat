@@ -1871,6 +1871,7 @@
     "vn.you": "Tú",
     "vn.log_title": "Historial de diálogo",
     "vn.log_empty": "Aún nada.",
+    "vn.tap_short": "Toca para continuar",
     "novacoin.manual_hint": "El saldo se ajusta a mano aquí.",
     "novacoin.add_button": "+ 1 000",
     "novacoin.sub_button": "− 1 000",

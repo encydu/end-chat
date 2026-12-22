@@ -340,42 +340,54 @@ func _layout() -> void:
 	var h:= size.y
 	if w <= 0.0 or h <= 0.0:
 		return
-	_u = clampf(minf(w / 1600.0, h / 1000.0), 0.6, 2.4)
+	_hint_label.text = _t("vn.tap_short", "Tap to continue") if phone_layout else _t("vn.tap_to_continue", "Click or press Space to continue")
+	var side_margin: float
+	var bottom_margin: float
+	var box_height: float
 	if phone_layout:
-		_u = maxf(_u, 1.25)
+		_u = clampf(minf(w / 1080.0, h / 1900.0), 0.6, 2.2)
+		side_margin = w * 0.04
+		bottom_margin = h * 0.06
+		box_height = clampf(h * 0.22, 180.0 * _u, h * 0.36)
+	else:
+		_u = clampf(minf(w / 1600.0, h / 1000.0), 0.6, 2.4)
+		side_margin = w * 0.055
+		bottom_margin = h * 0.03
+		box_height = clampf(h * 0.28, 140.0, h * 0.45)
 
 	_dialog.add_theme_stylebox_override("panel", _panel_style())
-	var side_margin:= w * (0.055 if not phone_layout else 0.045)
-	var bottom_margin:= h * 0.03
-	var box_height:= clampf(h * (0.28 if not phone_layout else 0.26), 140.0, h * 0.45)
 	_dialog.offset_left = side_margin
 	_dialog.offset_right = - side_margin
 	_dialog.offset_top = - box_height - bottom_margin
 	_dialog.offset_bottom = - bottom_margin
 
-	_caption_label.position = Vector2(side_margin + 6.0 * _u, h * 0.045)
-	_caption_label.add_theme_font_size_override("font_size", int(round(22.0 * _u)))
-	_caption_label.add_theme_constant_override("outline_size", int(round(8.0 * _u)))
+	if phone_layout:
+		_caption_label.position = Vector2(side_margin + 4.0 * _u, h * 0.062)
+	else:
+		_caption_label.position = Vector2(side_margin + 6.0 * _u, h * 0.045)
+	_caption_label.add_theme_font_size_override("font_size", int(round((18.0 if phone_layout else 22.0) * _u)))
+	_caption_label.add_theme_constant_override("outline_size", int(round((6.0 if phone_layout else 8.0) * _u)))
 
 	_log_panel.offset_left = side_margin
 	_log_panel.offset_right = - side_margin
-	_log_panel.offset_top = h * 0.12
+	_log_panel.offset_top = h * (0.10 if phone_layout else 0.12)
 	_log_panel.offset_bottom = - (box_height + bottom_margin + 12.0 * _u)
 	_log_panel.add_theme_stylebox_override("panel", _log_style())
 
 	_dialog_box.add_theme_constant_override("separation", int(round(6.0 * _u)))
-	_name_label.add_theme_font_size_override("font_size", int(round(25.0 * _u)))
-	_progress_label.add_theme_font_size_override("font_size", int(round(15.0 * _u)))
-	_body_label.add_theme_font_size_override("font_size", int(round(28.0 * _u)))
-	_hint_label.add_theme_font_size_override("font_size", int(round(15.0 * _u)))
+	_name_label.add_theme_font_size_override("font_size", int(round((21.0 if phone_layout else 25.0) * _u)))
+	_progress_label.add_theme_font_size_override("font_size", int(round((13.0 if phone_layout else 15.0) * _u)))
+	_body_label.add_theme_font_size_override("font_size", int(round((25.0 if phone_layout else 28.0) * _u)))
+	_hint_label.add_theme_font_size_override("font_size", int(round((12.0 if phone_layout else 15.0) * _u)))
 	for button in _control_buttons:
-		button.add_theme_font_size_override("font_size", int(round(13.0 * _u)))
-		button.custom_minimum_size = Vector2(0.0, 30.0 * _u)
+		button.add_theme_font_size_override("font_size", int(round((12.0 if phone_layout else 13.0) * _u)))
+		button.custom_minimum_size = Vector2(0.0, (28.0 if phone_layout else 30.0) * _u)
 		_style_control(button)
 	var log_title: Label = _log_panel.find_child("LogTitle", true, false) as Label
 	if log_title != null:
 		log_title.add_theme_font_size_override("font_size", int(round(20.0 * _u)))
 
+	var dialog_top:= h - box_height - bottom_margin
 	var count:= maxi(_sprite_nodes.size(), 1)
 	for who in _sprite_nodes:
 		var node: TextureRect = _sprite_nodes[who]
@@ -385,16 +397,22 @@ func _layout() -> void:
 		if source.x <= 0.0 or source.y <= 0.0:
 			continue
 		var ratio:= source.x / source.y
-		var max_width:= w * (0.43 if count > 1 else 0.56)
-		var height:= h * 0.88
-		var width:= height * ratio
+		var max_width: float = w * (0.52 if count > 1 else 0.78) if phone_layout else w * (0.43 if count > 1 else 0.56)
+		var height: float = minf(h * 0.58, dialog_top * 0.92) if phone_layout else h * 0.88
+		var width: float = height * ratio
 		if width > max_width:
 			width = max_width
 			height = width / ratio
-		var margin:= w * (0.045 if count > 1 else 0.08)
 		var left_side:= str(_cast_side.get(who, "left")) == "left"
-		var x:= margin if left_side else w - width - margin
-		var y:= h - height - h * 0.015
+		var x: float
+		var y: float
+		if phone_layout:
+			x = w * 0.06 if left_side else w - width - w * 0.06
+			y = dialog_top - height + 4.0 * _u
+		else:
+			var margin: float = w * (0.045 if count > 1 else 0.08)
+			x = margin if left_side else w - width - margin
+			y = h - height - h * 0.015
 		node.position = Vector2(round(x), round(y))
 		node.size = Vector2(round(width), round(height))
 	_sync_log_fonts()
