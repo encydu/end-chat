@@ -10,7 +10,7 @@ const SURFACE:= Color("17121f")
 const ELEVATED:= Color("201928")
 const INK:= Color("f4f0f7")
 const MUTED:= Color("a49bb0")
-const FAINT:= Color("6e6678")
+const FAINT:= Color("8a8295")
 const ACCENT:= Color("ff2e88")
 const ACCENT_SOFT:= Color(1.0, 0.18, 0.533, 0.16)
 const STROKE:= Color(1, 1, 1, 0.07)
@@ -28,6 +28,8 @@ var _seek_held:= false
 var _elapsed: Label
 var _total: Label
 var _play_icon: OsIcon
+var _play_button: Button
+var _has_track:= false
 var _shuffle_button: Button
 var _repeat_button: Button
 var _repeat_icon: OsIcon
@@ -62,6 +64,13 @@ func _ready() -> void:
 		if not player.changed.is_connected(refresh): player.changed.connect(refresh)
 	refresh()
 
+func _notification(what: int) -> void:
+	if what == NOTIFICATION_VISIBILITY_CHANGED:
+		_update_process()
+
+func _update_process() -> void:
+	set_process(_has_track and is_visible_in_tree())
+
 func _process(_delta: float) -> void:
 	var player:= MusicPlayerScript.instance()
 	if player == null or _seek == null: return
@@ -82,8 +91,18 @@ func _rebuild() -> void:
 func _build() -> void:
 	_built = true
 	add_theme_stylebox_override("panel", _panel(BG, 0))
-	var margin:= UiKit.pad_all(self, int(round(20 * _scale)))
+	var outer:= ScrollContainer.new()
+	outer.name = "PageScroll"
+	outer.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+	outer.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	outer.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	add_child(outer)
+	var margin:= UiKit.pad_all(outer, int(round(20 * _scale)))
+	margin.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	margin.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	var root:= UiKit.column(margin, int(round(16 * _scale)))
+	root.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	root.size_flags_vertical = Control.SIZE_EXPAND_FILL
 
 	root.add_child(_build_header())
 
@@ -175,10 +194,10 @@ func _build_now_playing() -> VBoxContainer:
 	controls.add_child(_shuffle_button)
 	controls.add_child(_make_round("previous", TextCatalog.ui_text("music.previous", "Previous"), 1.0,
 		func() -> void: _act( func(p: MusicPlayer) -> void: p.previous())))
-	var play:= _make_round("play", TextCatalog.ui_text("music.play", "Play"), 1.35,
+	_play_button = _make_round("play", TextCatalog.ui_text("music.play", "Play"), 1.35,
 		func() -> void: _act( func(p: MusicPlayer) -> void: p.toggle()), true)
-	_play_icon = play.get_meta("icon") as OsIcon
-	controls.add_child(play)
+	_play_icon = _play_button.get_meta("icon") as OsIcon
+	controls.add_child(_play_button)
 	controls.add_child(_make_round("next", TextCatalog.ui_text("music.next", "Next"), 1.0,
 		func() -> void: _act( func(p: MusicPlayer) -> void: p.next())))
 	_repeat_button = _make_round("repeat", TextCatalog.ui_text("music.repeat", "Repeat"), 0.82,
@@ -225,7 +244,9 @@ func _build_empty() -> Control:
 	column.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	column.alignment = BoxContainer.ALIGNMENT_CENTER
 	column.add_child(UiKit.centered_label(TextCatalog.ui_text("music.empty_title", "The library is empty"), int(round(15 * _scale)), INK))
-	var hint:= UiKit.wrapped_label(TextCatalog.ui_text("music.empty_hint", "Drop your audio files into the game's assets/audio/music folder, then restart it. mp3, ogg and wav are read. A file named “Artist - Title” shows both."), int(round(12 * _scale)), FAINT)
+	var hint_text:= TextCatalog.ui_text("music.empty_hint", "Drop your audio files into the game's assets/audio/music folder, then restart it. mp3, ogg and wav are read. A file named “Artist - Title” shows both.")
+	if not OS.has_feature("editor"): hint_text = TextCatalog.ui_text("music.empty_hint_short", "Add files in Slutify")
+	var hint:= UiKit.wrapped_label(hint_text, int(round(12 * _scale)), FAINT)
 	hint.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	column.add_child(hint)
 	return column
@@ -239,7 +260,8 @@ func _refresh_now() -> void:
 	_empty.visible = empty
 	if _list_scroll != null: _list_scroll.visible = not empty
 	if empty:
-		set_process(false)
+		_has_track = false
+		_update_process()
 		return
 
 	var id:= str(track.get("id", ""))
@@ -254,13 +276,15 @@ func _refresh_now() -> void:
 
 	var playing:= player != null and player.is_playing()
 	_play_icon.kind = "pause" if playing else "play"
+	_play_button.tooltip_text = TextCatalog.ui_text("music.pause", "Pause") if playing else TextCatalog.ui_text("music.play", "Play")
 	_seek.editable = not track.is_empty()
 	if player != null:
 		_shuffle_button.modulate = Color(1, 1, 1, 1.0 if player.shuffle() else 0.5)
 		_repeat_icon.kind = "repeat_one" if player.repeat_mode() == MusicPlayerScript.Repeat.ONE else "repeat"
 		_repeat_button.modulate = Color(1, 1, 1, 0.5 if player.repeat_mode() == MusicPlayerScript.Repeat.OFF else 1.0)
 		if not _volume.has_focus(): _volume.set_value_no_signal(player.volume())
-	set_process( not track.is_empty())
+	_has_track = not track.is_empty()
+	_update_process()
 
 func _refresh_rows() -> void:
 	var tracks:= MusicLibraryScript.tracks()
@@ -288,9 +312,12 @@ func _refresh_rows() -> void:
 
 func _make_row(index: int, track: Dictionary) -> Button:
 	var button:= Button.new()
-	button.custom_minimum_size = Vector2(0.0, 46.0 * _scale)
-	button.focus_mode = Control.FOCUS_NONE
+	var row_height:= 46.0
+	if _compact: row_height = maxf(row_height, PhoneTheme.TOUCH_MIN / _scale)
+	button.custom_minimum_size = Vector2(0.0, row_height * _scale)
+	button.focus_mode = Control.FOCUS_ALL
 	button.mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND
+	button.add_theme_stylebox_override("focus", _focus_style(9 * _scale))
 	button.add_theme_stylebox_override("normal", _panel(Color(0, 0, 0, 0), int(round(9 * _scale))))
 	button.add_theme_stylebox_override("hover", _panel(ELEVATED, int(round(9 * _scale))))
 	button.add_theme_stylebox_override("pressed", _panel(ELEVATED, int(round(9 * _scale))))
@@ -352,8 +379,11 @@ func _make_slider(minimum: float, maximum: float, step: float) -> HSlider:
 	slider.min_value = minimum
 	slider.max_value = maximum
 	slider.step = step
-	slider.focus_mode = Control.FOCUS_NONE
-	slider.custom_minimum_size = Vector2(0.0, 18.0 * _scale)
+	slider.focus_mode = Control.FOCUS_ALL
+	var slider_height:= 18.0
+	if _compact: slider_height = maxf(slider_height, PhoneTheme.TOUCH_MIN / _scale)
+	slider.custom_minimum_size = Vector2(0.0, slider_height * _scale)
+	slider.add_theme_stylebox_override("focus", _focus_style(4))
 
 	var groove:= _panel(Color(1, 1, 1, 0.14), 3)
 	groove.set_content_margin_all(2.0 * _scale)
@@ -366,11 +396,14 @@ func _make_slider(minimum: float, maximum: float, step: float) -> HSlider:
 
 func _make_round(icon_kind: String, tooltip: String, scale: float, action: Callable, filled: bool = false) -> Button:
 	var button:= Button.new()
-	var box:= 38.0 * _scale * scale
+	var box:= 38.0 * scale
+	if _compact: box = maxf(box, PhoneTheme.TOUCH_MIN / _scale)
+	box *= _scale
 	button.custom_minimum_size = Vector2(box, box)
 	button.tooltip_text = tooltip
-	button.focus_mode = Control.FOCUS_NONE
+	button.focus_mode = Control.FOCUS_ALL
 	button.mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND
+	button.add_theme_stylebox_override("focus", _focus_style(box * 0.5))
 	var base:= ACCENT if filled else Color(1, 1, 1, 0.06)
 	var hover:= ACCENT.lightened(0.12) if filled else Color(1, 1, 1, 0.14)
 	button.add_theme_stylebox_override("normal", _panel(base, int(round(box * 0.5))))
@@ -383,6 +416,14 @@ func _make_round(icon_kind: String, tooltip: String, scale: float, action: Calla
 	button.add_child(icon)
 	button.set_meta("icon", icon)
 	return button
+
+func _focus_style(radius: float) -> StyleBoxFlat:
+	var style:= StyleBoxFlat.new()
+	style.bg_color = Color(0, 0, 0, 0)
+	style.border_color = ACCENT
+	style.set_border_width_all(2)
+	style.set_corner_radius_all(int(round(radius)))
+	return style
 
 func _panel(color: Color, radius: int) -> StyleBoxFlat:
 	var style:= StyleBoxFlat.new()
