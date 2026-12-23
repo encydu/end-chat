@@ -7,7 +7,6 @@ const FreelanceDataScript = preload("res://src/domain/freelance_data.gd")
 const WalletStateScript = preload("res://src/domain/wallet_state.gd")
 const EndChatTheme = preload("res://src/presentation/endchat_theme.gd")
 const TextCatalog = preload("res://src/services/text_catalog.gd")
-const UiPreferences = preload("res://src/services/ui_preferences.gd")
 
 const NARROW_WIDTH:= 1520.0
 const LIST_RATIO:= 0.32
@@ -39,6 +38,7 @@ var _detail_panel: PanelContainer
 var _detail_column: VBoxContainer
 var _detail_filler: Control
 var _detail_scroll: ScrollContainer
+var _title_label: Label
 var _subtitle_label: Label
 var _count_label: Label
 var _rating_label: Label
@@ -85,12 +85,15 @@ func refresh() -> void:
 	_rebuild_detail()
 	_apply_layout()
 
-func on_back() -> bool:
+func handle_back() -> bool:
 	if _narrow and _selected_id >= 0:
-		_selected_id = -1
-		_apply_layout()
+		_on_back_pressed()
 		return true
 	return false
+
+# os_window_manager desktop masih memanggil on_back (di luar lingkup file ini).
+func on_back() -> bool:
+	return handle_back()
 
 func _build() -> void:
 	UiKit.clear(root)
@@ -174,7 +177,7 @@ func _build_header() -> Control:
 	var row:= UiKit.row(margin, 25)
 
 	_back_button = _make_button("‹", ACCENT, false)
-	_back_button.custom_minimum_size = Vector2(80.6, 68.2)
+	_back_button.custom_minimum_size = Vector2(80.6, PhoneTheme.TOUCH_MIN)
 	_back_button.visible = false
 	_back_button.pressed.connect(_on_back_pressed)
 	row.add_child(_back_button)
@@ -183,8 +186,8 @@ func _build_header() -> Control:
 
 	var titles:= UiKit.column(row, 3)
 
-	var title:= _make_label(_text("mail.title", "Mail"), 26, EndChatTheme.LABEL)
-	titles.add_child(title)
+	_title_label = _make_label(_text("mail.title", "Mail"), 26, EndChatTheme.LABEL)
+	titles.add_child(_title_label)
 
 	_subtitle_label = _make_label("", 15, EndChatTheme.LABEL_TERTIARY)
 	_subtitle_label.clip_text = true
@@ -214,8 +217,16 @@ func _rebuild_list() -> void:
 	var inbox:= FreelanceStateScript.get_inbox(device_id)
 	var stats:= FreelanceStateScript.get_stats(device_id)
 
+	if _title_label != null:
+		_title_label.text = _text("mail.title", "Mail")
 	if _subtitle_label != null:
 		_subtitle_label.text = "%s@fivurr.com" % _mailbox_name(device_id)
+	if not _narrow and _selected_id < 0 and not inbox.is_empty():
+		var auto_id:= int(inbox[0].get("id", -1))
+		if auto_id >= 0:
+			_selected_id = auto_id
+			FreelanceStateScript.mark_read(device_id, auto_id)
+			_last_revision = FreelanceStateScript.get_revision()
 	if _count_label != null:
 		var unread:= FreelanceStateScript.get_unread_count(device_id)
 
@@ -239,9 +250,6 @@ func _rebuild_list() -> void:
 		if _narrow:
 			_list_column.add_child(_empty_inbox_notice())
 		return
-
-	if not _narrow and _selected_id < 0:
-		_selected_id = int(inbox[0].get("id", -1))
 
 	for job in inbox:
 		_list_column.add_child(_make_row(job))
@@ -379,6 +387,8 @@ func _select(job_id: int) -> void:
 
 func _on_back_pressed() -> void:
 	_selected_id = -1
+	_rebuild_list()
+	_rebuild_detail()
 	_apply_layout()
 
 func _rebuild_detail() -> void:
@@ -515,7 +525,8 @@ func _build_detail_body(job: Dictionary) -> Control:
 
 func _build_requirements(job: Dictionary, accent: Color) -> Control:
 	var category:= str(job.get("category", ""))
-	var wants: Dictionary = job.get("wants", {})
+	var raw_wants: Variant = job.get("wants", {})
+	var wants: Dictionary = raw_wants if typeof(raw_wants) == TYPE_DICTIONARY else {}
 
 	var panel:= PanelContainer.new()
 	panel.size_flags_horizontal = Control.SIZE_EXPAND_FILL
@@ -550,7 +561,8 @@ func _build_requirements(job: Dictionary, accent: Color) -> Control:
 
 	var swatches:= UiKit.row(grid, 16, true)
 
-	var colors: Array = job.get("colors", [])
+	var raw_colors: Variant = job.get("colors", [])
+	var colors: Array = raw_colors if typeof(raw_colors) == TYPE_ARRAY else []
 	for color_id in colors:
 		swatches.add_child(_make_swatch(str(color_id)))
 
@@ -805,7 +817,7 @@ func _make_button(text: String, tint: Color, primary: bool) -> Button:
 	var button:= Button.new()
 	button.text = text
 	button.focus_mode = Control.FOCUS_NONE
-	button.custom_minimum_size.y = 71.3
+	button.custom_minimum_size.y = maxf(71.3, PhoneTheme.TOUCH_MIN)
 	button.add_theme_font_size_override("font_size", _font_size(16))
 	button.add_theme_constant_override("h_separation", 12)
 
@@ -919,6 +931,8 @@ func _status_text(status: String) -> String:
 			return _text("mail.status_paid", "Paid")
 		"cancelled":
 			return _text("mail.status_cancelled", "Cancelled")
+		"expired":
+			return _text("mail.status_expired", "Out of time")
 	return FreelanceStateScript.status_label(status)
 
 func _status_color(status: String) -> Color:
