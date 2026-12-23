@@ -2,20 +2,21 @@ class_name CreditsScreen
 extends PanelContainer
 
 const CreditsNameScript = preload("res://src/ui/credits_name.gd")
+const TextCatalogScript = preload("res://src/services/text_catalog.gd")
 
 const BG:= Color("0b0810")
 const INK:= Color("f4f0f7")
 const MUTED:= Color("a49bb0")
-const FAINT:= Color("6b637a")
+const FAINT:= Color("8f87a0")
 const RULE:= Color(1, 1, 1, 0.07)
 
 const TEAM:= Color("ff3b30")
-const TESTERS:= Color("5cc8ff")
-const PATRONS:= Color("ffbf3f")
-const HEART:= Color("ff5c8a")
 
 const DEVELOPERS:= ["encydu"]
 const MUSIC_AUTHOR:= "LAKEY INSPIRED"
+# Judul trek diambil dari content/music/library.json (metadata musik satu-satunya di repo).
+# URL sumber/lisensi tidak ada di repo -> tidak dikarang.
+const MUSIC_TRACKS:= ["In Dreamland", "Better Days", "Blossom", "Blue Boi", "Last Night", "Watching The Clouds"]
 
 var _scale:= 1.0
 var _built:= false
@@ -34,7 +35,10 @@ func _ready() -> void:
 	if not _built: _build()
 
 func _rebuild() -> void:
-	for child in get_children(): child.queue_free()
+	# remove_child dulu supaya tidak ada dua ScrollContainer hidup satu frame (rebuild ganda).
+	for child in get_children():
+		remove_child(child)
+		child.queue_free()
 	_built = false
 	_build()
 
@@ -54,18 +58,18 @@ func _build() -> void:
 	var column:= UiKit.column(margin, int(round(26 * _scale)))
 
 	_add_header(column)
-	_add_section(column, "Development", DEVELOPERS, TEAM, true)
+	_add_section(column, _t("credits.development", "Development"), DEVELOPERS, TEAM, true)
 	_add_music(column)
 	_add_footer(column)
 
 func _add_header(column: VBoxContainer) -> void:
-	var title:= UiKit.centered_label("END CHAT", int(round(30 * _scale)), INK)
+	var title:= UiKit.centered_label(_t("credits.title", "END CHAT"), int(round(30 * _scale)), INK)
 	column.add_child(title)
 
-	var subtitle:= UiKit.centered_label("The people who made this game", int(round(13 * _scale)), MUTED)
+	var subtitle:= UiKit.centered_label(_t("credits.subtitle", "The people who made this game"), int(round(13 * _scale)), MUTED)
 	column.add_child(subtitle)
 
-func _add_section(column: VBoxContainer, label: String, names: Array, tint: Color, with_sparks: bool = false, note: String = "") -> void:
+func _add_section(column: VBoxContainer, label: String, names: Array, tint: Color, with_sparks: bool = false) -> void:
 	column.add_child(_rule())
 	column.add_child(UiKit.centered_label(label.to_upper(), int(round(11 * _scale)), FAINT))
 
@@ -77,28 +81,29 @@ func _add_section(column: VBoxContainer, label: String, names: Array, tint: Colo
 		var glowing: CreditsName = CreditsNameScript.create(name_text, tint, int(round(23 * _scale)), with_sparks)
 		column.add_child(glowing)
 
-	if not note.is_empty():
-		var caption:= UiKit.wrapped_label(note, int(round(13 * _scale)), MUTED)
-		caption.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-		column.add_child(caption)
-
 func _add_music(column: VBoxContainer) -> void:
 	column.add_child(_rule())
-	column.add_child(UiKit.centered_label("MUSIC", int(round(11 * _scale)), FAINT))
+	column.add_child(UiKit.centered_label(_t("credits.music", "Music").to_upper(), int(round(11 * _scale)), FAINT))
 	column.add_child(UiKit.centered_label(MUSIC_AUTHOR, int(round(21 * _scale)), INK))
+	column.add_child(UiKit.centered_label(_t("credits.music_by", "Music by %s") % MUSIC_AUTHOR, int(round(13 * _scale)), MUTED))
+	column.add_child(UiKit.centered_label(_t("credits.music_license", "Licensed under CC BY-SA 3.0"), int(round(13 * _scale)), MUTED))
 
-	column.add_child(UiKit.centered_label("Music by LAKEY INSPIRED", int(round(13 * _scale)), MUTED))
-	column.add_child(UiKit.centered_label("Licensed under CC BY-SA 3.0", int(round(13 * _scale)), MUTED))
+	var tracks:= UiKit.wrapped_label(_t("credits.music_tracks", "Tracks: %s") % " · ".join(PackedStringArray(MUSIC_TRACKS)), int(round(13 * _scale)), MUTED)
+	tracks.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	column.add_child(tracks)
 
 func _add_footer(column: VBoxContainer) -> void:
 	column.add_child(_rule())
-	column.add_child(UiKit.centered_label("Made with Godot Engine", int(round(12 * _scale)), FAINT))
-	column.add_child(UiKit.centered_label("Noto Color Emoji — SIL Open Font License 1.1", int(round(12 * _scale)), FAINT))
-	column.add_child(UiKit.centered_label("END CHAT", int(round(12 * _scale)), FAINT))
+	column.add_child(UiKit.centered_label(_t("credits.footer_godot", "Made with Godot Engine"), int(round(12 * _scale)), FAINT))
+	column.add_child(UiKit.centered_label(_t("credits.footer_emoji", "Noto Color Emoji — SIL Open Font License 1.1"), int(round(12 * _scale)), FAINT))
+	column.add_child(UiKit.centered_label(_t("credits.footer_game", "END CHAT"), int(round(12 * _scale)), FAINT))
 
 	var version:= str(ProjectSettings.get_setting("application/config/version", ""))
 	if not version.is_empty():
-		column.add_child(UiKit.centered_label("Version " + version, int(round(12 * _scale)), FAINT))
+		column.add_child(UiKit.centered_label("%s %s" % [_t("credits.version", "Version"), version], int(round(12 * _scale)), FAINT))
+
+func _t(key: String, fallback: String) -> String:
+	return TextCatalogScript.ui_text(key, fallback)
 
 func _rule() -> Control:
 	var holder:= MarginContainer.new()

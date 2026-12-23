@@ -62,8 +62,35 @@ static func record_favorite_choice(media_id: String, favorite: bool) -> void:
 	_captured_signature = ""
 
 static func _signature(engine: StoryEngine) -> String:
-	return "%d|%s|%s" % [engine.unlocked_media.size(),
-		",".join(engine.favorite_media), ",".join(engine.viewed_media)]
+	var allowed:= _allowed_media(engine)
+	var unlocked:= _filter_media(engine.unlocked_media, allowed)
+	var favorites:= _filter_media(engine.favorite_media, allowed)
+	var viewed:= _filter_media(engine.viewed_media, allowed)
+	return "%d|%d|%s|%s" % [unlocked.size(), engine.unlocked_media.size(), ",".join(favorites), ",".join(viewed)]
+
+static func _allowed_media(engine: StoryEngine) -> Dictionary:
+	var allowed: Dictionary = {}
+	if engine == null or engine.repository == null:
+		return allowed
+	var media: Variant = engine.repository.media
+	if media is not Dictionary or media.is_empty():
+		return allowed
+	for media_id in media.keys():
+		allowed[str(media_id)] = true
+	return allowed
+
+static func _filter_media(ids: Variant, allowed: Dictionary) -> Array[String]:
+	var result: Array[String] = []
+	if ids is not Array:
+		return result
+	for raw in ids:
+		var media_id:= str(raw).strip_edges()
+		if media_id.is_empty() or result.has(media_id):
+			continue
+		if not allowed.is_empty() and not allowed.has(media_id):
+			continue
+		result.append(media_id)
+	return result
 
 static func _empty() -> Dictionary:
 	return {
@@ -116,12 +143,14 @@ static func _normalize(state: Dictionary) -> void:
 		state[key] = kept
 
 static func _apply(engine: StoryEngine, state: Dictionary) -> void:
-	engine.unlocked_media.assign(state.get("unlocked_media", []))
-	engine.favorite_media.assign(state.get("favorite_media", []))
-	engine.viewed_media.assign(state.get("viewed_media", []))
+	var allowed:= _allowed_media(engine)
+	engine.unlocked_media.assign(_filter_media(state.get("unlocked_media", []), allowed))
+	engine.favorite_media.assign(_filter_media(state.get("favorite_media", []), allowed))
+	engine.viewed_media.assign(_filter_media(state.get("viewed_media", []), allowed))
 
 static func _write(state: Dictionary) -> void:
 	var temporary:= path() + ".tmp"
+	var backup:= path() + ".bak"
 	var file:= FileAccess.open(temporary, FileAccess.WRITE)
 	if file == null:
 		return
@@ -129,6 +158,18 @@ static func _write(state: Dictionary) -> void:
 	file.close()
 	var absolute_temp:= ProjectSettings.globalize_path(temporary)
 	var absolute_path:= ProjectSettings.globalize_path(path())
-	if FileAccess.file_exists(path()):
-		DirAccess.remove_absolute(absolute_path)
-	DirAccess.rename_absolute(absolute_temp, absolute_path)
+	var absolute_backup:= ProjectSettings.globalize_path(backup)
+	var had_previous:= FileAccess.file_exists(path())
+	if had_previous:
+		if FileAccess.file_exists(backup):
+			DirAccess.remove_absolute(absolute_backup)
+		if DirAccess.rename_absolute(absolute_path, absolute_backup) != OK:
+			DirAccess.remove_absolute(absolute_temp)
+			return
+	if DirAccess.rename_absolute(absolute_temp, absolute_path) == OK:
+		if had_previous:
+			DirAccess.remove_absolute(absolute_backup)
+		return
+	if had_previous:
+		DirAccess.rename_absolute(absolute_backup, absolute_path)
+	DirAccess.remove_absolute(absolute_temp)

@@ -10,8 +10,10 @@ signal changed
 enum Repeat{OFF, ALL, ONE}
 
 const META_KEY:= "ec_music_player"
+const VOLUME_SAVE_DELAY:= 0.6
 
 var _stream_player: AudioStreamPlayer
+var _volume_save_timer: Timer
 
 var _order: Array[int] = []
 
@@ -33,6 +35,12 @@ func _init() -> void:
 	_stream_player.process_mode = Node.PROCESS_MODE_ALWAYS
 	_stream_player.finished.connect(_on_finished)
 	add_child(_stream_player)
+	_volume_save_timer = Timer.new()
+	_volume_save_timer.name = "VolumeSave"
+	_volume_save_timer.one_shot = true
+	_volume_save_timer.wait_time = VOLUME_SAVE_DELAY
+	_volume_save_timer.timeout.connect(_flush_volume_save)
+	add_child(_volume_save_timer)
 	Engine.set_meta(META_KEY, self)
 	_wanted_volume = UiPreferences.get_music_volume()
 	_shuffle = UiPreferences.get_music_shuffle()
@@ -46,6 +54,11 @@ func _notification(what: int) -> void:
 	if Engine.has_meta(META_KEY) and Engine.get_meta(META_KEY) == self:
 		Engine.remove_meta(META_KEY)
 
+func _exit_tree() -> void:
+	if _volume_save_timer != null and not _volume_save_timer.is_stopped():
+		_volume_save_timer.stop()
+		UiPreferences.set_music_volume(_wanted_volume)
+
 func current() -> Dictionary:
 	if _cursor < 0 or _cursor >= _order.size(): return {}
 	return MusicLibraryScript.at(_order[_cursor])
@@ -55,9 +68,6 @@ func current_id() -> String:
 
 func is_playing() -> bool:
 	return _stream_player != null and _stream_player.playing
-
-func has_track() -> bool:
-	return not current().is_empty()
 
 func position() -> float:
 	if _stream_player == null or _stream_player.stream == null: return 0.0
@@ -103,11 +113,6 @@ func pause() -> void:
 	_stream_player.stream_paused = true
 	changed.emit()
 
-func stop() -> void:
-	if _stream_player == null: return
-	_stream_player.stop()
-	changed.emit()
-
 func next() -> void:
 	_step(1)
 	AchievementsScript.bump("slutify_tracks")
@@ -118,27 +123,36 @@ func previous() -> void:
 		return
 	_step(-1)
 
-func seek(ratio: float) -> void:
-	seek_to(clampf(ratio, 0.0, 1.0) * duration())
-
 func seek_to(seconds: float) -> void:
 	if _stream_player == null or _stream_player.stream == null: return
 	var target:= clampf(seconds, 0.0, maxf(duration() - 0.05, 0.0))
-	if not _stream_player.playing: _start()
+	var was_paused:= _stream_player.stream_paused
+	if not _stream_player.playing and not was_paused: _start()
 	_stream_player.seek(target)
+	if was_paused: _stream_player.stream_paused = true
 	changed.emit()
 
 func set_volume(value: float) -> void:
 	_wanted_volume = clampf(value, 0.0, 1.0)
-	UiPreferences.set_music_volume(_wanted_volume)
+	_schedule_volume_save()
 	_apply_volume()
 	changed.emit()
+
+func _schedule_volume_save() -> void:
+	if _volume_save_timer == null:
+		UiPreferences.set_music_volume(_wanted_volume)
+		return
+	_volume_save_timer.start(VOLUME_SAVE_DELAY)
+
+func _flush_volume_save() -> void:
+	UiPreferences.set_music_volume(_wanted_volume)
 
 func set_shuffle(value: bool) -> void:
 	if _shuffle == value: return
 	_shuffle = value
 	UiPreferences.set_music_shuffle(value)
 	var playing_id:= current_id()
+	if value: _order.clear()
 	_rebuild_order()
 
 	if not playing_id.is_empty():
@@ -157,17 +171,21 @@ func refresh_library() -> void:
 	_rebuild_order()
 	var slot:= _order.find(MusicLibraryScript.index_of(playing_id)) if not playing_id.is_empty() else -1
 	_cursor = slot
-	if slot < 0 and _stream_player != null and _stream_player.playing:
+	if slot < 0 and _stream_player != null:
 		_stream_player.stop()
+		_stream_player.stream_paused = false
+		_stream_player.stream = null
 	changed.emit()
 
 func _step(direction: int) -> void:
 	if _order.is_empty(): _rebuild_order()
 	if _order.is_empty(): return
-	var was_playing:= is_playing() or _stream_player.stream_paused
-	_cursor = posmod(_cursor + direction, _order.size())
+	if _cursor < 0:
+		_cursor = 0
+	else:
+		_cursor = posmod(_cursor + direction, _order.size())
 	_load_current()
-	if was_playing: _start()
+	_start()
 
 func _start() -> void:
 	if _stream_player == null or _stream_player.stream == null: return
@@ -217,9 +235,25 @@ func _on_finished() -> void:
 				_start()
 
 func _rebuild_order() -> void:
+	var previous: Array[int] = []
+	for index in _order: previous.append(index)
 	_order.clear()
 	for index in range(MusicLibraryScript.size()): _order.append(index)
-	if _shuffle: _order.shuffle()
+	if not _shuffle: return
+	if previous.is_empty():
+		_order.shuffle()
+		return
+	var kept: Array[int] = []
+	for index in previous:
+		if index >= 0 and index < MusicLibraryScript.size() and not kept.has(index):
+			kept.append(index)
+	var fresh: Array[int] = []
+	for index in range(MusicLibraryScript.size()):
+		if not kept.has(index): fresh.append(index)
+	fresh.shuffle()
+	for index in fresh:
+		kept.insert(randi() % (kept.size() + 1), index)
+	_order = kept
 
 func _apply_volume() -> void:
 	if _stream_player == null: return

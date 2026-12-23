@@ -1331,6 +1331,8 @@ func _add_link_button(content: VBoxContainer, url: String) -> void:
 	if url.strip_edges().is_empty(): return
 	var button:= Button.new()
 	button.text = url
+	if url.begins_with("package://shift/"):
+		button.text = _t("packages.shift.start", "Mulai shift")
 	button.focus_mode = Control.FOCUS_NONE
 	button.add_theme_font_size_override("font_size", _i(14))
 	button.add_theme_color_override("font_color", ACCENT_BRIGHT)

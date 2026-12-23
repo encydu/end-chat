@@ -1,4 +1,4 @@
-﻿extends Control
+extends Control
 
 const StoryRepositoryScript = preload("res://src/domain/story_repository.gd")
 const StoryEngineScript = preload("res://src/domain/story_engine.gd")
@@ -67,6 +67,8 @@ const AchievementSyncScript = preload("res://src/services/achievement_sync.gd")
 const AchievementsScreenScript = preload("res://src/apps/achievements_screen.gd")
 
 const PathScreenScript = preload("res://src/apps/path_screen.gd")
+const PackageShiftStateScript = preload("res://src/domain/package_shift_state.gd")
+const LobbyNarrativeScript = preload("res://src/services/lobby_narrative.gd")
 
 const NEXT_UPDATE_APPS:= OsAppCatalog.NEXT_UPDATE_APPS
 
@@ -78,6 +80,7 @@ const OWNED_SCENES:= {
 	"browser": preload("res://src/apps/browser_screen.tscn"),
 	"mail": preload("res://src/apps/mail_screen.tscn"),
 	"wixel": preload("res://src/apps/freelance_studio_screen.tscn"),
+	"package_inspector": preload("res://src/apps/package_inspector_screen.tscn"),
 
 	"story_tree": preload("res://src/apps/story_tree_screen.tscn"),
 }
@@ -171,6 +174,7 @@ func _ready() -> void:
 	if not repository.load_story("lucia_pilihan_sendiri"):
 		_show_fatal_error(TextCatalog.ui_text("error.story_missing", "The story content cannot be loaded."))
 		return
+	LobbyNarrativeScript.install(repository)
 	engine = StoryEngineScript.new(repository)
 	Engine.set_meta("ec_story_engine", engine)
 	saves = SaveRepositoryScript.new()
@@ -325,11 +329,7 @@ func _process(delta: float) -> void:
 	_advance_autosave(delta)
 	_watch_owned_revisions()
 
-	var held:= (cinematic != null and is_instance_valid(cinematic))\
-	or (live_overlay != null and is_instance_valid(live_overlay))\
-	or (vn_overlay != null and is_instance_valid(vn_overlay))
-	if held != StoryContextScript.is_story_held():
-		StoryContextScript.set_story_hold(held)
+	_reconcile_story_hold()
 	if not _background_ready or engine == null or shell == null: return
 	_playtime += delta
 	AchievementsScript.add_playtime(delta)
@@ -354,6 +354,14 @@ func _process(delta: float) -> void:
 		_tick_story()
 
 	_check_ending()
+
+func _reconcile_story_hold() -> void:
+	var held:= (cinematic != null and is_instance_valid(cinematic))\
+		or (live_overlay != null and is_instance_valid(live_overlay))\
+		or (vn_overlay != null and is_instance_valid(vn_overlay))\
+		or _package_shift_holds_story()
+	if held != StoryContextScript.is_story_held():
+		StoryContextScript.set_story_hold(held)
 
 func _tick_story() -> void:
 
@@ -654,8 +662,44 @@ func _get_app_view(app_id: String) -> Control:
 
 	if view.has_method("attach_rewind"):
 		view.attach_rewind(_capture_game, _restore_game)
+	if app_id == "package_inspector":
+		view.progress_changed.connect(_save_all)
+		view.case_resolved.connect(_on_package_case_resolved)
+		view.shift_finished.connect(_on_package_shift_finished)
+		view.shift_started.connect(_on_package_shift_started)
 	app_views[app_id] = view
 	return view
+
+func _package_shift_holds_story() -> bool:
+	var view: Variant = app_views.get("package_inspector")
+	return view is Control and is_instance_valid(view) and view.has_method("holds_story") and bool(view.holds_story())
+
+func _on_package_shift_started(shift_id: String) -> void:
+	if engine == null: return
+	LobbyNarrativeScript.note_shift_started(engine, shift_id)
+	engine.changed.emit()
+
+func _on_package_case_resolved(result: Dictionary) -> void:
+	if bool(result.get("security_ok", false)) and str(result.get("decision", "")) == PackageShiftStateScript.REPORT:
+		AchievementsScript.bump("package_suspicious_reports")
+
+func _on_package_shift_finished(summary: Dictionary) -> void:
+	var device:= DeviceDirectory.current_device_id()
+	var bonus:= PackageShiftStateScript.claim_bonus(device, summary)
+	AchievementsScript.bump("package_shifts_completed")
+	AchievementsScript.record_max("package_perfect_shift", int(summary.get("perfect_count", 0)))
+	AchievementsScript.record_max("package_best_accuracy", int(summary.get("accuracy", 0)))
+	if bonus > 0.0:
+		WalletState.credit(device, bonus, PackageShiftStateScript.text("packages.payment.label", "Lobby shift bonus"),
+			PackageShiftStateScript.text("packages.payment.lobby", "Apartment lobby"), StoryContextScript.story_time(), "income")
+		LobbyNarrativeScript.on_shift_paid(engine, summary, bonus)
+	var message:= PackageShiftStateScript.text("packages.notify.complete", "Shift complete · grade {grade} · {perfect}/{total} perfect")
+	message = message.replace("{grade}", str(summary.get("grade", "D"))).replace("{perfect}", str(summary.get("perfect_count", 0))).replace("{total}", str(summary.get("package_count", 0)))
+	if bonus > 0.0:
+		message += "\n" + (PackageShiftStateScript.text("packages.notify.reward", "One-time bonus · €{amount}").replace("{amount}", "%.2f" % bonus))
+	_notify({"title": PackageShiftStateScript.text("packages.title", "Lobby Parcels"), "body": message, "app_id": "package_inspector", "source": "package_inspector"})
+	JournalScript.write("package_inspector", "shift complete", {"shift": summary.get("shift_id", ""), "grade": summary.get("grade", "D"), "bonus": bonus})
+	_save_all()
 
 func _capture_game() -> Dictionary:
 	return GameSnapshot.collect(engine, owned_states, onboarding, preferences)
@@ -687,7 +731,49 @@ func _on_payment_requested(item: Dictionary) -> void:
 	AchievementsScript.bump("story_payments_paid")
 	AchievementsScript.bump("story_payments_paid_amount", amount)
 
+func _can_open_lobby_job() -> bool:
+	if not _background_ready: return false
+	for overlay in [_intro_overlay, nova_overlay, ending]:
+		if overlay != null and is_instance_valid(overlay): return false
+	return not _cinematic_on_screen() and not _cinematic_waiting()
+
+func _start_package_shift(url: String) -> bool:
+	var normalized:= url.strip_edges()
+	if engine == null or not normalized.begins_with(LobbyNarrativeScript.SHIFT_PREFIX): return false
+	if not OsAppCatalog.has_app("package_inspector"): return false
+	var shift_id:= normalized.trim_prefix(LobbyNarrativeScript.SHIFT_PREFIX)
+	var deferred: bool = bool(engine.flags.get(LobbyNarrativeScript.FLAG_WORK_DEFERRED, engine.flags.get(LobbyNarrativeScript.FLAG_DEFERRED, false)))
+	if deferred and not LobbyNarrativeScript.can_start_shift(engine, shift_id): return false
+	var action:= LobbyNarrativeScript.start_from_link(engine, normalized)
+	if action == LobbyNarrativeScript.Action.UNAVAILABLE: return false
+	_open_app("package_inspector")
+	var inspector: Variant = app_views.get("package_inspector")
+	if inspector is Control and is_instance_valid(inspector) and inspector.has_method("refresh"):
+		inspector.refresh()
+	_reconcile_story_hold()
+	return true
+
+func _on_lobby_job_requested(url: String) -> void:
+	if engine == null: return
+	if not _can_open_lobby_job():
+		_notify({
+			"title": LobbyNarrativeScript.guard_name(engine),
+			"body": PackageShiftStateScript.text("packages.guard.link_wait", "Finish the current scene first. The job offer will remain available in Messages."),
+			"app_id": "messages",
+			"thread": LobbyNarrativeScript.THREAD_ID,
+		})
+		return
+	var waiting:= engine.thread_waiting_for_link(url)
+	if not waiting.is_empty() and waiting != LobbyNarrativeScript.THREAD_ID: return
+	if not _start_package_shift(url): return
+	# Acknowledge hanya setelah aksi valid dan layar boleh dibuka.
+	if not waiting.is_empty(): engine.acknowledge_link(waiting)
+	_open_app("package_inspector")
+
 func _on_site_requested(url: String) -> void:
+	if url.strip_edges().begins_with(LobbyNarrativeScript.SHIFT_PREFIX):
+		_on_lobby_job_requested(url.strip_edges())
+		return
 
 	if engine != null:
 		var waiting:= engine.thread_waiting_for_link(url)
@@ -864,6 +950,7 @@ func _on_day_started(day_id: String, _number: int) -> void:
 
 func _start_background() -> void:
 	_background_ready = true
+	if LobbyNarrativeScript.reconcile_after_restore(engine): _notify_lobby_offer()
 
 	_announce_ntr_route()
 
@@ -899,6 +986,10 @@ func _on_time_jumped(from_time: String, to_time: String) -> void:
 	_show_cinematic(overlay)
 
 func _show_cinematic(overlay: CinematicOverlay) -> void:
+	if _package_shift_holds_story():
+		_reconcile_story_hold()
+		overlay.queue_free()
+		return
 	if cinematic != null and is_instance_valid(cinematic):
 		overlay.queue_free()
 		return
@@ -942,6 +1033,7 @@ var _cinematic_gate:= false
 func _on_engine_changed() -> void:
 
 	if _rewinding: return
+	LobbyNarrativeScript.observe_progress(engine)
 	GalleryCollectionScript.capture(engine)
 	_save_all()
 	if shell != null: shell.refresh()
@@ -1000,6 +1092,7 @@ func _release_cinematic() -> void:
 	_show_pending_input()
 
 func _show_pending_scene() -> void:
+	if _package_shift_holds_story(): return
 
 	if _sync_live_scene(): return
 	if _sync_vn_scene(): return
@@ -1812,6 +1905,11 @@ func _play_nova_steps(steps: Array) -> void:
 func _on_notification_activated(payload: Dictionary) -> void:
 	var app_id:= str(payload.get("app_id", payload.get("app", "messages")))
 	_open_app(app_id if OsAppCatalog.has_app(app_id) else "messages")
+	if app_id == "messages":
+		var thread_id:= str(payload.get("thread", ""))
+		var message_view: Variant = app_views.get("messages")
+		if not thread_id.is_empty() and message_view is Control and is_instance_valid(message_view) and message_view.has_method("open_thread"):
+			message_view.call_deferred("open_thread", thread_id)
 
 func _on_power_action(action_id: String) -> void:
 	if action_id in ["shutdown", "quit", "power_off"]: _quit_cleanly()
@@ -1936,7 +2034,17 @@ func _load_slot(slot_id: String) -> void:
 	else:
 		_report_saves(TextCatalog.ui_text("saves.loaded", "Game loaded."))
 
-func _on_day_completed(_day_id: String) -> void:
+func _notify_lobby_offer() -> void:
+	if engine == null: return
+	_notify({
+		"title": LobbyNarrativeScript.guard_name(engine),
+		"body": PackageShiftStateScript.text("packages.guard.offer_notice", "A job offer from the building security is waiting in Messages."),
+		"app_id": "messages",
+		"thread": LobbyNarrativeScript.THREAD_ID,
+	})
+
+func _on_day_completed(day_id: String) -> void:
+	if LobbyNarrativeScript.on_day_completed(engine, day_id): _notify_lobby_offer()
 	var opened:= SaveCompatibility.open_next_day(engine)
 	if opened.is_empty(): return
 	_notify({

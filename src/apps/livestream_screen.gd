@@ -5,6 +5,7 @@ signal close_requested
 
 const Store = preload("res://src/domain/livestream_state.gd")
 const Session = preload("res://src/domain/livestream_session.gd")
+const Wallet = preload("res://src/domain/wallet_state.gd")
 const ViewScript = preload("res://src/apps/livestream_view.gd")
 const Context = preload("res://src/services/story_context.gd")
 const Preferences = preload("res://src/services/ui_preferences.gd")
@@ -199,8 +200,8 @@ func _build_requests_bar() -> Control:
 		var button:= Button.new()
 		button.name = "McRequest_%s" % str(request.get("action", i))
 		button.text = "%s — %d €" % [_text(request.get("label", {})), int(request.get("amount", 0))]
-		button.focus_mode = Control.FOCUS_NONE
-		button.custom_minimum_size.y = 32
+		button.focus_mode = Control.FOCUS_ALL
+		button.custom_minimum_size.y = 44
 		_view._style_button(button, Color("2a2233"), Color("f5c542"))
 		button.pressed.connect(_ask.bind(i))
 		flow.add_child(button)
@@ -349,18 +350,39 @@ func _maybe_viewer_request(session, now: float) -> void:
 func _ask(index: int) -> void:
 	var session = _view.session() if _view != null else null
 	if session == null or Context.is_story_held(): return
-	var request: Dictionary = _content.mc_requests[index]
+	var requests: Array = _content.get("mc_requests", [])
+	if index < 0 or index >= requests.size(): return
+	var request: Dictionary = requests[index]
 	var amount:= int(request.get("amount", 0))
+	if not Session.DONATIONS.has(amount):
+		_notify("invalid_amount", amount)
+		return
+	var reason: String = session.donation_reason(amount)
+	if not reason.is_empty():
+		_notify(reason, amount)
+		return
+	if Wallet.is_card_frozen("mc_main"):
+		_notify("card_frozen", amount)
+		return
+	if not Wallet.can_afford("mc_main", amount):
+		_notify("insufficient_funds", amount)
+		return
 	_suppress_donation += 1
 	var result:= Store.donate(str(_definition.id), amount)
 	if not bool(result.get("ok", false)):
 		_suppress_donation -= 1
+		_notify(str(result.get("reason", "unavailable")), amount)
 		return
 	var action:= str(request.get("action", ""))
 	var accepted:= int(session.state.confidence) >= int((_content.actions.get(action, {}) as Dictionary).get("jauge", 0))
 	Store.bonus(str(_definition.id), "mc_request", {"index": index, "accepted": accepted}, 0)
 	_view.append_chat(Context.get_player_display_name(), "(%d €) %s" % [amount, _text(request.get("chat", {}))], "request")
+	_notify("")
 	_react(request.get("oui", {}) if accepted else _content.get("mc_request_too_early", {}))
+
+func _notify(reason: String, amount: int = 0) -> void:
+	if _view != null:
+		_view.show_notice(reason, amount)
 
 func _maybe_moment_chat(now: float) -> void:
 	if now < _next_moment: return
@@ -402,9 +424,14 @@ func _load_content() -> Dictionary:
 		var path: String = root + "/" + _file
 		if not FileAccess.file_exists(path): continue
 		var parsed: Variant = JSON.parse_string(FileAccess.get_file_as_string(path))
-		if parsed is Dictionary and Session.validate(parsed).is_empty():
+		if not parsed is Dictionary:
+			JournalScript.write("live", "invalid %s" % path, {"reason": "not_object"})
+			continue
+		var reason: String = Session.validate(parsed)
+		if reason.is_empty():
 			_root = root
 			return parsed
+		JournalScript.write("live", "invalid %s" % path, {"reason": reason})
 	return {}
 
 func _texture(name: String) -> Texture2D:

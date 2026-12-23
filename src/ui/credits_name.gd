@@ -1,6 +1,8 @@
 class_name CreditsName
 extends Control
 
+const UiPreferences = preload("res://src/services/ui_preferences.gd")
+
 const GLOW_WIDE_RATIO:= 0.52
 const GLOW_TIGHT_RATIO:= 0.17
 const ALPHA_WIDE:= 0.26
@@ -14,6 +16,14 @@ var font_size:= 20
 
 var sparks:= false
 
+var reduced_effects:= false:
+	set(value):
+		_reduced_assigned = true
+		if reduced_effects == value: return
+		reduced_effects = value
+		_apply_motion()
+
+var _reduced_assigned:= false
 var _phase:= 0.0
 var _particles: CPUParticles2D
 
@@ -32,18 +42,38 @@ func _ready() -> void:
 
 	clip_contents = false
 	_phase = randf() * TAU
-	if sparks: _build_particles()
+	if not _reduced_assigned:
+		reduced_effects = UiPreferences.reduced_effects()
+	visibility_changed.connect(_apply_motion)
+	_apply_motion()
+
+func _apply_motion() -> void:
+	if not is_inside_tree(): return
+	if _particles != null and (reduced_effects or not sparks):
+		_particles.queue_free()
+		_particles = null
+	if sparks and not reduced_effects and _particles == null:
+		_build_particles()
+	var visible_now:= is_visible_in_tree()
+	if _particles != null:
+		_particles.emitting = visible_now
+	set_process(visible_now and not reduced_effects)
 
 func _process(delta: float) -> void:
+	if reduced_effects or not is_visible_in_tree(): return
 	_phase += delta * PULSE_SPEED
 	queue_redraw()
+
+func pulse_factor() -> float:
+	if reduced_effects: return 1.0
+	return 1.0 - PULSE_DEPTH + PULSE_DEPTH * (0.5 + 0.5 * sin(_phase))
 
 func _draw() -> void:
 	var font:= _font()
 	if font == null or text.is_empty(): return
 	var measured:= font.get_string_size(text, HORIZONTAL_ALIGNMENT_LEFT, -1, font_size)
 	var origin:= Vector2((size.x - measured.x) * 0.5, (size.y + font.get_ascent(font_size) - font.get_descent(font_size)) * 0.5)
-	var pulse:= 1.0 - PULSE_DEPTH + PULSE_DEPTH * (0.5 + 0.5 * sin(_phase))
+	var pulse:= pulse_factor()
 
 	draw_string_outline(font, origin, text, HORIZONTAL_ALIGNMENT_LEFT, -1, font_size,
 		maxi(int(round(font_size * GLOW_WIDE_RATIO)), 3), Color(color, ALPHA_WIDE * pulse))

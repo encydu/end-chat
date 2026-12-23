@@ -51,6 +51,14 @@ static func title_of(path: String) -> String:
 	if not entry.is_empty(): return str(entry.get("title", ""))
 	return path.get_file().get_basename().replace("_", " ").capitalize()
 
+# Suffix of the title_<lang> field on media records; fr uses the base title (legacy mapping).
+static func media_title_suffix(language_id: String) -> String:
+	return {"fr": "", "en": "_en", "es": "_es", "pt_br": "_pt_br", "id": "_id"}.get(language_id, "")
+
+static func localized_media_title(record: Dictionary, language_id: String, fallback: String = "") -> String:
+	var suffix:= media_title_suffix(language_id)
+	return str(record.get("title" + suffix, record.get("title", fallback)))
+
 static func _from_catalog() -> Array:
 	if not FileAccess.file_exists(CATALOG_PATH): return []
 	var file:= FileAccess.open(CATALOG_PATH, FileAccess.READ)

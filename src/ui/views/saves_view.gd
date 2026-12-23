@@ -27,6 +27,7 @@ var engine: StoryEngine
 
 var _scale:= 1.0
 var _column: VBoxContainer
+var _margin: MarginContainer
 var _overlay: Control
 
 var _status:= ""
@@ -44,6 +45,7 @@ func setup(value: StoryEngine) -> void:
 
 func set_compact_layout(compact: bool) -> void:
 	_scale = 1.35 if compact else 1.0
+	_apply_layout_scale()
 	if _column != null: refresh()
 
 func report(message: String) -> void:
@@ -54,24 +56,44 @@ func _s(value: float) -> float: return value * _scale
 func _i(value: float) -> int: return int(round(value * _scale))
 func _t(key: String, fallback: String) -> String: return TextCatalog.ui_text(key, fallback)
 
+func _meta(entry: Dictionary) -> Dictionary:
+	var value: Variant = entry.get("meta", {})
+	return value if value is Dictionary else {}
+
+func _int(value: Variant, fallback: int = 0) -> int:
+	if value is int: return value
+	if value is float: return int(value)
+	if value is String and (value as String).strip_edges().is_valid_int(): return int((value as String).strip_edges())
+	return fallback
+
+func _float(value: Variant, fallback: float = 0.0) -> float:
+	if value is int or value is float: return float(value)
+	if value is String and (value as String).strip_edges().is_valid_float(): return float((value as String).strip_edges())
+	return fallback
+
 func _build() -> void:
 	add_theme_stylebox_override("panel", _box(BG, 0))
-	var margin:= MarginContainer.new()
-	for side in ["left", "right"]: margin.add_theme_constant_override("margin_" + side, _i(30))
-	margin.add_theme_constant_override("margin_top", _i(26))
-	margin.add_theme_constant_override("margin_bottom", _i(26))
-	add_child(margin)
+	_margin = MarginContainer.new()
+	add_child(_margin)
 
 	var scroll:= ScrollContainer.new()
 	scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
 	DragScroll.attach(scroll)
 	scroll.add_theme_stylebox_override("panel", StyleBoxEmpty.new())
-	margin.add_child(scroll)
+	_margin.add_child(scroll)
 
 	_column = VBoxContainer.new()
 	_column.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	_column.add_theme_constant_override("separation", _i(14))
 	scroll.add_child(_column)
+	_apply_layout_scale()
+
+func _apply_layout_scale() -> void:
+	if _margin != null and is_instance_valid(_margin):
+		for side in ["left", "right"]: _margin.add_theme_constant_override("margin_" + side, _i(30))
+		_margin.add_theme_constant_override("margin_top", _i(26))
+		_margin.add_theme_constant_override("margin_bottom", _i(26))
+	if _column != null and is_instance_valid(_column):
+		_column.add_theme_constant_override("separation", _i(14))
 
 func refresh() -> void:
 	if _column == null: return
@@ -140,6 +162,13 @@ func _section_title(text: String) -> Control:
 
 func _make_card(slot_id: String) -> Control:
 	var entry:= repository.read(slot_id)
+	# A save from a newer build is shown (red pill) but never loaded: read() returns {} for it.
+	var blocked:= false
+	if entry.is_empty():
+		var raw:= repository.peek(slot_id)
+		if SaveMigrations.is_from_the_future(raw):
+			entry = raw
+			blocked = true
 	var filled:= not entry.is_empty()
 
 	var card:= PanelContainer.new()
@@ -181,7 +210,7 @@ func _make_card(slot_id: String) -> Control:
 	else:
 		text.add_child(_line(_t("saves.empty_help", "Free slot. Save here to keep this route aside."), _i(13), FAINT))
 
-	row.add_child(_actions(slot_id, entry))
+	row.add_child(_actions(slot_id, entry, blocked))
 	return card
 
 func _badge(slot_id: String, filled: bool) -> Control:
@@ -213,26 +242,26 @@ func _slot_name(slot_id: String, entry: Dictionary) -> String:
 		_: return _t("saves.slot_manual", "Slot %s") % slot_id.trim_prefix(SaveRepositoryScript.MANUAL_PREFIX)
 
 func _progress_text(entry: Dictionary) -> String:
-	var meta: Dictionary = entry.get("meta", {})
+	var meta:= _meta(entry)
 	var day:= str(meta.get("day_title", ""))
 	if day.is_empty() and engine != null:
 		day = engine.repository.day_title(str(meta.get("day_id", "")))
 	if day.is_empty():
 		day = _t("saves.unknown_day", "Unknown day")
 	var parts: Array[String] = [day]
-	parts.append(_t("saves.day", "Day %d") % int(meta.get("day", 1)))
+	parts.append(_t("saves.day", "Day %d") % _int(meta.get("day", 1), 1))
 	var clock:= str(meta.get("clock", ""))
 	if not clock.is_empty(): parts.append(clock)
 	return " · ".join(parts)
 
 func _contents_text(entry: Dictionary) -> String:
-	var meta: Dictionary = entry.get("meta", {})
+	var meta:= _meta(entry)
 	var parts: Array[String] = [
-		_count(int(meta.get("threads", 0)), "saves.thread_one", "%d conversation", "saves.threads", "%d conversations"),
-		_count(int(meta.get("media", 0)), "saves.media_one", "%d photo", "saves.media", "%d photos"),
-		_count(int(meta.get("choices", 0)), "saves.choice_one", "%d choix", "saves.choices", "%d choix"),
+		_count(_int(meta.get("threads", 0)), "saves.thread_one", "%d conversation", "saves.threads", "%d conversations"),
+		_count(_int(meta.get("media", 0)), "saves.media_one", "%d photo", "saves.media", "%d photos"),
+		_count(_int(meta.get("choices", 0)), "saves.choice_one", "%d choice", "saves.choices", "%d choices"),
 	]
-	var balance:= float(meta.get("balance", 0.0))
+	var balance:= _float(meta.get("balance", 0.0))
 	if balance != 0.0:
 		parts.append("%.2f €" % balance)
 	return " · ".join(parts)
@@ -243,8 +272,8 @@ func _count(value: int, single_key: String, single_fallback: String, plural_key:
 	return _t(plural_key, plural_fallback) % value
 
 func _stamp_text(entry: Dictionary) -> String:
-	var parts: Array[String] = [_relative_time(int(entry.get("updated_at", 0)))]
-	var playtime:= float(entry.get("playtime", 0.0))
+	var parts: Array[String] = [_relative_time(_int(entry.get("updated_at", 0)))]
+	var playtime:= _float(entry.get("playtime", 0.0))
 	if playtime >= 60.0:
 		parts.append(_t("saves.playtime", "%s played") % _duration(playtime))
 	var version:= str(entry.get("game_version", ""))
@@ -265,7 +294,7 @@ func _state_pills(entry: Dictionary) -> Array[Control]:
 		pills.append(_pill(_t("saves.legacy", "old format"), WARN))
 	return pills
 
-func _actions(slot_id: String, entry: Dictionary) -> Control:
+func _actions(slot_id: String, entry: Dictionary, blocked: bool = false) -> Control:
 	var filled:= not entry.is_empty()
 	var column:= BoxContainer.new()
 	column.vertical = _scale > 1.0
@@ -273,7 +302,7 @@ func _actions(slot_id: String, entry: Dictionary) -> Control:
 	column.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	column.add_theme_constant_override("separation", _i(6))
 
-	if filled:
+	if filled and not blocked:
 		column.add_child(_button(_t("saves.load", "Load"), ACCENT, ACCENT_BRIGHT, func() -> void:
 			_ask(_t("saves.confirm_load_title", "Load “%s”?") % _slot_name(slot_id, entry),
 				_t("saves.confirm_load_body", "The game on screen right now will be replaced. It stays in the automatic resume."),

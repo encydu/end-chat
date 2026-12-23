@@ -9,6 +9,7 @@ const Browser = preload("res://src/domain/browser_state.gd")
 const Freelance = preload("res://src/domain/freelance_state.gd")
 const SecondLineProfile = preload("res://src/domain/second_line_profile.gd")
 const Livestream = preload("res://src/domain/livestream_state.gd")
+const PackageShiftStateScript = preload("res://src/domain/package_shift_state.gd")
 
 func snapshot() -> Dictionary:
 	var directory:= _device_directory()
@@ -19,6 +20,7 @@ func snapshot() -> Dictionary:
 		"freelance": Freelance.get_save_data(),
 		"second_line": SecondLineProfile.get_save_data(),
 		"livestream": Livestream.get_save_data(),
+		"package_shifts": PackageShiftStateScript.get_save_data(),
 		"contacts": directory.create_snapshot() if directory != null else {},
 	}
 
@@ -29,6 +31,7 @@ func restore(data: Dictionary) -> void:
 	Freelance.load_save_data(data.get("freelance", {}))
 	SecondLineProfile.load_save_data(data.get("second_line", {}))
 	Livestream.load_save_data(data.get("livestream", {}))
+	PackageShiftStateScript.load_save_data(data.get("package_shifts", {}))
 	_restore_contacts(data.get("contacts", {}))
 	seed_if_empty()
 
@@ -39,6 +42,7 @@ func reset() -> void:
 	Freelance.load_save_data({})
 	SecondLineProfile.load_save_data({})
 	Livestream.load_save_data({})
+	PackageShiftStateScript.reset()
 	_restore_contacts({})
 	seed_if_empty()
 
