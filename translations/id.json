@@ -1938,6 +1938,9 @@
 		"keyhole.unit_active": "Unit 412 · mirror aktif",
 		"keyhole.packets_read": "Paket terbaca  %d / %d",
 		"keyhole.readonly_note": "Mirror hanya-baca - tidak bisa membalas dari sini",
-		"keyhole.pack_end": "- akhir paket -"
+		"keyhole.pack_end": "- akhir paket -",
+		"keyhole.just_now": "Baru saja",
+		"keyhole.mode_readonly": "Hanya-baca",
+		"keyhole.name_lucia": "Lucia"
 	}
 }

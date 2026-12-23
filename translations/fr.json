@@ -1938,6 +1938,9 @@
 		"keyhole.unit_active": "Unité 412 · miroir actif",
 		"keyhole.packets_read": "Paquets lus  %d / %d",
 		"keyhole.readonly_note": "Miroir en lecture seule - impossible de répondre d’ici",
-		"keyhole.pack_end": "- fin du paquet -"
+		"keyhole.pack_end": "- fin du paquet -",
+		"keyhole.just_now": "À l’instant",
+		"keyhole.mode_readonly": "Lecture seule",
+		"keyhole.name_lucia": "Lucia"
 	}
 }

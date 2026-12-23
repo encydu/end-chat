@@ -1938,6 +1938,9 @@
 		"keyhole.unit_active": "Unidade 412 · espelho ativo",
 		"keyhole.packets_read": "Pacotes lidos  %d / %d",
 		"keyhole.readonly_note": "Espelho somente leitura - não dá para responder daqui",
-		"keyhole.pack_end": "- fim do pacote -"
+		"keyhole.pack_end": "- fim do pacote -",
+		"keyhole.just_now": "Agora mesmo",
+		"keyhole.mode_readonly": "Somente leitura",
+		"keyhole.name_lucia": "Lucia"
 	}
 }

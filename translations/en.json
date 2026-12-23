@@ -1938,6 +1938,9 @@
 		"keyhole.unit_active": "Unit 412 · mirror active",
 		"keyhole.packets_read": "Packets read  %d / %d",
 		"keyhole.readonly_note": "Read-only mirror - you can't reply from here",
-		"keyhole.pack_end": "- end of packet -"
+		"keyhole.pack_end": "- end of packet -",
+		"keyhole.just_now": "Just now",
+		"keyhole.mode_readonly": "Read-only",
+		"keyhole.name_lucia": "Lucia"
 	}
 }
