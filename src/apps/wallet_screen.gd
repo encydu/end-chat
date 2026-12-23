@@ -77,7 +77,7 @@ func refresh() -> void:
 	_rebuild_history(_active_device_id)
 	_apply_responsive_layout()
 
-func on_back() -> bool:
+func handle_back() -> bool:
 	return false
 
 func _build() -> void:

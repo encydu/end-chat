@@ -5,9 +5,17 @@ const CONTACTLESS_LIMIT:= 50.0
 const TextCatalogScript = preload("res://src/services/text_catalog.gd")
 const StoryContext = preload("res://src/services/story_context.gd")
 const AchievementsScript = preload("res://src/services/achievements.gd")
+const UiPreferencesScript = preload("res://src/services/ui_preferences.gd")
 
 const DEFAULT_CURRENCY:= "€"
 const MAX_TRANSACTIONS:= 200
+const NUMBER_SEPARATORS:= {
+	"en": {"thousands": ",", "decimal": "."},
+	"id": {"thousands": ".", "decimal": ","},
+	"fr": {"thousands": "\u00a0", "decimal": ","},
+	"es": {"thousands": ".", "decimal": ","},
+	"pt_br": {"thousands": ".", "decimal": ","},
+}
 
 const CYCLE_SECONDS:= 300.0
 
@@ -463,6 +471,8 @@ static func process_due_payments(device_id: String) -> int:
 			continue
 
 		var amount:= float(subscription.get("amount", 0.0))
+		if amount <= 0.0 or not can_afford(device_id, amount):
+			continue
 		debit(
 			device_id,
 			amount,
@@ -497,21 +507,28 @@ static func format_signed_amount(amount: float, currency: String = DEFAULT_CURRE
 	var sign_prefix:= "+" if rounded >= 0.0 else "-"
 	return "%s%s%s" % [sign_prefix, currency, _format_number(absf(rounded))]
 
+static func _number_separators() -> Dictionary:
+	var language:= UiPreferencesScript.get_language_id()
+	return NUMBER_SEPARATORS.get(language, NUMBER_SEPARATORS.get("en", {"thousands": ",", "decimal": "."}))
+
 static func _format_number(amount: float) -> String:
 	var text:= "%.2f" % absf(amount)
 	var parts:= text.split(".")
 	var integer_part:= parts[0]
 	var decimals:= parts[1] if parts.size() > 1 else "00"
+	var separators:= _number_separators()
+	var thousands_separator:= str(separators.get("thousands", ","))
+	var decimal_separator:= str(separators.get("decimal", "."))
 
 	var grouped:= ""
 	var digits_written:= 0
 	for index in range(integer_part.length() - 1, -1, -1):
 		if digits_written > 0 and digits_written % 3 == 0:
-			grouped = "," + grouped
+			grouped = thousands_separator + grouped
 		grouped = integer_part[index] + grouped
 		digits_written += 1
 
-	return "%s.%s" % [grouped, decimals]
+	return "%s%s%s" % [grouped, decimal_separator, decimals]
 
 static func get_save_data() -> Dictionary:
 	return DeviceStateStore.export_table(_state_by_device)
