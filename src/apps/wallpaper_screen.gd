@@ -522,11 +522,11 @@ func _category_label(path: String) -> String:
 
 func _photo_title(path: String) -> String:
 	if _engine != null and _engine.repository != null:
-		var suffix: String = {"fr": "", "en": "_en", "es": "_es", "pt_br": "_pt_br"}.get(UiPreferences.get_language_id(), "")
+		var language_id:= UiPreferences.get_language_id()
 		for media_id in _engine.unlocked_media:
 			var record: Dictionary = _engine.repository.get_media(str(media_id))
 			if str(record.get("path", "")) == path:
-				return str(record.get("title" + suffix, record.get("title", media_id)))
+				return WallpaperCatalog.localized_media_title(record, language_id, str(media_id))
 	return WallpaperCatalog.title_of(path)
 
 func _refresh_shells() -> void:
