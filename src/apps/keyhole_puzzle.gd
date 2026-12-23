@@ -317,7 +317,15 @@ func _full_guess() -> Array:
 func _press_digit(digit: int) -> void:
 	if finished: return
 	if entry.size() >= _remaining_slots(): return
+	if unique_digits:
+		if entry.has(digit): return
+		for i in range(digit_count):
+			if revealed.has(i) and int(revealed[i]) == digit: return
 	entry.append(digit)
+	_refresh()
+
+func mark_hint_taken(value: bool = true) -> void:
+	hint_taken = value
 	_refresh()
 
 func _backspace() -> void:

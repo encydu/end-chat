@@ -32,7 +32,7 @@
 				{
 					"type": "note",
 					"title": "Rencana setelah September",
-					"body": "☑ Cari tempat yang tidak ada yang kenal\n☑ Simpan cukup uang\n☐ Jangan dekat dengan siapa pun\n☐ Telepon Ibu"
+					"body": "[x] Cari tempat yang tidak ada yang kenal\n[x] Simpan cukup uang\n[ ] Jangan dekat dengan siapa pun\n[ ] Telepon Ibu"
 				},
 				{ "type": "divider", "label": "Draft — tidak terkirim" },
 				{ "type": "message", "name": "Draft", "side": "me", "body": "Jangan terlalu dekat denganku." },
@@ -51,15 +51,15 @@
 			"puzzle": { "type": "pin", "digits": 4, "unique": true, "attempts": 4 },
 			"entries": [
 				{ "type": "divider", "label": "2 foto lama" },
-				{ "type": "photo", "caption": "Rumah lama. Pagar putih, hujan sore." },
-				{ "type": "photo", "caption": "Dapur Ibu. Sebelum semuanya diatur." },
+				{ "type": "photo", "photo": "photo_rumah_lama", "caption": "Rumah lama. Pagar putih, hujan sore." },
+				{ "type": "photo", "photo": "photo_dapur_ibu", "caption": "Dapur Ibu. Sebelum semuanya diatur." },
 				{ "type": "note", "title": "Keterangan foto", "body": "Diambil tiga tahun lalu. Sebelum saya memilih sendiri." },
 				{ "type": "divider", "label": "Yang tidak dihapus" },
-				{ "type": "photo", "caption": "Kardus-kardus itu. Permintaan maaf yang terlalu niat." },
-				{ "type": "photo", "caption": "Salah kirim. Seharusnya sudah dihapus." },
-				{ "type": "photo", "caption": "Piyama. Lihat yang sekarang saja, katanya." },
-				{ "type": "photo", "caption": "Tombak. Jangan ditertawakan." },
-				{ "type": "photo", "caption": "Great sword. Pose yang tidak akan saya ulangi." },
+				{ "type": "photo", "photo": "photo_lucia_kardus", "caption": "Kardus-kardus itu. Permintaan maaf yang terlalu niat." },
+				{ "type": "photo", "photo": "photo_lucia_salah_kirim", "caption": "Salah kirim. Seharusnya sudah dihapus." },
+				{ "type": "photo", "photo": "photo_lucia_piyama", "caption": "Piyama. Lihat yang sekarang saja, katanya." },
+				{ "type": "photo", "photo": "photo_lucia_tombak", "caption": "Tombak. Jangan ditertawakan." },
+				{ "type": "photo", "photo": "photo_lucia_greatsword", "caption": "Great sword. Pose yang tidak akan saya ulangi." },
 				{ "type": "note", "title": "Catatan", "body": "Yang katanya mau dihapus, ternyata disimpan semua." }
 			]
 		}

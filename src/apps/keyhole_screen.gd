@@ -139,6 +139,14 @@ func _is_unlocked(packet: Dictionary) -> bool:
 func _is_read(packet: Dictionary) -> bool:
 	return _flag(_read_flag(packet))
 
+func _hint_flag(packet: Dictionary) -> String:
+	return "keyhole_hint_%s" % str(packet.get("id", ""))
+
+func _mark_read(packet: Dictionary) -> void:
+	if engine == null or packet.is_empty(): return
+	if not _is_available(packet) or not _is_unlocked(packet) or _is_read(packet): return
+	engine.raise_flag(_read_flag(packet))
+
 func _suspicion() -> int:
 	if engine == null: return 0
 	return int(engine.variables.get("keyhole_suspicion", 0))
@@ -162,8 +170,8 @@ func _add_suspicion(amount: int) -> void:
 	var value:= clampi(_suspicion() + amount, 0, 100)
 	engine.variables["keyhole_suspicion"] = value
 	for pair in [[30, "keyhole_suspicion_30"], [60, "keyhole_suspicion_60"], [85, "keyhole_suspicion_85"], [100, "keyhole_caught"]]:
-		if value >= int(pair[0]):
-			engine.flags[str(pair[1])] = true
+		if value >= int(pair[0]) and not _flag(str(pair[1])):
+			engine.raise_flag(str(pair[1]))
 	engine.changed.emit()
 
 func _on_engine_changed() -> void:
@@ -201,6 +209,9 @@ func _build() -> void:
 	_margin.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	add_child(_margin)
 
+func refresh() -> void:
+	_rebuild()
+
 func _rebuild() -> void:
 	if not _built or _margin == null: return
 	_scale_step = roundi(_ui_scale() * 10.0)
@@ -213,6 +224,7 @@ func _rebuild() -> void:
 		_margin.remove_child(child)
 		child.queue_free()
 	_pick_default_selected()
+	_mark_read(_selected_packet())
 	var narrow:= phone_layout or (size.x > 0.0 and size.x / maxf(_ui_scale(), 0.1) < 760.0)
 	if narrow:
 		var col:= VBoxContainer.new()
@@ -375,7 +387,7 @@ func _packet_state(packet: Dictionary) -> Dictionary:
 	if not _is_available(packet):
 		return {"label": _t("keyhole.locked_short", "Locked"), "color": MUTED, "bg": Color("1a1428")}
 	if not _is_unlocked(packet):
-		return {"label": "NEW", "color": AMBER, "bg": AMBER_SOFT}
+		return {"label": _t("keyhole.new", "NEW"), "color": AMBER, "bg": AMBER_SOFT}
 	if _is_read(packet):
 		return {"label": _t("keyhole.unlocked", "Read"), "color": OK_COLOR, "bg": Color("0f2a1e")}
 	return {"label": _t("keyhole.ready", "Ready"), "color": OK_COLOR, "bg": Color("0f2a1e")}
@@ -389,7 +401,7 @@ func _build_packet_tabs(parent: BoxContainer) -> void:
 
 func _build_packet_list(parent: BoxContainer) -> void:
 	var label:= Label.new()
-	label.text = "PACKETS"
+	label.text = _t("keyhole.packets", "PACKETS")
 	label.add_theme_font_size_override("font_size", _i(11))
 	label.add_theme_color_override("font_color", AMBER)
 	parent.add_child(label)
@@ -414,11 +426,16 @@ func _build_activity_card(parent: BoxContainer) -> void:
 	col.add_theme_constant_override("separation", _i(8))
 	card.add_child(col)
 	var head:= Label.new()
-	head.text = "AKTIVITAS MIRROR"
+	head.text = _t("keyhole.mirror_activity", "AKTIVITAS MIRROR")
 	head.add_theme_font_size_override("font_size", _i(10))
 	head.add_theme_color_override("font_color", AMBER)
 	col.add_child(head)
-	for pair in [["Sumber", "HP Lucia · 412"], ["Sinkron terakhir", "Baru saja"], ["Mode", "Hanya-baca"]]:
+	var activity_rows:= [
+		[_t("keyhole.source", "Sumber"), _t("keyhole.source_value", "HP Lucia · 412")],
+		[_t("keyhole.last_sync", "Sinkron terakhir"), _t("keyhole.just_now", "Baru saja")],
+		[_t("keyhole.mode", "Mode"), _t("keyhole.mode_readonly", "Hanya-baca")]
+	]
+	for pair in activity_rows:
 		var row:= HBoxContainer.new()
 		col.add_child(row)
 		var k:= Label.new()
@@ -560,12 +577,12 @@ func _build_side_tip(parent: BoxContainer) -> void:
 	who.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	head.add_child(who)
 	var name_label:= Label.new()
-	name_label.text = "Lucia"
+	name_label.text = _t("keyhole.name_lucia", "Lucia")
 	name_label.add_theme_font_size_override("font_size", _i(16))
 	name_label.add_theme_color_override("font_color", TEXT)
 	who.add_child(name_label)
 	var where:= Label.new()
-	where.text = "Unit 412 · mirror aktif"
+	where.text = _t("keyhole.unit_active", "Unit 412 · mirror aktif")
 	where.add_theme_font_size_override("font_size", _i(11))
 	where.add_theme_color_override("font_color", MUTED)
 	who.add_child(where)
@@ -577,7 +594,7 @@ func _build_side_tip(parent: BoxContainer) -> void:
 	for packet in _packets:
 		if _is_read(packet): read_count += 1
 	var stats:= Label.new()
-	stats.text = "Paket terbaca  %d / %d" % [read_count, _packets.size()]
+	stats.text = _t("keyhole.packets_read", "Paket terbaca  %d / %d") % [read_count, _packets.size()]
 	stats.add_theme_font_size_override("font_size", _i(12))
 	stats.add_theme_color_override("font_color", Color("d8cff2"))
 	col.add_child(stats)
@@ -663,8 +680,8 @@ func _build_content_panel(parent: BoxContainer, narrow: bool) -> void:
 		)
 		outer.add_child(body)
 		return
-	if engine != null and not _is_read(packet):
-		engine.flags[_read_flag(packet)] = true
+	# Flag read ditandai lebih awal di _rebuild() lewat engine.raise_flag agar
+	# badge status & penghitung "Paket terbaca" ikut terbarui dalam build yang sama.
 	_mount_entries(outer, packet)
 	_state_sync_button(outer, packet)
 
@@ -688,7 +705,7 @@ func _mount_entries(outer: VBoxContainer, packet: Dictionary) -> void:
 	for entry in packet.get("entries", []):
 		if entry is Dictionary:
 			KeyholeFeedScript.render(content_box, entry, Callable(self, "_s"), Callable(self, "_i"))
-	KeyholeFeedScript.render(content_box, {"type": "divider", "label": "— akhir paket —"}, Callable(self, "_s"), Callable(self, "_i"))
+	KeyholeFeedScript.render(content_box, {"type": "divider", "label": _t("keyhole.pack_end", "— akhir paket —")}, Callable(self, "_s"), Callable(self, "_i"))
 	var composer:= PanelContainer.new()
 	composer.add_theme_stylebox_override("panel", _box(Color("241842"), _i(22), _i(16), _i(11), BORDER))
 	outer.add_child(composer)
@@ -697,7 +714,7 @@ func _mount_entries(outer: VBoxContainer, packet: Dictionary) -> void:
 	composer.add_child(crow)
 	crow.add_child(KeyholeStyle.icon_rect("lock-keyhole", _s(16.0), AMBER))
 	var ctext:= Label.new()
-	ctext.text = "Mirror hanya-baca — tidak bisa membalas dari sini"
+	ctext.text = _t("keyhole.readonly_note", "Mirror hanya-baca — tidak bisa membalas dari sini")
 	ctext.add_theme_font_size_override("font_size", _i(12))
 	ctext.add_theme_color_override("font_color", MUTED)
 	crow.add_child(ctext)
@@ -778,15 +795,22 @@ func _start_puzzle(packet: Dictionary) -> void:
 	add_child(_puzzle)
 	_puzzle.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	_puzzle.configure(packet, str(packet.get("title", "")), _ui_scale())
+	if _flag(_hint_flag(packet)):
+		_puzzle.mark_hint_taken(true)
 	_puzzle.solved.connect(func() -> void: _on_puzzle_solved(packet))
 	_puzzle.failed.connect(func() -> void: _on_puzzle_failed(packet))
 	_puzzle.mistake.connect(func() -> void: _add_suspicion(5))
-	_puzzle.hint_used.connect(func() -> void: _add_suspicion(6))
+	_puzzle.hint_used.connect(func() -> void: _on_puzzle_hint_used(packet))
 	_puzzle.cancelled.connect(_close_puzzle)
+
+func _on_puzzle_hint_used(packet: Dictionary) -> void:
+	if engine != null and not _flag(_hint_flag(packet)):
+		engine.raise_flag(_hint_flag(packet))
+	_add_suspicion(6)
 
 func _on_puzzle_solved(packet: Dictionary) -> void:
 	if engine == null: return
-	engine.flags[_unlocked_flag(packet)] = true
+	engine.raise_flag(_unlocked_flag(packet))
 	_phase = "solving"
 	_close_puzzle()
 	_add_suspicion(8)
