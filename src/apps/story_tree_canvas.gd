@@ -6,7 +6,6 @@ signal zoom_changed
 
 const StoryMapData = preload("res://src/domain/story_map_data.gd")
 const TextCatalog = preload("res://src/services/text_catalog.gd")
-const UiPreferences = preload("res://src/services/ui_preferences.gd")
 
 const MIN_ZOOM:= 0.14
 const START_ZOOM:= 0.62
@@ -14,6 +13,9 @@ const MAX_ZOOM:= 2.2
 const ZOOM_STEP:= 1.25
 const WHEEL_ZOOM:= 1.12
 const DRAG_THRESHOLD:= 10.0
+const PAN_STEP:= 160.0
+const FOCUS_MARGIN_X:= 140.0
+const FOCUS_PADDING:= 40.0
 
 const GRID_STEP:= 80.0
 const GRID_COLOR:= Color(1.0, 1.0, 1.0, 0.045)
@@ -48,6 +50,7 @@ var selected_node_id:= ""
 var _dragging:= false
 var _drag_distance:= 0.0
 var _last_drag_position:= Vector2.ZERO
+var _pending_focus_start:= false
 
 func set_tree(new_tree: Dictionary) -> void:
 	tree = new_tree
@@ -83,25 +86,69 @@ func fit_to_view() -> void:
 	zoom_changed.emit()
 
 func focus_on_start() -> void:
-	var bounds:= _tree_bounds()
-	if bounds.size.x <= 0.0 or size.x <= 0.0:
+	if not is_inside_tree() or not is_visible_in_tree() or size.x <= 0.0 or size.y <= 0.0:
+		_pending_focus_start = true
+		return
+	_pending_focus_start = false
+
+	var start_node:= _start_node()
+	if start_node.is_empty():
+		fit_to_view()
 		return
 
 	zoom = clampf(START_ZOOM, MIN_ZOOM, MAX_ZOOM)
+	var node_position:= Vector2(float(start_node.get("x", 0.0)), float(start_node.get("y", 0.0)))
+	var node_center:= node_position + Vector2(StoryMapData.NODE_WIDTH, StoryMapData.NODE_HEIGHT) * 0.5
+	var margin_x:= minf(FOCUS_MARGIN_X, maxf(24.0, size.x * 0.12))
 	offset = Vector2(
-		140.0 - bounds.position.x * zoom,
-		size.y * 0.5 - bounds.get_center().y * zoom
+		margin_x - node_position.x * zoom,
+		size.y * 0.5 - node_center.y * zoom
 	)
 	queue_redraw()
 	zoom_changed.emit()
 
+func _start_node() -> Dictionary:
+	var nodes: Dictionary = tree.get("nodes", {})
+	var start_id:= str(tree.get("start_id", ""))
+	if nodes.has(start_id) and typeof(nodes[start_id]) == TYPE_DICTIONARY:
+		return nodes[start_id]
+	var best: Dictionary = {}
+	var best_position:= Vector2(INF, INF)
+	for node in nodes.values():
+		if typeof(node) != TYPE_DICTIONARY or str(node.get("kind", "")) != "start":
+			continue
+		var position:= Vector2(float(node.get("x", 0.0)), float(node.get("y", 0.0)))
+		if position.y < best_position.y or (is_equal_approx(position.y, best_position.y) and position.x < best_position.x):
+			best_position = position
+			best = node
+	return best
+
 func _ready() -> void:
 	clip_contents = true
-	resized.connect(queue_redraw)
+	focus_mode = Control.FOCUS_ALL
+	resized.connect(_on_resized)
+	visibility_changed.connect(_on_visibility_changed)
+	focus_entered.connect(queue_redraw)
+	focus_exited.connect(queue_redraw)
 
 	set_meta("ec_owns_drag", true)
 
+func _on_resized() -> void:
+	queue_redraw()
+	if _pending_focus_start:
+		focus_on_start()
+
+func _on_visibility_changed() -> void:
+	if _pending_focus_start and is_visible_in_tree():
+		focus_on_start()
+		grab_focus()
+
 func _gui_input(event: InputEvent) -> void:
+	if event is InputEventKey:
+		if _handle_key(event as InputEventKey):
+			accept_event()
+		return
+
 	if event is InputEventMouseButton:
 		if event.button_index == MOUSE_BUTTON_WHEEL_UP and event.pressed:
 			_zoom_around(event.position, WHEEL_ZOOM)
@@ -113,6 +160,8 @@ func _gui_input(event: InputEvent) -> void:
 			return
 		if event.button_index == MOUSE_BUTTON_LEFT:
 			if event.pressed:
+				if not has_focus():
+					grab_focus()
 				_dragging = true
 				_drag_distance = 0.0
 				_last_drag_position = event.position
@@ -142,6 +191,91 @@ func _gui_input(event: InputEvent) -> void:
 		offset -= event.delta * 24.0
 		queue_redraw()
 		accept_event()
+
+func _handle_key(event: InputEventKey) -> bool:
+	if not event.pressed:
+		return false
+	if event.is_action_pressed("ui_left", true):
+		offset.x += PAN_STEP
+		queue_redraw()
+		return true
+	if event.is_action_pressed("ui_right", true):
+		offset.x -= PAN_STEP
+		queue_redraw()
+		return true
+	if event.is_action_pressed("ui_up", true):
+		offset.y += PAN_STEP
+		queue_redraw()
+		return true
+	if event.is_action_pressed("ui_down", true):
+		offset.y -= PAN_STEP
+		queue_redraw()
+		return true
+	if event.is_action_pressed("ui_accept"):
+		_select_relative(1)
+		return true
+	if event.is_action_pressed("ui_cancel"):
+		if not selected_node_id.is_empty():
+			selected_node_id = ""
+			queue_redraw()
+			node_selected.emit("")
+		return true
+	if event.keycode == KEY_EQUAL or event.keycode == KEY_PLUS or event.keycode == KEY_KP_ADD:
+		zoom_in()
+		return true
+	if event.keycode == KEY_MINUS or event.keycode == KEY_KP_SUBTRACT:
+		zoom_out()
+		return true
+	return false
+
+func _select_relative(step: int) -> void:
+	var nodes: Dictionary = tree.get("nodes", {})
+	if nodes.is_empty():
+		return
+
+	if selected_node_id.is_empty():
+		var start_node:= _start_node()
+		if not start_node.is_empty():
+			_select_node(str(start_node.get("id", "")))
+			return
+
+	var order: Array = []
+	for node_id in nodes.keys():
+		var node = nodes[node_id]
+		if typeof(node) != TYPE_DICTIONARY:
+			continue
+		order.append([Vector2(float(node.get("x", 0.0)), float(node.get("y", 0.0))), str(node_id)])
+	if order.is_empty():
+		return
+	order.sort_custom(func(left: Array, right: Array) -> bool:
+		var left_position: Vector2 = left[0]
+		var right_position: Vector2 = right[0]
+		if not is_equal_approx(left_position.x, right_position.x):
+			return left_position.x < right_position.x
+		return left_position.y < right_position.y
+	)
+
+	var index:= -1
+	for position in range(order.size()):
+		if str(order[position][1]) == selected_node_id:
+			index = position
+			break
+	var next_index:= 0 if index < 0 else posmod(index + step, order.size())
+	_select_node(str(order[next_index][1]))
+
+func _select_node(node_id: String) -> void:
+	var nodes: Dictionary = tree.get("nodes", {})
+	var node = nodes.get(node_id, null)
+	if typeof(node) != TYPE_DICTIONARY:
+		return
+
+	selected_node_id = node_id
+	var node_center:= Vector2(float(node.get("x", 0.0)), float(node.get("y", 0.0))) + Vector2(StoryMapData.NODE_WIDTH, StoryMapData.NODE_HEIGHT) * 0.5
+	var screen_center:= offset + node_center * zoom
+	if not Rect2(Vector2.ZERO, size).grow( - FOCUS_PADDING).has_point(screen_center):
+		offset = size * 0.5 - node_center * zoom
+	queue_redraw()
+	node_selected.emit(node_id)
 
 func _zoom_around(anchor: Vector2, factor: float) -> void:
 	var new_zoom:= clampf(zoom * factor, MIN_ZOOM, MAX_ZOOM)
@@ -195,6 +329,9 @@ func _draw() -> void:
 	_draw_nodes()
 	draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
 
+	if has_focus():
+		draw_rect(Rect2(Vector2(2.0, 2.0), size - Vector2(4.0, 4.0)), EndChatTheme.INDIGO, false, 3.0)
+
 func _draw_grid() -> void:
 	var step:= GRID_STEP * zoom
 	while step < 26.0:
@@ -203,13 +340,11 @@ func _draw_grid() -> void:
 		step *= 0.5
 
 	var start_x:= fposmod(offset.x, step)
-	var index:= 0
 	var x:= start_x - step
 	while x <= size.x:
 		var strong:= int(round((x - offset.x) / step)) % 5 == 0
 		draw_line(Vector2(x, 0.0), Vector2(x, size.y), GRID_STRONG_COLOR if strong else GRID_COLOR, 1.0)
 		x += step
-		index += 1
 
 	var y:= fposmod(offset.y, step) - step
 	while y <= size.y:
@@ -318,9 +453,6 @@ func _draw_nodes() -> void:
 		if node_id == selected_node_id:
 			card.border_color = SELECTION_COLOR
 			card.set_border_width_all(3)
-		elif bool(node.get("missing", false)):
-			card.border_color = Color(1.0, 0.231, 0.188, 0.8)
-			card.set_border_width_all(2)
 		draw_style_box(card, rect)
 
 		var stripe:= StyleBoxFlat.new()
@@ -339,14 +471,10 @@ func _draw_nodes() -> void:
 			Color(TITLE_COLOR.r, TITLE_COLOR.g, TITLE_COLOR.b, text_alpha)
 		)
 
-		var subtitle:= ""
-		if bool(node.get("missing", false)):
-			subtitle = _text("story_tree.block_to_write", "block to write")
-		else:
-			subtitle = _text("story_tree.message_count", "%d msg") % int(node.get("message_count", 0))
-			var choice_count:= int(node.get("choice_count", 0))
-			if choice_count > 0:
-				subtitle += " · " + _text("story_tree.choice_count", "%d choices") % choice_count
+		var subtitle:= _text("story_tree.message_count", "%d msg") % int(node.get("message_count", 0))
+		var choice_count:= int(node.get("choice_count", 0))
+		if choice_count > 0:
+			subtitle += " · " + _text("story_tree.choice_count", "%d choices") % choice_count
 		draw_string(
 			font, rect.position + Vector2(20.0, 76.0), subtitle,
 			HORIZONTAL_ALIGNMENT_LEFT, rect.size.x - 40.0, 20,
