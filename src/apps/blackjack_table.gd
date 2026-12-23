@@ -107,7 +107,10 @@ func _draw() -> void:
 
 	var top:= size.y * 0.44
 	if _middle != null and is_instance_valid(_middle) and _middle.size.y > 0.0:
-		top = _middle.global_position.y - global_position.y + _middle.size.y + _s(10.0)
+		# Convert the global position back to local space so the phone shell's
+		# scale is not mixed with unscaled sizes.
+		var middle_local:= get_global_transform().affine_inverse() * _middle.global_position
+		top = middle_local.y + _middle.size.y + _s(10.0)
 	var radius:= (half * half + sag * sag) / (2.0 * sag)
 	var center:= Vector2(size.x * 0.5, top + sag - radius)
 	var span:= asin(clampf(half / radius, 0.0, 1.0))

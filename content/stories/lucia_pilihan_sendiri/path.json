@@ -1,0 +1,31 @@
+{
+	"schema": 1,
+	"routes": {},
+	"trunk": {
+		"prologue": "Depan pintu 412",
+		"common": "Dua belas hari"
+	},
+	"titles": {
+		"lucia_baru_01": "Salah kirim",
+		"lucia_baru_02": "Paket tertukar lagi",
+		"lucia_baru_03": "Suara dari unit sebelah",
+		"lucia_baru_04": "Ponsel yang tertinggal",
+		"lucia_baru_05": "Tidak ada pesan",
+		"lucia_baru_06": "Volume Anda",
+		"lucia_baru_07": "Teh yang tinggal sedikit",
+		"lucia_baru_08": "Yang tidak ia katakan",
+		"lucia_baru_09": "Terima kasih yang berlebihan",
+		"lucia_baru_10": "Telepon soal kucing",
+		"lucia_baru_11": "Sup di depan pintu",
+		"lucia_baru_12": "Kardus di koridor",
+		"lucia_baru_13": "Dua cangkir",
+		"lucia_baru_14": "Terlalu dekat",
+		"lucia_baru_15": "Salah paham",
+		"lucia_baru_16": "Hening",
+		"lucia_baru_17": "Yang belum diucapkan",
+		"lucia_baru_18": "Satu ketukan",
+		"lucia_baru_19": "Pelajaran",
+		"lucia_baru_20": "Kamu"
+	},
+	"app_flags": {}
+}

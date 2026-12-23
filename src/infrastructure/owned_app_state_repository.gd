@@ -52,7 +52,11 @@ func _device_directory() -> Node:
 	return (loop as SceneTree).root.get_node_or_null("DeviceDirectory") if loop is SceneTree else null
 
 func seed_if_empty() -> void:
-	if not Wallet.get_save_data().is_empty():
+	var existing: Dictionary = Wallet.get_save_data().get("mc_main", {})
+	# Seed a fresh wallet, and also repair one that was created empty
+	# (balance 0, no transactions) before seeding could run. A wallet the
+	# player actually spent down has transactions and is left alone.
+	if not existing.is_empty() and not (float(existing.get("balance", 0.0)) == 0.0 and (existing.get("transactions", []) as Array).is_empty()):
 		return
 	Wallet.load_save_data({
 		"mc_main": {

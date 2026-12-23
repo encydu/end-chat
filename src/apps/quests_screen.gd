@@ -13,6 +13,9 @@ signal quest_started(thread_id: String, block_id: String)
 const PHONE_UI_SCALE:= 1.95
 
 const CHARS:= [
+	{"id": "lucia_baru", "name": "Lucia", "quest": "lucia_baru", "character": "lucia_phone",
+		"collection": "Lucia", "tint": Color("e05a7a"),
+		"portrait": "res://assets/quests/chars/lucia.png"},
 	{"id": "lucia", "name": "Lucia", "quest": "lucia", "character": "lucia_phone",
 		"collection": "Lucia", "tint": Color("b89bff"),
 		"portrait": "res://assets/quests/chars/lucia.png"},
@@ -38,6 +41,19 @@ func is_soon(char_data: Dictionary) -> bool:
 		if str((quest as Dictionary).get("id", "")) == quest_id:
 			return ((quest as Dictionary).get("steps", []) as Array).is_empty()
 	return true
+
+# Only heroines whose quest exists in the loaded story are shown, so a
+# story with a single quest (e.g. lucia_baru) does not list the others.
+func _chars() -> Array:
+	if engine == null or engine.repository == null: return CHARS
+	var quest_ids:= {}
+	for quest in engine.repository.quests:
+		quest_ids[str((quest as Dictionary).get("id", ""))] = true
+	var out:= []
+	for entry in CHARS:
+		if quest_ids.has(str((entry as Dictionary).get("quest", ""))):
+			out.append(entry)
+	return out if not out.is_empty() else CHARS
 
 var engine: StoryEngine
 var phone_layout:= false
@@ -173,14 +189,15 @@ func refresh(animate:= false) -> void:
 	if _list == null or engine == null: return
 	_journal_state()
 	_revision = _current_revision()
-	var tint: Color = CHARS[_char_index]["tint"]
+	_char_index = clampi(_char_index, 0, _chars().size() - 1)
+	var tint: Color = _chars()[_char_index]["tint"]
 	_backdrop.texture = HalloweenTheme.texture(_ambient(tint))
 	_rebuild_tabs()
 
 	for child in _stage.get_children():
 		_stage.remove_child(child)
 		child.queue_free()
-	_stage.add_child(_char_page(CHARS[_char_index], animate))
+	_stage.add_child(_char_page(_chars()[_char_index], animate))
 
 func _journal_state() -> void:
 	var busy:= engine.busy_quest()
@@ -215,7 +232,7 @@ func _journal_state() -> void:
 		JournalScript.write("quests", "screen state", data)
 
 func _show_char(index: int) -> void:
-	_char_index = wrapi(index, 0, CHARS.size())
+	_char_index = wrapi(index, 0, _chars().size())
 	refresh(true)
 
 func _rebuild_tabs() -> void:
@@ -225,8 +242,8 @@ func _rebuild_tabs() -> void:
 	if not phone_layout:
 		_build_desktop_tabs()
 		return
-	for i in CHARS.size():
-		var char_data: Dictionary = CHARS[i]
+	for i in _chars().size():
+		var char_data: Dictionary = _chars()[i]
 		var tint: Color = char_data["tint"]
 		var open:= i == _char_index
 		var slot:= VBoxContainer.new()
@@ -624,8 +641,8 @@ func _ambient(tint: Color) -> Texture2D:
 	return texture
 
 func _build_desktop_tabs() -> void:
-	for i in CHARS.size():
-		var data: Dictionary = CHARS[i]
+	for i in _chars().size():
+		var data: Dictionary = _chars()[i]
 		var tint: Color = data.tint
 		var selected:= i == _char_index
 		var button:= Button.new()

@@ -26,6 +26,8 @@ const APPS:= {
 
 	"ghostlink": {"title": "GhostLink", "icon": ICON_ROOT + "ghostlink.png", "size": Vector2(960, 780), "min_size": Vector2(520, 540), "accent": Color("53f292"), "order": 18},
 
+	"keyhole": {"title": "Keyhole", "icon": ICON_ROOT + "keyhole.png", "size": Vector2(980, 840), "min_size": Vector2(520, 580), "accent": Color("f5b942"), "order": 28},
+
 	"novashop": {"title": "NovaShop", "icon": ICON_ROOT + "novashop.png", "size": Vector2(1180, 900), "min_size": Vector2(640, 620), "accent": Color("ff2e88"), "order": 19},
 
 	"novacasino": {"title": "NovaCasino", "icon": ICON_ROOT + "novacasino.png", "size": Vector2(1020, 940), "min_size": Vector2(560, 640), "accent": Color("ffc45a"), "order": 20},

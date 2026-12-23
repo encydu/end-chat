@@ -579,9 +579,9 @@ func _validate_cross_file(story_id: String, blocks: Dictionary, profile_ids: Dic
 		for entry in chars:
 			var char_quest:= str(entry.quest)
 			char_quests[char_quest] = true
-			if not quest_ids.has(char_quest):
-				_err("CHARS entry %s has no quest in quests.json: %s" % [entry.id, char_quest])
-			if not profile_ids.is_empty() and not profile_ids.has(str(entry.character)):
+			# Quests screen filters CHARS to quests in the loaded story, so an
+			# entry for another story is fine; only check it when present here.
+			if quest_ids.has(char_quest) and not profile_ids.is_empty() and not profile_ids.has(str(entry.character)):
 				_err("CHARS entry %s character not in profiles: %s" % [entry.id, entry.character])
 			if not FileAccess.file_exists(str(entry.portrait)):
 				_err("CHARS entry %s portrait file missing: %s" % [entry.id, entry.portrait])

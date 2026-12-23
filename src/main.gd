@@ -13,6 +13,7 @@ const MascotTutorialScript = preload("res://src/onboarding/mascot_tutorial.gd")
 const DesktopSurfaceScript = preload("res://src/shell/desktop/desktop_surface.gd")
 const QuestsScreenScript = preload("res://src/apps/quests_screen.gd")
 const GhostlinkScreenScript = preload("res://src/apps/ghostlink_screen.gd")
+const KeyholeScreenScript = preload("res://src/apps/keyhole_screen.gd")
 const TwerchScreenScript = preload("res://src/apps/twerch_screen.gd")
 const WallpaperScreenScript = preload("res://src/apps/wallpaper_screen.gd")
 const LivestreamScreenScript = preload("res://src/apps/livestream_screen.gd")
@@ -166,7 +167,7 @@ func _ready() -> void:
 	StoryLanguageScript.active()
 
 	repository = StoryRepositoryScript.new()
-	if not repository.load_story("lucia_nier_ruth"):
+	if not repository.load_story("lucia_pilihan_sendiri"):
 		_show_fatal_error(TextCatalog.ui_text("error.story_missing", "The story content cannot be loaded."))
 		return
 	engine = StoryEngineScript.new(repository)
@@ -586,6 +587,7 @@ func _get_app_view(app_id: String) -> Control:
 			"ghostlink":
 				view = GhostlinkScreenScript.new()
 				view.set("external_media_opener", Callable(self, "_open_media_in_desktop"))
+			"keyhole": view = KeyholeScreenScript.new()
 			"twerch": view = TwerchScreenScript.new()
 			"playtest": view = TesterJumpScreenScript.new()
 			"wallpaper": view = WallpaperScreenScript.new()
@@ -2011,3 +2013,4 @@ func _on_quest_started(thread_id: String, _block_id: String) -> void:
 	var view: Variant = app_views.get("messages")
 	if view is Control and is_instance_valid(view) and view.has_method("open_thread"):
 		view.call_deferred("open_thread", thread_id)
+

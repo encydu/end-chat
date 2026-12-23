@@ -618,6 +618,7 @@ func _add_resolution_row(parent: VBoxContainer) -> void:
 		if value == current: selected = index
 	picker.selected = selected
 	picker.item_selected.connect( func(index: int) -> void: _stage("resolution", sizes[index]))
+	_scale_option_popup(picker)
 
 	picker.disabled = bool(_value("fullscreen"))
 	_add_row(parent,
@@ -681,6 +682,7 @@ func _add_language_row(parent: VBoxContainer) -> void:
 		language.add_item(str(entry.label))
 	language.selected = maxi(language_ids.find(str(_value("language"))), 0)
 	language.item_selected.connect( func(index: int) -> void: _stage("language", str(language_ids[index])))
+	_scale_option_popup(language)
 	_add_row(parent, _t("settings.language", "Interface language"), _t("settings.language_help", "The game saves, then restarts to translate everything. Your progress stays untouched."), language)
 
 	var disclaimer:= Label.new()
@@ -1248,7 +1250,11 @@ func _close_overlay() -> void:
 
 func _place_overlay() -> void:
 	if _overlay == null or not is_instance_valid(_overlay): return
-	_overlay.global_position = global_position
+	# The overlay is top_level, so it ignores the phone shell's scale transform.
+	# Match the view's global transform so the dialog stays centred on screen.
+	var xform:= get_global_transform()
+	_overlay.global_position = xform.origin
+	_overlay.scale = xform.get_scale()
 	_overlay.size = size
 
 func _process(_delta: float) -> void:
@@ -1290,6 +1296,15 @@ func _panel(color: Color, radius: float, border: Color = Color.TRANSPARENT) -> S
 	box.content_margin_right = _s(16)
 	box.content_margin_bottom = _s(12)
 	return box
+
+func _scale_option_popup(picker: OptionButton) -> void:
+	var popup:= picker.get_popup()
+	if popup == null: return
+	# The dropdown list is an embedded window and doesn't inherit the phone view's
+	# scale, so match its font size to the scaled interface when it opens.
+	popup.about_to_popup.connect( func() -> void:
+		var sv:= picker.get_global_transform().get_scale().x
+		popup.add_theme_font_size_override("font_size", maxi(int(round(_i(15) * sv)), 1)))
 
 func _bar(color: Color) -> StyleBoxFlat:
 	var box:= StyleBoxFlat.new()

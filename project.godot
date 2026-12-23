@@ -15,8 +15,8 @@ config/version="1.0.0"
 run/main_scene="res://src/main.tscn"
 config/use_custom_user_dir=true
 config/custom_user_dir_name="EndChat"
-config/icon="res://assets/app_icons/endchat.png"
 config/features=PackedStringArray("4.7")
+config/icon="res://assets/app_icons/endchat.png"
 
 [autoload]
 

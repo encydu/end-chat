@@ -157,10 +157,19 @@ static func open_next_day(engine: StoryEngine) -> String:
 		return ""
 
 	engine.day_id = next_id
+	var day_number:= engine.day_number_for(next_id)
+	if day_number > 0:
+		engine.day = day_number
+	# Start the new day at 00:00 so the first clock_sync of the day cannot
+	# mistake the earlier hour for a rollover into the previous day.
+	engine.clock = "00:00"
 	if not engine.reached_days.has(next_id):
 		engine.reached_days.append(next_id)
 	engine.route_thread(thread, block)
 	engine.unlock_thread(thread)
+	if day_number > 0:
+		engine.day_advanced.emit(day_number)
+		engine.day_started.emit(next_id, day_number)
 	engine.changed.emit()
 	return next_id
 

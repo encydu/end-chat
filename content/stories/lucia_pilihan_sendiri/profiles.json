@@ -1,0 +1,19 @@
+﻿{
+    "schema":  1,
+    "profiles":  {
+                     "mc_main":  {
+                                     "id":  "mc_main",
+                                     "name":  "Me",
+                                     "avatar":  "",
+                                     "player":  true,
+                                     "bio":  ""
+                                 },
+                     "lucia_phone":  {
+                                         "id":  "lucia_phone",
+                                         "name":  "Lucia",
+                                         "avatar":  "res://content/stories/lucia_pilihan_sendiri/media/lucia_profile.png",
+                                         "player":  false,
+                                         "bio":  "22 tahun. Rambut perak panjang, mata merah. Kontaknya sangat sedikit. Berbicara formal dan ringkas. Menilai orang dari konsistensi tindakan."
+                                     }
+                 }
+}

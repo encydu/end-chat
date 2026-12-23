@@ -648,6 +648,22 @@ func _with_variant(step: Dictionary) -> Dictionary:
 func is_player_sender(sender_id: String) -> bool:
 	return bool(repository.get_profile(sender_id).get("player", false))
 
+func unsend_message(thread_id: String, message_id: String) -> bool:
+	if thread_id.is_empty() or message_id.is_empty(): return false
+	var history: Array = histories.get(thread_id, [])
+	for index in range(history.size() - 1, -1, -1):
+		var item: Variant = history[index]
+		if not (item is Dictionary): continue
+		var entry: Dictionary = item
+		if str(entry.get("id", "")) != message_id: continue
+		if not (str(entry.get("kind", "")) in ["message", "image"]): return false
+		if not is_player_sender(str(entry.get("sender", ""))): return false
+		if bool(entry.get("unsent", false)): return false
+		entry["unsent"] = true
+		changed.emit()
+		return true
+	return false
+
 func can_advance(thread_id: String) -> bool:
 	if not unlocked_threads.has(thread_id) or pending_choices.has(thread_id): return false
 	if pending_monologues.has(thread_id) or pending_scenes.has(thread_id): return false
