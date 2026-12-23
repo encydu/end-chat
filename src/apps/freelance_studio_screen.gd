@@ -2,6 +2,7 @@ extends Control
 
 const FreelanceStateScript = preload("res://src/domain/freelance_state.gd")
 const FreelanceDataScript = preload("res://src/domain/freelance_data.gd")
+const WalletStateScript = preload("res://src/domain/wallet_state.gd")
 const EndChatTheme = preload("res://src/presentation/endchat_theme.gd")
 const TextCatalog = preload("res://src/services/text_catalog.gd")
 const UiPreferences = preload("res://src/services/ui_preferences.gd")
@@ -168,7 +169,7 @@ func _ensure_valid_job() -> void:
 func _current_job() -> Dictionary:
 	return FreelanceStateScript.get_job(_active_device_id, _job_id)
 
-func _tick_countdown(delta: float) -> void:
+func _tick_countdown(_delta: float) -> void:
 	var job:= _current_job()
 	if job.is_empty() or str(job.get("status", "")) != "accepted":
 		_show_timer("")
@@ -182,16 +183,22 @@ func _tick_countdown(delta: float) -> void:
 		return
 	if _start_button != null: _start_button.visible = false
 
-	if FreelanceStateScript.tick_timer(_active_device_id, _job_id, delta):
-		_last_revision = FreelanceStateScript.get_revision()
-		_show_timer("")
-		_show_expired()
-		_ensure_valid_job()
-		_rebuild_all()
-		_apply_layout()
+	# Timer di-tick oleh FreelanceState.advance berbasis jam nyata (juga dipanggil main.gd
+	# tiap BACKGROUND_TICK), jadi menutup jendela studio tidak lagi mem-pause countdown.
+	# Layar hanya memanggil advance yang sama dan membaca sisa waktunya (tanpa double-decrement).
+	FreelanceStateScript.advance(_active_device_id)
+	var current:= _current_job()
+	if str(current.get("status", "")) == "accepted":
+		_show_timer(_format_countdown(FreelanceStateScript.time_left(current)))
 		return
 
-	_show_timer(_format_countdown(FreelanceStateScript.time_left(_current_job())))
+	_last_revision = FreelanceStateScript.get_revision()
+	_show_timer("")
+	if str(current.get("status", "")) == "expired":
+		_show_expired()
+	_ensure_valid_job()
+	_rebuild_all()
+	_apply_layout()
 
 func _show_timer(text: String) -> void:
 	if _timer_panel != null:
@@ -1304,6 +1311,7 @@ func _chrome_style() -> StyleBoxFlat:
 	return style
 
 func _money(amount: float) -> String:
+	var currency:= WalletStateScript.get_currency(_active_device_id)
 	var digits:= str(int(round(absf(amount))))
 	var grouped:= ""
 	var count:= 0
@@ -1312,7 +1320,7 @@ func _money(amount: float) -> String:
 		count += 1
 		if count % 3 == 0 and index > 0:
 			grouped = " " + grouped
-	return "€%s" % grouped
+	return "%s%s" % [currency, grouped]
 
 func _text(key: String, fallback: String) -> String:
 	return TextCatalog.ui_text(key, fallback)

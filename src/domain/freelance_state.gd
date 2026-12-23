@@ -37,6 +37,8 @@ const AD_TITLE:= "I build websites that open fast and read well"
 
 static var _state_by_device: Dictionary = {}
 
+static var _tick_clock_ms: Dictionary = {}
+
 static func get_revision() -> int:
 	return RevisionBus.revision(RevisionBus.FREELANCE)
 
@@ -62,6 +64,7 @@ static func _blank_state() -> Dictionary:
 		"jobs": [],
 		"next_id": 1,
 		"last_day": -1,
+		"last_rescue_day": -1,
 		"completed": 0,
 		"failed": 0,
 		"earned": 0.0,
@@ -132,11 +135,34 @@ static func unpublish(device_id: String) -> void:
 	_state_by_device[_clean_id(device_id)] = state
 	_touch()
 
-static func advance(device_id: String, _delta: float = 0.0) -> int:
+static func _consume_tick_delta(device_id: String, delta: float) -> float:
+	var now:= Time.get_ticks_msec()
+	var last:= int(_tick_clock_ms.get(device_id, 0))
+	_tick_clock_ms[device_id] = now
+	if delta > 0.0:
+		return delta
+	if last <= 0:
+		return 0.0
+	return maxf(float(now - last) / 1000.0, 0.0)
+
+static func _tick_accepted_job(device_id: String, step: float) -> void:
+	if step <= 0.0:
+		return
+	for job in get_accepted_jobs(device_id):
+		if not bool(job.get("timer_started", false)):
+			continue
+		tick_timer(device_id, int(job.get("id", -1)), step)
+		return
+
+static func advance(device_id: String, delta: float = 0.0) -> int:
 	var key:= _clean_id(device_id)
 	if key.is_empty():
 		return 0
 	var state:= _device_state(key)
+
+	var step:= _consume_tick_delta(key, delta)
+	_tick_accepted_job(key, step)
+
 	if not bool(state.get("published", false)):
 		return 0
 
@@ -161,9 +187,11 @@ static func advance(device_id: String, _delta: float = 0.0) -> int:
 			_announce(born)
 
 	if _pending_count(state) == 0 and _accepted_count(state) == 0\
+	and int(state.get("last_rescue_day", -1)) < day\
 	and WalletStateScript.get_balance(key) < RESCUE_BALANCE:
 		var rescue = _spawn_request(state, key)
 		if rescue != null:
+			state["last_rescue_day"] = day
 			AchievementsScript.bump("freelance_rescues")
 			arrived += 1
 			_announce(rescue)
@@ -205,7 +233,7 @@ static func days_left(job: Dictionary) -> int:
 
 static func _rng_for(device_id: String, salt: int) -> RandomNumberGenerator:
 	var rng:= RandomNumberGenerator.new()
-	rng.seed = hash("%s#%d#%d" % [device_id, salt, Time.get_ticks_usec()])
+	rng.seed = hash("%s#%d" % [device_id, salt])
 	return rng
 
 static func get_jobs(device_id: String) -> Array:
@@ -363,7 +391,7 @@ static func client_email(job: Dictionary) -> String:
 
 static func ascii_of(text: String) -> String:
 	var pairs:= {
-		"é": "e", "è": "e", "ê": "e", "ë": "e", "at": "a", "â": "a", "ä": "a",
+		"é": "e", "è": "e", "ê": "e", "ë": "e", "à": "a", "â": "a", "ä": "a",
 		"î": "i", "ï": "i", "ô": "o", "ö": "o", "ù": "u", "û": "u", "ü": "u",
 		"ç": "c", "ñ": "n", "ā": "a", "ō": "o", "ř": "r", "ł": "l", "ě": "e",
 		"š": "s", "č": "c", "ž": "z", "á": "a", "í": "i", "ó": "o", "ý": "y",
@@ -399,6 +427,7 @@ static func start_timer(device_id: String, job_id: int) -> void:
 		return
 	job["timer_started"] = true
 	job["time_left"] = BUILD_SECONDS
+	_tick_clock_ms[_clean_id(device_id)] = Time.get_ticks_msec()
 	_touch()
 
 static func timer_started(job: Dictionary) -> bool:
@@ -408,6 +437,7 @@ static func time_left(job: Dictionary) -> float:
 	return maxf(float(job.get("time_left", BUILD_SECONDS)), 0.0)
 
 static func tick_timer(device_id: String, job_id: int, delta: float) -> bool:
+	_tick_clock_ms[_clean_id(device_id)] = Time.get_ticks_msec()
 	var job:= get_job(device_id, job_id)
 	if job.is_empty() or str(job.get("status", "")) != "accepted":
 		return false
@@ -625,12 +655,15 @@ static func get_save_data() -> Dictionary:
 
 static func load_save_data(data: Dictionary) -> void:
 	_state_by_device = DeviceStateStore.import_table(data)
+	_tick_clock_ms.clear()
 	_touch()
 
 static func restore_devices(device_ids: Array, state_by_phone: Dictionary) -> void:
 	_state_by_device = DeviceStateStore.restore_devices(_state_by_device, device_ids, state_by_phone)
+	_tick_clock_ms.clear()
 	_touch()
 
 static func forget_devices(device_ids: Array) -> void:
 	_state_by_device = DeviceStateStore.forget_devices(_state_by_device, device_ids)
+	_tick_clock_ms.clear()
 	_touch()
