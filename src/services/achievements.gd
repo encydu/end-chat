@@ -175,6 +175,14 @@ static func note_site(url: String) -> void:
 	(_state.sites as Array).append(site)
 	_dirty = true
 
+static func seen_apps() -> Array:
+	_load()
+	return _state.apps
+
+static func seen_sites() -> Array:
+	_load()
+	return _state.sites
+
 static func add_playtime(seconds: float) -> void:
 	if seconds <= 0.0 or not is_finite(seconds): return
 	_load()
@@ -228,6 +236,7 @@ static func reset_for_tests() -> void:
 	_loaded = true
 	_dirty = false
 	_soft_dirty = false
+	_soft_timer = 0.0
 	_done_flags = {}
 	_done_flags_source = 0
 	_pending_catch_up.clear()
@@ -248,7 +257,7 @@ static func evaluate(engine: StoryEngine, source: String = "game") -> Array:
 	var context:= {"engine": engine, "live": true, "flags": engine.flags,
 		"day": engine.day, "wallet": _live_wallet()}
 	var fresh:= _evaluate_with(context, source)
-	flush()
+	if _dirty: flush()
 	return fresh
 
 static func catch_up(engine: StoryEngine, saves: Variant = null) -> Array:
@@ -402,7 +411,7 @@ static func _wallet_met(measure: Dictionary, wallet: Variant) -> bool:
 	if (wallet as Dictionary).has("known") and not bool(wallet.known): return false
 	var balance:= float(wallet.get("balance", 0.0))
 	if measure.has("below"):
-		return balance < float(measure.get("below", 0))
+		return balance < float(measure.get("below", 0)) and counter("wallet_income_seen") > 0.0
 	var total:= balance + float(wallet.get("pots", 0.0))
 	if bool(measure.get("without_cheat", false)): total -= float(wallet.get("cheat", 0.0))
 	return total >= float(measure.get("min", 0))
@@ -463,7 +472,7 @@ static func _media_collection(media_id: String) -> String:
 	return ""
 
 static func _now() -> Dictionary:
-	return clock_override if not clock_override.is_empty() else Time.get_datetime_dict_from_system()
+	return clock_override if not clock_override.is_empty() else Time.get_datetime_dict_from_system(false)
 
 static func _now_unix() -> int:
 	return int(Time.get_unix_time_from_system())
@@ -486,9 +495,21 @@ static func _note_day() -> void:
 
 static func _observe(engine: StoryEngine) -> void:
 	record_max("gallery_favorites_max", engine.favorite_media.size())
+	_observe_wallet()
 	_absorb_live_apps()
 	var chosen:= UiPreferencesScript.get_chosen_wallpaper()
 	if CustomWallpapersScript.is_import(chosen): record_max("wallpaper_custom_set", 1)
+
+static func _observe_wallet() -> void:
+	if counter("wallet_income_seen") > 0.0: return
+	if _has_wallet_income({"balance": WalletState.get_balance(DEVICE), "transactions": WalletState.get_transactions(DEVICE)}):
+		record_max("wallet_income_seen", 1.0)
+
+static func _has_wallet_income(state: Dictionary) -> bool:
+	if float(state.get("balance", 0.0)) > 0.0: return true
+	for transaction in state.get("transactions", []) if state.get("transactions", []) is Array else []:
+		if transaction is Dictionary and float((transaction as Dictionary).get("amount", 0.0)) > 0.0: return true
+	return false
 
 static func _absorb_live_apps() -> void:
 
@@ -566,6 +587,7 @@ static func _absorb_owned_apps(owned: Dictionary) -> void:
 			var state: Variant = wallet[device]
 			if state is not Dictionary: continue
 			var s: Dictionary = state
+			if str(device) == DEVICE and _has_wallet_income(s): record_max("wallet_income_seen", 1.0)
 			var pots: Array = s.get("pots", []) if s.get("pots", []) is Array else []
 			if not pots.is_empty(): record_max("wallet_pots_created", pots.size())
 			for pot in pots:
@@ -611,14 +633,25 @@ static func _load() -> void:
 		_state.days = {"last": str(raw.days.get("last", "")), "count": int(raw.days.get("count", 0))}
 
 static func _write() -> void:
-	var temporary:= path() + ".tmp"
+	var target:= path()
+	var absolute_target:= ProjectSettings.globalize_path(target)
+	var temporary:= target + ".tmp"
+	var backup:= target + ".bak"
+	var absolute_temporary:= ProjectSettings.globalize_path(temporary)
+	var absolute_backup:= ProjectSettings.globalize_path(backup)
 	var file:= FileAccess.open(temporary, FileAccess.WRITE)
 	if file == null: return
 	file.store_string(JSON.stringify(_state, "\t"))
 	file.close()
-	var absolute_path:= ProjectSettings.globalize_path(path())
-	if FileAccess.file_exists(path()): DirAccess.remove_absolute(absolute_path)
-	DirAccess.rename_absolute(ProjectSettings.globalize_path(temporary), absolute_path)
+	if FileAccess.file_exists(target):
+		if FileAccess.file_exists(backup): DirAccess.remove_absolute(absolute_backup)
+		if DirAccess.rename_absolute(absolute_target, absolute_backup) != OK:
+			DirAccess.remove_absolute(absolute_temporary)
+			return
+	if DirAccess.rename_absolute(absolute_temporary, absolute_target) != OK:
+		if FileAccess.file_exists(backup) and not FileAccess.file_exists(target):
+			DirAccess.rename_absolute(absolute_backup, absolute_target)
+		DirAccess.remove_absolute(absolute_temporary)
 
 static func _read_catalogue() -> void:
 	if _catalogue_read: return
