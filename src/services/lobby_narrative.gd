@@ -6,6 +6,7 @@ const THREAD_ID:= "mc_lobby_guard"
 const FLAG_SEEN:= "lobby_offer_seen"
 const FLAG_ACCEPTED:= "lobby_job_accepted"
 const FLAG_DEFERRED:= "lobby_job_deferred"
+const FLAG_WORK_DEFERRED:= "lobby_work_deferred"
 const FLAG_ACTIVE_SHIFT:= "lobby_active_shift"
 const FLAG_WORK_STARTED:= "lobby_work_started"
 const FLAG_PAID_PREFIX:= "lobby_paid_"
@@ -68,10 +69,15 @@ static func observe_progress(engine: StoryEngine) -> void:
 	match str(engine.thread_state.get(THREAD_ID, {}).get("block", "")):
 		"LOBBY_ACCEPT":
 			engine.flags[FLAG_ACCEPTED] = true
-			engine.flags[FLAG_DEFERRED] = false
+			_set_deferred(engine, false)
 		"LOBBY_LATER":
 			if bool(engine.flags.get(FLAG_WORK_STARTED, false)): return
-			engine.flags[FLAG_DEFERRED] = true
+			_set_deferred(engine, true)
+
+static func _set_deferred(engine: StoryEngine, deferred: bool) -> void:
+	if engine == null: return
+	engine.flags[FLAG_DEFERRED] = deferred
+	engine.flags[FLAG_WORK_DEFERRED] = deferred
 
 static func _set_offered_shift(engine: StoryEngine, shift_id: String) -> bool:
 	if PackageShiftScript.shift(shift_id).is_empty(): return false
@@ -86,8 +92,8 @@ static func note_shift_started(engine: StoryEngine, shift_id: String) -> void:
 	if PackageShiftScript.active_shift_id(_device(engine)) != shift_id: return
 	engine.flags[FLAG_ACCEPTED] = true
 	engine.flags[FLAG_WORK_STARTED] = true
-	engine.flags[FLAG_DEFERRED] = false
 	engine.flags[FLAG_ACTIVE_SHIFT] = shift_id
+	_set_deferred(engine, false)
 	StoryJournal.write("lobby", "shift started", {"shift": shift_id})
 
 static func on_day_completed(engine: StoryEngine, day_id: String) -> bool:
@@ -109,12 +115,21 @@ static func reconcile_after_restore(engine: StoryEngine) -> bool:
 	return offer_once(engine)
 
 ## Validasi seluruh ID dan prasyarat sebelum membuka apa pun dari chat.
+## URL valid tidak menjamin aksi: shift masih harus tersedia atau aktif.
+static func can_start_shift(engine: StoryEngine, shift_id: String) -> bool:
+	if engine == null or shift_id.is_empty() or PackageShiftScript.shift(shift_id).is_empty(): return false
+	var active:= PackageShiftScript.active_shift_id(_device(engine))
+	if active == shift_id: return true
+	if not active.is_empty(): return false
+	return PackageShiftScript.is_shift_unlocked(_device(engine), shift_id)
+
 static func start_from_link(engine: StoryEngine, url: String) -> Action:
 	if engine == null or _device(engine).is_empty(): return Action.UNAVAILABLE
 	if not url.begins_with(SHIFT_PREFIX): return Action.UNAVAILABLE
 	var shift_id:= url.trim_prefix(SHIFT_PREFIX)
 	if shift_id.is_empty() or shift_id.contains("/") or PackageShiftScript.shift(shift_id).is_empty(): return Action.UNAVAILABLE
 	var device:= _device(engine)
+	if not can_start_shift(engine, shift_id): return Action.UNAVAILABLE
 	var active:= PackageShiftScript.active_shift_id(device)
 	if not active.is_empty(): return Action.RESUME if shift_id == active else Action.UNAVAILABLE
 	if PackageShiftScript.completed_for(device, shift_id): return Action.REVIEW

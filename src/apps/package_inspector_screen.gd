@@ -37,6 +37,7 @@ var _last_tool:= "scan"
 var _flips: Dictionary = {}
 var _summary: Dictionary = {}
 var _summary_shift:= ""
+var _finishing:= false
 var _last_size:= Vector2.ZERO
 
 func _t(key: String, fallback: String = "") -> String:
@@ -207,6 +208,7 @@ func _show_hub() -> void:
 func _choose_shift(shift_id: String) -> void:
 	if not PackageState.start_shift(_device(), shift_id): return
 	shift_started.emit(shift_id)
+	_finishing = false
 	progress_changed.emit()
 	_show_play()
 
@@ -456,6 +458,7 @@ func _outcome(parent: Container, title: String, correct: bool, ignored: bool) ->
 	row.add_child(_label(status, _font_size(13), GOOD if correct else BAD, true))
 
 func _next_step() -> void:
+	if _finishing: return
 	var view:= PackageState.current_view(_device())
 	if view.is_empty() or not bool(view.resolved): return
 	if int(view.index) == int(view.count) - 1:
@@ -466,8 +469,10 @@ func _next_step() -> void:
 			_show_play()
 
 func _complete_shift() -> void:
+	if _finishing: return
 	var summary:= PackageState.complete_shift(_device())
 	if summary.is_empty(): return
+	_finishing = true
 	_summary = summary
 	_summary_shift = str(summary.shift_id)
 	shift_finished.emit(summary)
@@ -519,6 +524,7 @@ func _show_summary() -> void:
 	details.add_child(buttons)
 	buttons.add_child(_button(_t("packages.summary.replay", "Play again"), AMBER, func(): _choose_shift(_summary_shift), "ReplayShift"))
 	buttons.add_child(_button(_t("packages.summary.back", "Back to shifts"), Color("443249"), _show_hub, "ShiftList", false))
+	_finishing = false
 
 func _resident_by_id(id: String) -> Dictionary:
 	for resident in PackageState.residents():

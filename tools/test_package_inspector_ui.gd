@@ -58,12 +58,16 @@ func _run() -> void:
 	press("NextPackage")
 	await frames(2)
 	while PackageState.has_active_shift(screen._device()):
-		if not PackageState.current_view(screen._device()).resolved:
+		var current: Dictionary = PackageState.current_view(screen._device())
+		if not bool(current.resolved):
 			var full:= PackageState.current_package(screen._device())
 			press("Room_" + str(full.expected.room))
 			press("SendSafe" if str(full.expected.verdict) == PackageState.SAFE else "Report")
 			await frames(2)
-		press("NextPackage")
+		if bool(current.resolved) and int(current.index) == int(current.count) - 1:
+			press_enter()
+		else:
+			press("NextPackage")
 		await frames(2)
 	_check(screen._mode == "summary", "six guides lead to the shift summary")
 	_check(_finished_count == 1, "shift-finished signal is emitted exactly once")
@@ -117,9 +121,29 @@ func press(tag: String) -> void:
 		_check(not node.disabled, "button enabled: " + tag)
 		node.emit_signal("pressed")
 
+func press_enter() -> void:
+	var next_control := screen.find_child("NextPackage", true, false)
+	_check(next_control != null and next_control is Button, "the final action can receive keyboard focus")
+	if not next_control is Button: return
+	next_control.grab_focus()
+	var event := InputEventKey.new()
+	event.keycode = KEY_ENTER
+	event.pressed = true
+	Input.parse_input_event(event)
+	await frames(1)
+	var released := event.duplicate()
+	released.pressed = false
+	Input.parse_input_event(released)
+	await frames(1)
+
 func _on_finished(summary: Dictionary) -> void:
 	_finished_count += 1
 	_summary = summary.duplicate(true)
+	_check(screen._finishing, "finishing flag is active before the result emitter returns")
+	press("NextPackage")
+	screen._next_step()
+	screen._complete_shift()
+	_check(_finished_count == 1, "duplicate mouse, keyboard, and completion callbacks are blocked")
 
 func _no_horizontal_overflow() -> bool:
 	for node in screen.find_children("", "Control", true, false):

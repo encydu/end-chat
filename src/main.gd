@@ -326,12 +326,7 @@ func _process(delta: float) -> void:
 	if _rewinding: return
 	_advance_autosave(delta)
 
-	var held:= (cinematic != null and is_instance_valid(cinematic))\
-	or (live_overlay != null and is_instance_valid(live_overlay))\
-	or (vn_overlay != null and is_instance_valid(vn_overlay))\
-	or _package_shift_holds_story()
-	if held != StoryContextScript.is_story_held():
-		StoryContextScript.set_story_hold(held)
+	_reconcile_story_hold()
 	if not _background_ready or engine == null or shell == null: return
 	_playtime += delta
 	AchievementsScript.add_playtime(delta)
@@ -356,6 +351,14 @@ func _process(delta: float) -> void:
 		_tick_story()
 
 	_check_ending()
+
+func _reconcile_story_hold() -> void:
+	var held:= (cinematic != null and is_instance_valid(cinematic))\
+		or (live_overlay != null and is_instance_valid(live_overlay))\
+		or (vn_overlay != null and is_instance_valid(vn_overlay))\
+		or _package_shift_holds_story()
+	if held != StoryContextScript.is_story_held():
+		StoryContextScript.set_story_hold(held)
 
 func _tick_story() -> void:
 
@@ -724,6 +727,22 @@ func _can_open_lobby_job() -> bool:
 		if overlay != null and is_instance_valid(overlay): return false
 	return not _cinematic_on_screen() and not _cinematic_waiting()
 
+func _start_package_shift(url: String) -> bool:
+	var normalized:= url.strip_edges()
+	if engine == null or not normalized.begins_with(LobbyNarrativeScript.SHIFT_PREFIX): return false
+	if not OsAppCatalog.has_app("package_inspector"): return false
+	var shift_id:= normalized.trim_prefix(LobbyNarrativeScript.SHIFT_PREFIX)
+	var deferred: bool = bool(engine.flags.get(LobbyNarrativeScript.FLAG_WORK_DEFERRED, engine.flags.get(LobbyNarrativeScript.FLAG_DEFERRED, false)))
+	if deferred and not LobbyNarrativeScript.can_start_shift(engine, shift_id): return false
+	var action:= LobbyNarrativeScript.start_from_link(engine, normalized)
+	if action == LobbyNarrativeScript.Action.UNAVAILABLE: return false
+	_open_app("package_inspector")
+	var inspector: Variant = app_views.get("package_inspector")
+	if inspector is Control and is_instance_valid(inspector) and inspector.has_method("refresh"):
+		inspector.refresh()
+	_reconcile_story_hold()
+	return true
+
 func _on_lobby_job_requested(url: String) -> void:
 	if engine == null: return
 	if not _can_open_lobby_job():
@@ -736,8 +755,7 @@ func _on_lobby_job_requested(url: String) -> void:
 		return
 	var waiting:= engine.thread_waiting_for_link(url)
 	if not waiting.is_empty() and waiting != LobbyNarrativeScript.THREAD_ID: return
-	var action:= LobbyNarrativeScript.start_from_link(engine, url)
-	if action == LobbyNarrativeScript.Action.UNAVAILABLE: return
+	if not _start_package_shift(url): return
 	# Acknowledge hanya setelah aksi valid dan layar boleh dibuka.
 	if not waiting.is_empty(): engine.acknowledge_link(waiting)
 	_open_app("package_inspector")
@@ -948,6 +966,10 @@ func _on_time_jumped(from_time: String, to_time: String) -> void:
 	_show_cinematic(overlay)
 
 func _show_cinematic(overlay: CinematicOverlay) -> void:
+	if _package_shift_holds_story():
+		_reconcile_story_hold()
+		overlay.queue_free()
+		return
 	if cinematic != null and is_instance_valid(cinematic):
 		overlay.queue_free()
 		return
@@ -1050,6 +1072,7 @@ func _release_cinematic() -> void:
 	_show_pending_input()
 
 func _show_pending_scene() -> void:
+	if _package_shift_holds_story(): return
 
 	if _sync_live_scene(): return
 	if _sync_vn_scene(): return
