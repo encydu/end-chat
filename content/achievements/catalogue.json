@@ -1411,7 +1411,8 @@
           "gallery",
           "quests",
           "settings",
-          "stats",
+          "achievements",
+          "path",
           "story_tree",
           "wallet",
           "crypto",
@@ -1466,18 +1467,18 @@
       "category": "apps",
       "secret": false,
       "tier": "public",
-      "condition": "Appli « stats » ouverte.",
+      "condition": "Appli « path » ouverte.",
       "measure": {
         "kind": "apps_opened",
         "ids": [
-          "stats"
+          "path"
         ]
       },
       "name": {
         "en": "It's complicated"
       },
       "description": {
-        "en": "Open the Relationships app."
+        "en": "Open the Path app."
       }
     },
     {

@@ -89,7 +89,8 @@ func _ready() -> void:
 	var coin:= _coin()
 	if coin != null: coin.changed.connect(_queue_sync)
 	var sync:= _sync_service()
-	if sync != null and sync.has_signal("synced"): sync.synced.connect( func(_ok: bool, _c: int, _t: int) -> void: _queue_sync())
+	if sync != null and sync.has_method("is_available") and sync.is_available() and sync.has_signal("synced"):
+		sync.synced.connect( func(_ok: bool, _c: int, _t: int) -> void: _queue_sync())
 	if not _built: _build()
 
 func _process(delta: float) -> void:
@@ -379,8 +380,8 @@ func _add_filters(column: VBoxContainer) -> void:
 		var button:= Button.new()
 		button.name = "Filter_" + str(spec[0])
 		button.text = "%s  %d" % [spec[1], spec[2]]
-		button.focus_mode = Control.FOCUS_NONE
-		button.custom_minimum_size = Vector2(0, _px(32))
+		button.focus_mode = Control.FOCUS_ALL
+		button.custom_minimum_size = Vector2(0, _px(48))
 		button.add_theme_font_size_override("font_size", _px(13))
 		var active: bool = _filter == str(spec[0])
 		_style_button(button, OsTheme.ACCENT if active else Color(1, 1, 1, 0.06), INK if active else DIM, active)
@@ -615,7 +616,7 @@ func _progress_of(id: String) -> Dictionary:
 		"apps_opened", "browser_sites":
 			var wanted: Array = measure.get("ids", [])
 			if wanted.size() < 2: return {}
-			var seen: Array = AchievementsScript._state.get("apps" if str(measure.kind) == "apps_opened" else "sites", [])
+			var seen: Array = AchievementsScript.seen_apps() if str(measure.kind) == "apps_opened" else AchievementsScript.seen_sites()
 			for item in wanted:
 				if seen.has(str(item)): value += 1
 			target = wanted.size()
@@ -640,7 +641,12 @@ func _format_duration(seconds: float) -> String:
 	return "%d h %02d" % [hours, minutes % 60]
 
 func _format_money(amount: float) -> String:
-	return WalletState.format_amount(floor(amount)).trim_suffix(".00")
+	return _trim_zero_decimals(WalletState.format_amount(floor(amount)))
+
+func _trim_zero_decimals(text: String) -> String:
+	for suffix in [",00", ".00"]:
+		if text.ends_with(suffix): return text.substr(0, text.length() - suffix.length())
+	return text
 
 func _format_date(unix: int) -> String:
 	var bias:= int(Time.get_time_zone_from_system().get("bias", 0)) * 60
@@ -662,7 +668,7 @@ func _sync_service() -> Node:
 	return null
 
 func _is_linked() -> bool:
-	return not NovaCoinScript.stored_token().is_empty()
+	return NovaCoinScript.server_available() and not NovaCoinScript.stored_token().is_empty()
 
 func _t(key: String) -> String:
 	return TextCatalogScript.ui_text("achievements." + key, str(TEXTS.get(key, key)))
@@ -700,7 +706,10 @@ func _style_button(button: Button, fill: Color, ink: Color, strong: bool = true)
 		style.content_margin_right = _px(14)
 		style.content_margin_top = _px(4)
 		style.content_margin_bottom = _px(4)
-		if state == "focus": style = _flat(Color(0, 0, 0, 0))
+		if state == "focus":
+			style = _flat(Color(0, 0, 0, 0), _px(10))
+			style.set_border_width_all(maxi(_px(1.5), 1))
+			style.border_color = ink
 		button.add_theme_stylebox_override(state, style)
 	for key in ["font_color", "font_hover_color", "font_pressed_color", "font_focus_color"]:
 		button.add_theme_color_override(key, ink)
