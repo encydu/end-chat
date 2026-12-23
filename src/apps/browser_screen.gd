@@ -7,7 +7,6 @@ const FreelanceStateScript = preload("res://src/domain/freelance_state.gd")
 const FreelanceDataScript = preload("res://src/domain/freelance_data.gd")
 const EndChatTheme = preload("res://src/presentation/endchat_theme.gd")
 const TextCatalog = preload("res://src/services/text_catalog.gd")
-const UiPreferences = preload("res://src/services/ui_preferences.gd")
 const StoryContextScript = preload("res://src/services/story_context.gd")
 
 const TEXT_PRIMARY:= EndChatTheme.LABEL
@@ -163,6 +162,11 @@ func _build_toolbar() -> Control:
 	var margin:= UiKit.pad(bar, 22, 16, 22, 16)
 
 	var row:= UiKit.row(margin, 12)
+
+	var title:= _make_label(_text("browser.title", "Browser"), 26, TEXT_PRIMARY)
+	title.name = "BrowserTitle"
+	title.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+	row.add_child(title)
 
 	_back_button = _make_round_button("‹", _text("browser.back", "Back"))
 	_back_button.pressed.connect(_go_back)
@@ -498,8 +502,8 @@ const KITTY_BANNER:= "res://assets/sites/kittycoffee_banner.png"
 const KITTY_ADDRESS:= "14 rue des Lanternes"
 const KITTY_PHONE:= "06 18 44 20 07"
 const KITTY_SHARE_THREAD:= "mc_lucia"
-const KITTY_FLAG_SEARCH:= "lucia_job_search_started"
-const KITTY_FLAG_SHARED:= "lucia_kittycoffee_shared"
+const KITTY_FLAG_SEARCH:= "lina_job_search_started"
+const KITTY_FLAG_SHARED:= "lina_kittycoffee_shared"
 const KITTY_PAPER:= Color(1.0, 0.98, 0.955, 1.0)
 const KITTY_CREAM:= Color(0.965, 0.92, 0.865, 1.0)
 const KITTY_INK:= Color(0.4, 0.27, 0.21, 1.0)
