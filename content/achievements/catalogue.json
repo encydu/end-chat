@@ -1907,6 +1907,60 @@
       }
     },
     {
+      "id": "package_first_shift",
+      "category": "freelance",
+      "secret": false,
+      "tier": "public",
+      "condition": "Selesaikan satu shift Paket Lobi (compteur package_shifts_completed >= 1).",
+      "measure": {
+        "kind": "counter",
+        "counter": "package_shifts_completed",
+        "min": 1
+      },
+      "name": {
+        "en": "Lobby duty"
+      },
+      "description": {
+        "en": "Complete your first parcel inspection shift."
+      }
+    },
+    {
+      "id": "package_perfect_shift",
+      "category": "freelance",
+      "secret": false,
+      "tier": "public",
+      "condition": "Enam paket sempurna dalam satu shift (compteur package_perfect_shift >= 6).",
+      "measure": {
+        "kind": "counter",
+        "counter": "package_perfect_shift",
+        "min": 6
+      },
+      "name": {
+        "en": "Flawless routing"
+      },
+      "description": {
+        "en": "Get the room and safety call right for all six parcels in a shift."
+      }
+    },
+    {
+      "id": "package_security",
+      "category": "freelance",
+      "secret": false,
+      "tier": "public",
+      "condition": "Tiga laporan mencurigakan yang benar (compteur package_suspicious_reports >= 3).",
+      "measure": {
+        "kind": "counter",
+        "counter": "package_suspicious_reports",
+        "min": 3
+      },
+      "name": {
+        "en": "A careful hand"
+      },
+      "description": {
+        "en": "Make three correct suspicious-parcel decisions."
+      }
+    },
+    {
       "id": "story_vn_first",
       "category": "story",
       "secret": false,
