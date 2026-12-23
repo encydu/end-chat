@@ -1,0 +1,436 @@
+{
+  "schema": 1,
+  "residents": [
+    {"room": "411", "id": "player", "name_key": "packages.resident.player", "fallback": "You"},
+    {"room": "412", "id": "lucia", "name_key": "packages.resident.lucia", "fallback": "Lucia"},
+    {"room": "413", "id": "marek", "name_key": "packages.resident.marek", "fallback": "Marek"},
+    {"room": "414", "id": "nadia", "name_key": "packages.resident.nadia", "fallback": "Nadia"},
+    {"room": "415", "id": "sinta", "name_key": "packages.resident.sinta", "fallback": "Sinta"}
+  ],
+  "shifts": [
+    {
+      "id": "orientation_lobby",
+      "title_key": "packages.shift.orientation",
+      "description_key": "packages.shift.orientation_desc",
+      "unlock_after": "",
+      "bonus": {"base": 4, "per_perfect": 1},
+      "packages": [
+        {
+          "id": "tutorial_lucia_tea",
+          "title_key": "packages.case.tea",
+          "printed_recipient": "Lucia",
+          "printed_room": "412",
+          "tracking_code": "AMBR-0412-001",
+          "sender": "TEA & TWIG",
+          "contents_key": "packages.contents.tea",
+          "declared_weight": 0.8,
+          "condition": "clean_seal",
+          "style": {"size": "small", "wear": 0.05, "tape_color": "cream"},
+          "inspection": {
+            "scan": {"registered": true, "recipient_id": "lucia", "room": "412", "sender": "TEA & TWIG"},
+            "weight": {"actual": 0.8, "tolerance": 0.1},
+            "wrap": {"condition_key": "packages.wrap.clean_seal", "tampered": false}
+          },
+          "anomalies": [],
+          "proof_tools": [],
+          "expected": {"room": "412", "verdict": "safe"},
+          "reason_key": "packages.reason.tea",
+          "comment": {"resident_id": "lucia", "correct_key": "packages.reaction.lucia_tea_good", "wrong_key": "packages.reaction.lucia_tea_bad"},
+          "tutorial_key": "packages.tutorial.read_label",
+          "tutorial_tool": ""
+        },
+        {
+          "id": "tutorial_marek_books",
+          "title_key": "packages.case.books",
+          "printed_recipient": "Marek",
+          "printed_room": "413",
+          "tracking_code": "AMBR-0413-002",
+          "sender": "NORTHBOUND BOOKS",
+          "contents_key": "packages.contents.books",
+          "declared_weight": 2.4,
+          "condition": "corner_scuffed",
+          "style": {"size": "large", "wear": 0.28, "tape_color": "cream"},
+          "inspection": {
+            "scan": {"registered": true, "recipient_id": "marek", "room": "413", "sender": "NORTHBOUND BOOKS"},
+            "weight": {"actual": 2.4, "tolerance": 0.1},
+            "wrap": {"condition_key": "packages.wrap.scuffed_ok", "tampered": false}
+          },
+          "anomalies": ["cosmetic_damage"],
+          "proof_tools": [],
+          "expected": {"room": "413", "verdict": "safe"},
+          "reason_key": "packages.reason.books",
+          "tutorial_key": "packages.tutorial.scan",
+          "tutorial_tool": "scan"
+        },
+        {
+          "id": "tutorial_swapped_chargers",
+          "title_key": "packages.case.chargers",
+          "printed_recipient": "Nadia",
+          "printed_room": "411",
+          "tracking_code": "AMBR-0414-003",
+          "sender": "CIRCUIT POST",
+          "contents_key": "packages.contents.chargers",
+          "declared_weight": 0.6,
+          "condition": "double_label",
+          "style": {"size": "small", "wear": 0.15, "tape_color": "cream"},
+          "inspection": {
+            "scan": {"registered": true, "recipient_id": "nadia", "room": "414", "sender": "CIRCUIT POST"},
+            "weight": {"actual": 0.6, "tolerance": 0.1},
+            "wrap": {"condition_key": "packages.wrap.double_label", "tampered": false}
+          },
+          "anomalies": ["printed_room_mismatch", "double_label"],
+          "proof_tools": ["scan"],
+          "expected": {"room": "414", "verdict": "safe"},
+          "reason_key": "packages.reason.swapped_chargers",
+          "comment": {"resident_id": "nadia", "correct_key": "packages.reaction.nadia_thanks", "wrong_key": "packages.reaction.nadia_wrong"},
+          "tutorial_key": "packages.tutorial.mismatch",
+          "tutorial_tool": ""
+        },
+        {
+          "id": "tutorial_unknown_guest",
+          "title_key": "packages.case.blank",
+          "printed_recipient": "R. Ananta",
+          "printed_room": "415",
+          "tracking_code": "AMBR-XXXX-004",
+          "sender": "QUICKDROP 24",
+          "contents_key": "packages.contents.unknown",
+          "declared_weight": 1.0,
+          "condition": "clean_seal",
+          "style": {"size": "medium", "wear": 0.08, "tape_color": "cream"},
+          "inspection": {
+            "scan": {"registered": false, "recipient_id": "", "room": "", "sender": "QUICKDROP 24"},
+            "weight": {"actual": 1.0, "tolerance": 0.1},
+            "wrap": {"condition_key": "packages.wrap.tidy_not_proof", "tampered": false}
+          },
+          "anomalies": ["unregistered_tracking", "unknown_recipient"],
+          "proof_tools": ["scan"],
+          "expected": {"room": "415", "verdict": "report"},
+          "reason_key": "packages.reason.unknown_guest",
+          "tutorial_key": "packages.tutorial.report",
+          "tutorial_tool": ""
+        },
+        {
+          "id": "tutorial_lucia_kettle",
+          "title_key": "packages.case.kettle",
+          "printed_recipient": "Lucia",
+          "printed_room": "412",
+          "tracking_code": "AMBR-0412-005",
+          "sender": "DOMICILE GOODS",
+          "contents_key": "packages.contents.kettle",
+          "declared_weight": 1.6,
+          "condition": "water_stain",
+          "style": {"size": "medium", "wear": 0.48, "tape_color": "cream"},
+          "inspection": {
+            "scan": {"registered": true, "recipient_id": "lucia", "room": "412", "sender": "DOMICILE GOODS"},
+            "weight": {"actual": 1.6, "tolerance": 0.1},
+            "wrap": {"condition_key": "packages.wrap.damp_dry", "tampered": false}
+          },
+          "anomalies": ["cosmetic_damage"],
+          "proof_tools": ["wrap"],
+          "expected": {"room": "412", "verdict": "safe"},
+          "reason_key": "packages.reason.kettle",
+          "comment": {"resident_id": "lucia", "correct_key": "packages.reaction.lucia_kettle_good", "wrong_key": "packages.reaction.lucia_kettle_bad"},
+          "tutorial_key": "packages.tutorial.false_alarm",
+          "tutorial_tool": "wrap"
+        },
+        {
+          "id": "tutorial_shifted_weight",
+          "title_key": "packages.case.linen",
+          "printed_recipient": "Sinta",
+          "printed_room": "415",
+          "tracking_code": "AMBR-0415-006",
+          "sender": "LOOM HOME",
+          "contents_key": "packages.contents.linen",
+          "declared_weight": 0.7,
+          "condition": "secondary_tape",
+          "style": {"size": "large", "wear": 0.35, "tape_color": "violet"},
+          "inspection": {
+            "scan": {"registered": true, "recipient_id": "sinta", "room": "415", "sender": "LOOM HOME"},
+            "weight": {"actual": 2.9, "tolerance": 0.1},
+            "wrap": {"condition_key": "packages.wrap.retaped", "tampered": true}
+          },
+          "anomalies": ["weight_mismatch", "seal_breached"],
+          "proof_tools": ["weight", "wrap"],
+          "expected": {"room": "415", "verdict": "report"},
+          "reason_key": "packages.reason.shifted_weight",
+          "tutorial_key": "packages.tutorial.two_checks",
+          "tutorial_tool": "weight"
+        }
+      ]
+    },
+    {
+      "id": "busy_evening",
+      "title_key": "packages.shift.evening",
+      "description_key": "packages.shift.evening_desc",
+      "unlock_after": "orientation_lobby",
+      "bonus": {"base": 6, "per_perfect": 1},
+      "packages": [
+        {
+          "id": "evening_lucia_mug",
+          "title_key": "packages.case.mug",
+          "printed_recipient": "Lucia",
+          "printed_room": "412",
+          "tracking_code": "AMBR-0412-101",
+          "sender": "STILL LIFE STUDIO",
+          "contents_key": "packages.contents.mug",
+          "declared_weight": 0.5,
+          "condition": "fragile_label",
+          "style": {"size": "small", "wear": 0.12, "tape_color": "cream"},
+          "inspection": {
+            "scan": {"registered": true, "recipient_id": "lucia", "room": "412", "sender": "STILL LIFE STUDIO"},
+            "weight": {"actual": 0.54, "tolerance": 0.1},
+            "wrap": {"condition_key": "packages.wrap.fragile_intact", "tampered": false}
+          },
+          "anomalies": [],
+          "proof_tools": [],
+          "expected": {"room": "412", "verdict": "safe"},
+          "reason_key": "packages.reason.mug",
+          "comment": {"resident_id": "lucia", "correct_key": "packages.reaction.lucia_mug_good", "wrong_key": "packages.reaction.lucia_mug_bad"}
+        },
+        {
+          "id": "evening_marek_damaged_tools",
+          "title_key": "packages.case.tools",
+          "printed_recipient": "Marek",
+          "printed_room": "413",
+          "tracking_code": "AMBR-0413-102",
+          "sender": "WORKSHOP DIRECT",
+          "contents_key": "packages.contents.tools",
+          "declared_weight": 3.2,
+          "condition": "corner_scuffed",
+          "style": {"size": "large", "wear": 0.42, "tape_color": "cream"},
+          "inspection": {
+            "scan": {"registered": true, "recipient_id": "marek", "room": "413", "sender": "WORKSHOP DIRECT"},
+            "weight": {"actual": 3.23, "tolerance": 0.1},
+            "wrap": {"condition_key": "packages.wrap.crushed_sealed", "tampered": false}
+          },
+          "anomalies": ["cosmetic_damage"],
+          "proof_tools": ["wrap"],
+          "expected": {"room": "413", "verdict": "safe"},
+          "reason_key": "packages.reason.damaged_tools"
+        },
+        {
+          "id": "evening_sinta_record",
+          "title_key": "packages.case.record",
+          "printed_recipient": "Sinta",
+          "printed_room": "341",
+          "tracking_code": "AMBR-0415-103",
+          "sender": "SLOW SPIN RECORDS",
+          "contents_key": "packages.contents.record",
+          "declared_weight": 0.4,
+          "condition": "double_label",
+          "style": {"size": "flat", "wear": 0.12, "tape_color": "cream"},
+          "inspection": {
+            "scan": {"registered": true, "recipient_id": "sinta", "room": "415", "sender": "SLOW SPIN RECORDS"},
+            "weight": {"actual": 0.4, "tolerance": 0.1},
+            "wrap": {"condition_key": "packages.wrap.ink_unclear", "tampered": false}
+          },
+          "anomalies": ["printed_room_mismatch"],
+          "proof_tools": ["scan"],
+          "expected": {"room": "415", "verdict": "safe"},
+          "reason_key": "packages.reason.record"
+        },
+        {
+          "id": "evening_nadia_plant",
+          "title_key": "packages.case.plant",
+          "printed_recipient": "Nadia",
+          "printed_room": "414",
+          "tracking_code": "AMBR-0414-104",
+          "sender": "LEAF LETTER",
+          "contents_key": "packages.contents.plant",
+          "declared_weight": 1.9,
+          "condition": "handwritten_fragile",
+          "style": {"size": "medium", "wear": 0.32, "tape_color": "cream"},
+          "inspection": {
+            "scan": {"registered": true, "recipient_id": "nadia", "room": "414", "sender": "LEAF LETTER"},
+            "weight": {"actual": 1.88, "tolerance": 0.1},
+            "wrap": {"condition_key": "packages.wrap.handmade_ok", "tampered": false}
+          },
+          "anomalies": ["cosmetic_damage"],
+          "proof_tools": ["wrap"],
+          "expected": {"room": "414", "verdict": "safe"},
+          "reason_key": "packages.reason.plant"
+        },
+        {
+          "id": "evening_lucia_replacement",
+          "title_key": "packages.case.replacement",
+          "printed_recipient": "Lucia",
+          "printed_room": "412",
+          "tracking_code": "AMBR-0412-105",
+          "sender": "DOMICILE GOODS",
+          "contents_key": "packages.contents.tea",
+          "declared_weight": 0.8,
+          "condition": "secondary_tape",
+          "style": {"size": "medium", "wear": 0.53, "tape_color": "violet"},
+          "inspection": {
+            "scan": {"registered": false, "recipient_id": "lucia", "room": "412", "sender": "DOMICILE GOODS"},
+            "weight": {"actual": 0.8, "tolerance": 0.1},
+            "wrap": {"condition_key": "packages.wrap.retaped", "tampered": true}
+          },
+          "anomalies": ["unregistered_tracking", "seal_breached"],
+          "proof_tools": ["scan", "wrap"],
+          "expected": {"room": "412", "verdict": "report"},
+          "reason_key": "packages.reason.replacement",
+          "comment": {"resident_id": "lucia", "correct_key": "packages.reaction.lucia_report_good", "wrong_key": "packages.reaction.lucia_report_bad"}
+        },
+        {
+          "id": "evening_player_groceries",
+          "title_key": "packages.case.groceries",
+          "printed_recipient": "Resident 411",
+          "printed_room": "411",
+          "tracking_code": "AMBR-0411-106",
+          "sender": "EVERYDAY MARKET",
+          "contents_key": "packages.contents.groceries",
+          "declared_weight": 2.1,
+          "condition": "clean_seal",
+          "style": {"size": "large", "wear": 0.18, "tape_color": "cream"},
+          "inspection": {
+            "scan": {"registered": true, "recipient_id": "player", "room": "411", "sender": "EVERYDAY MARKET"},
+            "weight": {"actual": 2.1, "tolerance": 0.1},
+            "wrap": {"condition_key": "packages.wrap.clean_seal", "tampered": false}
+          },
+          "anomalies": [],
+          "proof_tools": [],
+          "expected": {"room": "411", "verdict": "safe"},
+          "reason_key": "packages.reason.groceries"
+        }
+      ]
+    },
+    {
+      "id": "unusual_manifest",
+      "title_key": "packages.shift.manifest",
+      "description_key": "packages.shift.manifest_desc",
+      "unlock_after": "busy_evening",
+      "bonus": {"base": 8, "per_perfect": 1},
+      "packages": [
+        {
+          "id": "manifest_lucia_archive",
+          "title_key": "packages.case.archive",
+          "printed_recipient": "Lucia",
+          "printed_room": "412",
+          "tracking_code": "AMBR-0412-201",
+          "sender": "SECOND EDITION",
+          "contents_key": "packages.contents.archive",
+          "declared_weight": 1.4,
+          "condition": "handwritten_fragile",
+          "style": {"size": "medium", "wear": 0.62, "tape_color": "cream"},
+          "inspection": {
+            "scan": {"registered": true, "recipient_id": "lucia", "room": "412", "sender": "SECOND EDITION"},
+            "weight": {"actual": 1.43, "tolerance": 0.1},
+            "wrap": {"condition_key": "packages.wrap.handmade_ok", "tampered": false}
+          },
+          "anomalies": ["cosmetic_damage"],
+          "proof_tools": ["scan"],
+          "expected": {"room": "412", "verdict": "safe"},
+          "reason_key": "packages.reason.archive",
+          "comment": {"resident_id": "lucia", "correct_key": "packages.reaction.lucia_archive_good", "wrong_key": "packages.reaction.lucia_archive_bad"}
+        },
+        {
+          "id": "manifest_nadia_cosmetics",
+          "title_key": "packages.case.cosmetics",
+          "printed_recipient": "Nadia",
+          "printed_room": "414",
+          "tracking_code": "AMBR-0414-202",
+          "sender": "SOFT HOURS",
+          "contents_key": "packages.contents.cosmetics",
+          "declared_weight": 0.5,
+          "condition": "bubble_wrap",
+          "style": {"size": "small", "wear": 0.06, "tape_color": "cream"},
+          "inspection": {
+            "scan": {"registered": true, "recipient_id": "nadia", "room": "414", "sender": "SOFT HOURS"},
+            "weight": {"actual": 1.92, "tolerance": 0.1},
+            "wrap": {"condition_key": "packages.wrap.clean_seal", "tampered": false}
+          },
+          "anomalies": ["weight_mismatch"],
+          "proof_tools": ["weight"],
+          "expected": {"room": "414", "verdict": "report"},
+          "reason_key": "packages.reason.cosmetics"
+        },
+        {
+          "id": "manifest_marek_keyboard",
+          "title_key": "packages.case.keyboard",
+          "printed_recipient": "Marek",
+          "printed_room": "411",
+          "tracking_code": "AMBR-0413-203",
+          "sender": "CIRCUIT POST",
+          "contents_key": "packages.contents.keyboard",
+          "declared_weight": 1.1,
+          "condition": "double_label",
+          "style": {"size": "flat", "wear": 0.24, "tape_color": "cream"},
+          "inspection": {
+            "scan": {"registered": true, "recipient_id": "marek", "room": "413", "sender": "CIRCUIT POST"},
+            "weight": {"actual": 1.08, "tolerance": 0.1},
+            "wrap": {"condition_key": "packages.wrap.double_label", "tampered": false}
+          },
+          "anomalies": ["printed_room_mismatch", "double_label"],
+          "proof_tools": ["scan", "wrap"],
+          "expected": {"room": "413", "verdict": "safe"},
+          "reason_key": "packages.reason.keyboard"
+        },
+        {
+          "id": "manifest_sinta_fragile",
+          "title_key": "packages.case.fragile",
+          "printed_recipient": "Sinta",
+          "printed_room": "415",
+          "tracking_code": "AMBR-0415-204",
+          "sender": "QUIET MORNING",
+          "contents_key": "packages.contents.figurine",
+          "declared_weight": 1.0,
+          "condition": "fragile_label",
+          "style": {"size": "medium", "wear": 0.18, "tape_color": "cream"},
+          "inspection": {
+            "scan": {"registered": true, "recipient_id": "sinta", "room": "415", "sender": "QUIET MORNING"},
+            "weight": {"actual": 1.04, "tolerance": 0.1},
+            "wrap": {"condition_key": "packages.wrap.fragile_intact", "tampered": false}
+          },
+          "anomalies": [],
+          "proof_tools": ["wrap"],
+          "expected": {"room": "415", "verdict": "safe"},
+          "reason_key": "packages.reason.fragile"
+        },
+        {
+          "id": "manifest_lucia_gift",
+          "title_key": "packages.case.gift",
+          "printed_recipient": "Lucia",
+          "printed_room": "412",
+          "tracking_code": "AMBR-FREE-205",
+          "sender": "LOCAL GIFT DESK",
+          "contents_key": "packages.contents.gift",
+          "declared_weight": 0.4,
+          "condition": "ribbon",
+          "style": {"size": "small", "wear": 0.02, "tape_color": "violet"},
+          "inspection": {
+            "scan": {"registered": false, "recipient_id": "lucia", "room": "412", "sender": "LOCAL GIFT DESK"},
+            "weight": {"actual": 0.4, "tolerance": 0.1},
+            "wrap": {"condition_key": "packages.wrap.ribbon_not_proof", "tampered": false}
+          },
+          "anomalies": ["unregistered_tracking"],
+          "proof_tools": ["scan"],
+          "expected": {"room": "412", "verdict": "report"},
+          "reason_key": "packages.reason.gift",
+          "comment": {"resident_id": "lucia", "correct_key": "packages.reaction.lucia_gift_good", "wrong_key": "packages.reaction.lucia_gift_bad"}
+        },
+        {
+          "id": "manifest_player_photo",
+          "title_key": "packages.case.photo",
+          "printed_recipient": "Resident 411",
+          "printed_room": "411",
+          "tracking_code": "AMBR-0411-206",
+          "sender": "PAPER MEMORY",
+          "contents_key": "packages.contents.photo",
+          "declared_weight": 0.3,
+          "condition": "handwritten_fragile",
+          "style": {"size": "flat", "wear": 0.18, "tape_color": "cream"},
+          "inspection": {
+            "scan": {"registered": true, "recipient_id": "player", "room": "411", "sender": "PAPER MEMORY"},
+            "weight": {"actual": 0.32, "tolerance": 0.1},
+            "wrap": {"condition_key": "packages.wrap.handmade_ok", "tampered": false}
+          },
+          "anomalies": ["cosmetic_damage"],
+          "proof_tools": [],
+          "expected": {"room": "411", "verdict": "safe"},
+          "reason_key": "packages.reason.photo"
+        }
+      ]
+    }
+  ]
+}

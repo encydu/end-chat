@@ -1,0 +1,137 @@
+{
+  "schema": 1,
+  "profile": {
+    "id": "lobby_guard",
+    "name": "Lobby Security",
+    "name_id": "Satpam Gedung",
+    "name_es": "Seguridad del edificio",
+    "name_fr": "Sécurité du bâtiment",
+    "name_pt_br": "Segurança do prédio",
+    "avatar": "",
+    "player": false,
+    "bio": "Adult building security officer.",
+    "adult": true,
+    "age": 42
+  },
+  "thread": {
+    "id": "mc_lobby_guard",
+    "participants": ["mc_main", "lobby_guard"],
+    "initial_block": "LOBBY_JOB_OFFER"
+  },
+  "blocks": {
+    "LOBBY_JOB_OFFER": [
+      {
+        "id": "lobby_offer_message",
+        "kind": "message",
+        "sender": "lobby_guard",
+        "body": "Hello. There are still a few parcels in the lobby that need checking. Would you be able to help with a shift? The building pays for the work, with a bonus for careful sorting.",
+        "body_id": "Halo. Masih ada beberapa paket di lobi yang perlu diperiksa. Bisa bantu satu shift? Gedung membayar pekerjaan itu, dengan bonus untuk pemeriksaan yang teliti.",
+        "body_es": "Hola. Todavía hay paquetes en el vestíbulo que debemos revisar. ¿Podrías ayudar en un turno? El edificio paga el trabajo y hay un bonus por clasificar bien.",
+        "body_fr": "Bonjour. Il reste quelques colis à vérifier dans le hall. Peux-tu m'aider pour une tournée ? Le bâtiment paie le travail, avec un bonus pour un tri soigneux.",
+        "body_pt_br": "Olá. Ainda há alguns pacotes no saguão que precisam ser verificados. Pode ajudar em um plantão? O prédio paga o trabalho, com bônus por uma separação cuidadosa."
+      },
+      {
+        "id": "lobby_offer_choice",
+        "kind": "choice",
+        "options": [
+          {
+            "key": "accept",
+            "label": "I can help.",
+            "label_id": "Bisa, saya bantu.",
+            "label_es": "Puedo ayudar.",
+            "label_fr": "Je peux t'aider.",
+            "label_pt_br": "Posso ajudar.",
+            "next": "LOBBY_ACCEPT"
+          },
+          {
+            "key": "defer",
+            "label": "Another time, please. I can't right now.",
+            "label_id": "Lain kali saja. Saya sedang tidak ada waktu.",
+            "label_es": "Otra vez, por favor. Ahora no puedo.",
+            "label_fr": "Une autre fois. Je n'ai pas le temps pour l'instant.",
+            "label_pt_br": "Deixa para outra hora. Agora não posso.",
+            "next": "LOBBY_LATER"
+          }
+        ]
+      }
+    ],
+    "LOBBY_ACCEPT": [
+      {
+        "id": "lobby_accept_flag",
+        "kind": "effect",
+        "effect": "set_flag",
+        "args": {"flag": "lobby_job_accepted", "value": true}
+      },
+      {
+        "id": "lobby_accept_defer_reset",
+        "kind": "effect",
+        "effect": "set_flag",
+        "args": {"flag": "lobby_job_deferred", "value": false}
+      },
+      {
+        "id": "lobby_accept_message",
+        "kind": "message",
+        "sender": "lobby_guard",
+        "body": "Good. There are six parcels in the queue. Match each recipient to a room and check anything inconsistent. Never let a suspicious parcel through just because the label is readable. When you are ready, start the available shift.",
+        "body_id": "Bagus. Ada enam paket dalam antrean. Cocokkan penerima dengan kamar dan periksa data yang tidak sesuai. Jangan biarkan paket mencurigakan lolos hanya karena labelnya terbaca. Kalau sudah siap, mulai shift yang tersedia.",
+        "body_es": "Bien. Hay seis paquetes en la cola. Empareja cada destinatario con su habitación y revisa los datos que no coincidan. No dejes pasar un paquete sospechoso solo porque la etiqueta se lea bien. Cuando estés listo, inicia el turno disponible.",
+        "body_fr": "Bien. Il y a six colis en file. Associe chaque destinataire à sa chambre et contrôle les incohérences. Ne laisse jamais passer un colis suspect juste parce que l'étiquette est lisible. Quand tu es prêt, commence par la tournée disponible.",
+        "body_pt_br": "Ótimo. Há seis pacotes na fila. Compare cada destinatário com o quarto e verifique qualquer dado inconsistente. Não deixe um pacote suspeito passar só porque o rótulo está legível. Quando estiver pronto, comece o plantão disponível."
+      },
+      {
+        "id": "lobby_accept_link",
+        "kind": "link",
+        "sender": "lobby_guard",
+        "body": "Start lobby shift",
+        "body_id": "Mulai shift yang tersedia",
+        "body_es": "Iniciar turno disponible",
+        "body_fr": "Commencer la tournée disponible",
+        "body_pt_br": "Iniciar plantão disponível",
+        "url": "package://shift/orientation_lobby",
+        "blocking": true
+      }
+    ],
+    "LOBBY_LATER": [
+      {
+        "id": "lobby_later_flag",
+        "kind": "effect",
+        "effect": "set_flag",
+        "args": {"flag": "lobby_job_deferred", "value": true}
+      },
+      {
+        "id": "lobby_later_message",
+        "kind": "message",
+        "sender": "lobby_guard",
+        "body": "That's fine. No pressure. If you get some spare time, you can start the job from Paket Lobi whenever you like.",
+        "body_id": "Baik, tidak apa-apa. Tidak perlu dipaksa. Kalau ada waktu nanti, kamu bisa mulai lewat aplikasi Paket Lobi kapan saja.",
+        "body_es": "Está bien. Sin presión. Cuando tengas tiempo, puedes iniciar el trabajo desde Paquetes del vestíbulo cuando quieras.",
+        "body_fr": "Pas de souci. Rien d'obligatoire. Quand tu auras du temps, tu pourras commencer le travail depuis Colis du hall.",
+        "body_pt_br": "Tudo bem, sem pressão. Quando tiver tempo, você pode iniciar o trabalho em Pacotes do Saguão, quando quiser."
+      }
+    ],
+    "LOBBY_PAID_PERFECT": [
+      {
+        "id": "lobby_paid_perfect_message",
+        "kind": "message",
+        "sender": "lobby_guard",
+        "body": "Everything checks out. The recipients and your safety calls are correct. Good work. The bonus is already in your Wallet.",
+        "body_id": "Semuanya tepat. Penerima dan keputusan keamananmu benar. Kerja bagus. Bonusnya sudah masuk ke Dompetmu.",
+        "body_es": "Todo está correcto. Los destinatarios y tus decisiones de seguridad son acertadas. Buen trabajo. El bonus ya está en tu Cartera.",
+        "body_fr": "Tout est en règle. Les destinataires et tes décisions de sécurité sont justes. Beau travail. Le bonus est déjà dans ton Portefeuille.",
+        "body_pt_br": "Está tudo certo. Os destinatários e suas decisões de segurança estão corretos. Bom trabalho. O bônus já está na sua Carteira."
+      }
+    ],
+    "LOBBY_PAID_REVIEW": [
+      {
+        "id": "lobby_paid_review_message",
+        "kind": "message",
+        "sender": "lobby_guard",
+        "body": "The shift is finished. There are a few decisions to review, but the base pay is in your Wallet. Read the reasons before trying again if you want to improve.",
+        "body_id": "Shift-nya sudah selesai. Ada beberapa keputusan yang perlu ditinjau, tetapi bayaran pokoknya sudah masuk ke Dompetmu. Baca penjelasannya sebelum mencoba lagi kalau ingin memperbaiki nilai.",
+        "body_es": "El turno ha terminado. Hay algunas decisiones que revisar, pero el pago básico ya está en tu Cartera. Lee las razones antes de intentarlo de nuevo si quieres mejorar.",
+        "body_fr": "La tournée est terminée. Quelques décisions demandent révision, mais le salaire de base est dans ton Portefeuille. Lis les motifs avant de réessayer pour progresser.",
+        "body_pt_br": "O plantão acabou. Há algumas decisões para revisar, mas o pagamento base já está na sua Carteira. Leia os motivos antes de tentar de novo se quiser melhorar."
+      }
+    ]
+  }
+}

@@ -40,6 +40,7 @@ const APPS:= {
 
 	"path": {"title": "Path", "icon": ICON_ROOT + "path.png", "size": Vector2(1280, 860), "min_size": Vector2(820, 600), "accent": Color("b98cff"), "order": 27},
 
+	"package_inspector": {"title": "Lobby Parcels", "icon": ICON_ROOT + "package_inspector.svg", "size": Vector2(1320, 960), "min_size": Vector2(720, 700), "accent": Color("c79359"), "order": 28},
 	"image_viewer": {"title": "Images", "icon": "res://assets/ui/desktop/images.svg", "size": Vector2(820, 720), "min_size": Vector2(480, 420), "accent": Color("b58bf5"), "order": 26},
 	"files": {"title": "Nova Files", "icon": "res://assets/ui/desktop/nova_files.svg", "size": Vector2(1100, 760), "min_size": Vector2(660, 500), "accent": Color("b58bf5"), "order": 25},
 }
