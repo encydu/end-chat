@@ -54,6 +54,7 @@ var _subscribed: Dictionary = {}
 var _cards: Dictionary = {}
 var _notice: Label
 var _notice_timer: SceneTreeTimer
+var _notice_callback:= Callable()
 
 func setup(engine: StoryEngine = null) -> void:
 	_engine = engine
@@ -106,6 +107,7 @@ func _build() -> void:
 	_render()
 
 func _render() -> void:
+	_cancel_notice_timer()
 	UiKit.clear(self)
 	_cards.clear()
 	var root:= UiKit.column(self, 0)
@@ -231,7 +233,12 @@ func _build_card(s: Dictionary) -> Control:
 	var viewers:= _chip(_t("twerch.viewers", "{n} viewers").replace("{n}", _compact_number(int(s.get("viewers", 0)))), Color(0, 0, 0, 0.65), INK)
 	viewers.anchor_top = 1.0
 	viewers.anchor_bottom = 1.0
-	viewers.position = Vector2(_px(10), _px(200) - _px(34))
+	viewers.offset_left = _px(10)
+	viewers.offset_right = _px(10)
+	viewers.offset_top = -_px(44)
+	viewers.offset_bottom = -_px(10)
+	viewers.grow_horizontal = Control.GROW_DIRECTION_END
+	viewers.grow_vertical = Control.GROW_DIRECTION_BEGIN
 	overlay.add_child(viewers)
 	var watch:= Button.new()
 	watch.flat = true
@@ -275,9 +282,10 @@ func _style_subscribe(button: Button, id: String) -> void:
 	button.add_theme_stylebox_override("normal", style)
 	button.add_theme_stylebox_override("hover", style)
 	button.add_theme_stylebox_override("pressed", style)
-	button.add_theme_color_override("font_color", PURPLE if on else INK)
-	button.add_theme_color_override("font_hover_color", PURPLE if on else INK)
-	button.add_theme_color_override("font_pressed_color", PURPLE if on else INK)
+	button.add_theme_color_override("font_color", Color.WHITE)
+	button.add_theme_color_override("font_hover_color", Color.WHITE)
+	button.add_theme_color_override("font_pressed_color", Color.WHITE)
+	button.add_theme_color_override("font_focus_color", Color.WHITE)
 
 func _chip(text: String, background: Color, ink: Color) -> Control:
 	var chip:= PanelContainer.new()
@@ -317,9 +325,18 @@ func _say(text: String) -> void:
 	_notice.visible = true
 	var tree:= get_tree()
 	if tree == null: return
+	_cancel_notice_timer()
+	var target:= _notice
 	_notice_timer = tree.create_timer(2.5)
-	_notice_timer.timeout.connect( func() -> void:
-		if is_instance_valid(_notice): _notice.visible = false)
+	_notice_callback = func() -> void:
+		if is_instance_valid(target): target.visible = false
+	_notice_timer.timeout.connect(_notice_callback)
+
+func _cancel_notice_timer() -> void:
+	if _notice_timer != null and _notice_callback.is_valid() and _notice_timer.timeout.is_connected(_notice_callback):
+		_notice_timer.timeout.disconnect(_notice_callback)
+	_notice_timer = null
+	_notice_callback = Callable()
 
 func _stream_title(s: Dictionary) -> String:
 	var titles: Dictionary = s.get("title", {})
