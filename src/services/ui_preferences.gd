@@ -57,8 +57,6 @@ static func _load() -> void:
 	var value: Variant = JSON.parse_string(file.get_as_text())
 	if value is Dictionary:
 		_assign(value)
-		_message_motion = bool(value.get("message_motion", _message_motion))
-		_reduced_effects = bool(value.get("reduced_effects", _reduced_effects))
 
 static func export_state() -> Dictionary:
 	_load()
@@ -81,6 +79,8 @@ static func export_state() -> Dictionary:
 		"choice_influence": _choice_influence,
 		"auto_send": _auto_send,
 		"achievement_pop": _achievement_pop,
+		"message_motion": _message_motion,
+		"reduced_effects": _reduced_effects,
 		"desktop_icons": _desktop_icons,
 		"crypto_widget": _crypto_widget,
 		"crypto_widget_shown": _crypto_widget_shown,
@@ -112,6 +112,8 @@ static func _assign(value: Dictionary, with_auto_send: bool = true) -> void:
 	_choice_influence = bool(value.get("choice_influence", _choice_influence))
 	if with_auto_send: _auto_send = bool(value.get("auto_send", _auto_send))
 	_achievement_pop = bool(value.get("achievement_pop", _achievement_pop))
+	_message_motion = bool(value.get("message_motion", _message_motion))
+	_reduced_effects = bool(value.get("reduced_effects", _reduced_effects))
 	_desktop_icons = value.get("desktop_icons", _desktop_icons).duplicate(true)
 	_crypto_widget = value.get("crypto_widget", _crypto_widget).duplicate(true)
 	_crypto_widget_shown = bool(value.get("crypto_widget_shown", _crypto_widget_shown))
@@ -128,6 +130,9 @@ static func _assign(value: Dictionary, with_auto_send: bool = true) -> void:
 
 static func forget_everything() -> void:
 	_loaded = false
+	var stored:= path()
+	if FileAccess.file_exists(stored):
+		DirAccess.remove_absolute(ProjectSettings.globalize_path(stored))
 	_language = "en"
 	_wallpaper = DEFAULT_WALLPAPER
 	_wallpaper_playlist = []
@@ -156,11 +161,7 @@ static func forget_everything() -> void:
 static func _save() -> void:
 	var file:= FileAccess.open(path(), FileAccess.WRITE)
 	if file != null:
-
-		var stored:= export_state()
-		stored["message_motion"] = _message_motion
-		stored["reduced_effects"] = _reduced_effects
-		file.store_string(JSON.stringify(stored, "\t"))
+		file.store_string(JSON.stringify(export_state(), "\t"))
 
 static func get_wallpaper_path() -> String:
 	_load()
