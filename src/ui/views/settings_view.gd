@@ -39,6 +39,7 @@ signal display_requested(resolution: Vector2i, fullscreen: bool)
 signal close_confirmed
 
 signal restart_requested
+signal restart_cancelled
 
 var compact_layout:= false
 var _route_skip_running:= false
@@ -54,6 +55,8 @@ var _pending: Dictionary = {}
 var _apply_button: Button
 var _apply_note: Label
 var _overlay: Control
+var _restart_pending:= false
+var _restart_token:= 0
 
 var _autosend_toggle: Button
 
@@ -125,6 +128,9 @@ func apply_pending() -> void:
 		UiPreferences.set_sfx_volume(float(changes["volume"]))
 	var language_changed:= changes.has("language")
 	if language_changed:
+		# Mark the restart before touching the mode: set_mode() emits synchronously
+		# and main.gd must keep this view alive until the restart overlay is shown.
+		_begin_restart()
 		if str(changes["language"]) != UiPreferences.get_language_id(): AchievementsScript.bump("language_changes")
 		UiPreferences.set_language_id(str(changes["language"]))
 
@@ -146,7 +152,24 @@ func apply_pending() -> void:
 		return
 	_rebuild()
 
+func is_restart_pending() -> bool:
+	return _restart_pending
+
+func _begin_restart() -> void:
+	if _restart_pending: return
+	_restart_pending = true
+	_restart_token += 1
+
+func cancel_restart() -> void:
+	if not _restart_pending: return
+	_restart_pending = false
+	_restart_token += 1
+	_close_overlay()
+	restart_cancelled.emit()
+
 func _announce_restart(title_text:= "", body_text:= "") -> void:
+	_begin_restart()
+	var token:= _restart_token
 	var column:= _open_overlay()
 
 	var title:= Label.new()
@@ -163,12 +186,26 @@ func _announce_restart(title_text:= "", body_text:= "") -> void:
 	body.add_theme_color_override("font_color", MUTED)
 	column.add_child(body)
 
+	var row:= HBoxContainer.new()
+	row.add_theme_constant_override("separation", _i(10))
+	row.alignment = BoxContainer.ALIGNMENT_END
+	column.add_child(row)
+	var cancel:= _chip_button(_t("settings.close_cancel", "Stay"))
+	cancel.custom_minimum_size = Vector2(_s(120), _s(42))
+	cancel.pressed.connect(cancel_restart)
+	row.add_child(cancel)
+
 	var tree:= get_tree() if is_inside_tree() else Engine.get_main_loop() as SceneTree
 	if tree == null:
-		restart_requested.emit()
+		if _restart_pending and token == _restart_token:
+			_restart_pending = false
+			restart_requested.emit()
 		return
 	tree.create_timer(1.4).timeout.connect( func() -> void:
-		if is_instance_valid(self): restart_requested.emit())
+		if not is_instance_valid(self): return
+		if not _restart_pending or token != _restart_token: return
+		_restart_pending = false
+		restart_requested.emit())
 
 func discard_pending() -> void:
 	_pending.clear()
@@ -1153,6 +1190,7 @@ func _style_apply(button: Button, dirty: bool) -> void:
 	button.add_theme_stylebox_override("pressed", _panel(ACCENT.darkened(0.15), _s(14), ACCENT_BRIGHT))
 
 func request_close() -> bool:
+	if _restart_pending: return false
 	if not has_unapplied_changes(): return true
 	if _overlay != null and is_instance_valid(_overlay): return false
 	_ask_close()
@@ -1190,7 +1228,8 @@ func _ask_close() -> void:
 	apply.pressed.connect( func() -> void:
 		_close_overlay()
 		apply_pending()
-		close_confirmed.emit())
+		# A language change starts a restart; keep the view until it fires.
+		if not is_restart_pending(): close_confirmed.emit())
 	row.add_child(apply)
 
 	var leave:= Button.new()
@@ -1265,7 +1304,8 @@ func _process(_delta: float) -> void:
 
 func handle_back() -> bool:
 	if _overlay != null and is_instance_valid(_overlay):
-		_close_overlay()
+		if _restart_pending: cancel_restart()
+		else: _close_overlay()
 		return true
 	return not request_close()
 
