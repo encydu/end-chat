@@ -216,10 +216,13 @@ func setup(value: StoryEngine) -> void:
 	if selected_thread.is_empty() and not mine.is_empty():
 		var recent:= _threads_by_recency()
 		selected_thread = str(recent[0]) if not recent.is_empty() else str(mine[0])
+	_seen_counts = engine.view_seen_counts
+	_released_upto = engine.view_released_upto
 	for thread_id in engine.unlocked_threads:
-		_seen_counts[thread_id] = engine.get_history(thread_id).size()
-
-		_released_upto[thread_id] = engine.get_history(thread_id).size()
+		if not _seen_counts.has(thread_id):
+			_seen_counts[thread_id] = engine.get_history(thread_id).size()
+		if not _released_upto.has(thread_id):
+			_released_upto[thread_id] = engine.get_history(thread_id).size()
 	if not engine.changed.is_connected(refresh): engine.changed.connect(refresh)
 
 	if not engine.continuity_broken.is_connected(clear_rewind):
@@ -1038,9 +1041,14 @@ func _context_at(history: Array, upto: int) -> Dictionary:
 		_apply_plan(context, _entry_plan(history[index], context, index))
 	return context
 
+const KNOWN_MESSAGE_KINDS:= ["message", "image", "link", "notice", "day_card", "day_end", "money_request", "call_log", "choice", "monologue"]
+
 func _render_entry(history: Array, index: int, context: Dictionary, _known: int) -> Array:
 	var first:= timeline.get_child_count()
 	var item: Dictionary = history[index]
+	var kind:= str(item.get("kind", ""))
+	if not kind.is_empty() and not KNOWN_MESSAGE_KINDS.has(kind):
+		push_warning("MessagesView: unknown message kind '%s' in thread %s" % [kind, selected_thread])
 	var plan:= _entry_plan(item, context, index)
 	var animate:= index >= _animate_from
 	if bool(plan["notice"]):
@@ -1574,7 +1582,7 @@ func _add_call_log(item: Dictionary) -> void:
 func _call_log_text(item: Dictionary) -> String:
 	var minutes:= int(item.get("minutes", 0))
 	var title:= _t("call.video", "Video call")
-	return "%s · %d min" % [title, minutes] if minutes > 0 else title
+	return _t("messages.age_minutes", "%s · %d min") % [title, minutes] if minutes > 0 else title
 
 func _add_notice(item: Dictionary) -> void:
 	var card:= PanelContainer.new()
@@ -1809,10 +1817,8 @@ func _make_choice_button(option: Dictionary, index: int) -> Button:
 	var button:= Button.new()
 	button.text = _expand(TextCatalog.content_field(option, "label"))
 	button.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-
-	button.clip_text = true
 	button.alignment = HORIZONTAL_ALIGNMENT_LEFT
-	button.focus_mode = Control.FOCUS_NONE
+	button.focus_mode = Control.FOCUS_ALL
 	button.custom_minimum_size.y = _s(46)
 	button.add_theme_font_size_override("font_size", _i(14) if _responsive_narrow else _i(15))
 	button.add_theme_color_override("font_color", INK)
@@ -1970,7 +1976,7 @@ func _make_composer() -> HBoxContainer:
 	field.add_child(status)
 	row.add_child(field)
 	var send:= Button.new()
-	send.focus_mode = Control.FOCUS_NONE
+	send.focus_mode = Control.FOCUS_ALL
 	send.disabled = not armed
 	if has_draft:
 		send.tooltip_text = _t("messages.send_help", "Send this message")
@@ -2056,7 +2062,7 @@ func _build_input_row(ask: Dictionary) -> void:
 	row.add_child(field)
 	var send:= Button.new()
 	send.text = _t("messages.send_input", "Send")
-	send.focus_mode = Control.FOCUS_NONE
+	send.focus_mode = Control.FOCUS_ALL
 	send.custom_minimum_size = Vector2(_s(96.0), _s(40.0))
 	send.add_theme_font_size_override("font_size", _i(14))
 	send.add_theme_color_override("font_color", INK)
@@ -2193,9 +2199,12 @@ func _schedule_next(restart:= false) -> void:
 	_advance_timer.start(MESSAGE_DELAY / _speed_factor())
 
 func _advance_story() -> void:
+	if _advance_timer != null and not _advance_timer.is_stopped():
+		_advance_timer.stop()
 	if engine == null or _held_index_for(selected_thread) >= 0: return
 
 	if StoryContextScript.is_story_held(): return
+	if engine.is_pausing(selected_thread): return
 	if engine.can_advance(selected_thread): engine.advance(selected_thread)
 
 func _ring_new_messages(visible_count: int) -> void:

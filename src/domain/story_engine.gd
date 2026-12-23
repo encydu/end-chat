@@ -101,6 +101,8 @@ var started_quests: Array[String] = []
 
 var started_steps: Array[String] = []
 var activity_order: Dictionary = {}
+var view_seen_counts: Dictionary = {}
+var view_released_upto: Dictionary = {}
 var _activity_counter:= 0
 
 var _pumping:= false
@@ -150,10 +152,13 @@ func reset() -> void:
 	live_progress.clear()
 	vn_progress.clear()
 	pending_payments.clear()
+	pending_delays.clear()
 	armed_quests.clear()
 	started_quests.clear()
 	started_steps.clear()
 	activity_order.clear()
+	view_seen_counts.clear()
+	view_released_upto.clear()
 	_activity_counter = 0
 	clock = str(repository.story.get("start_time", "05:21"))
 	ending_seen_version = ""
@@ -488,6 +493,8 @@ func advance(thread_id: String) -> void:
 		return
 	if pending_waits.has(thread_id):
 		return
+	if is_pausing(thread_id):
+		return
 	var safety:= 0
 	while safety < 100:
 		safety += 1
@@ -593,7 +600,7 @@ func advance(thread_id: String) -> void:
 					changed.emit()
 					return
 			_:
-				pass
+				push_warning("StoryEngine: unknown step kind '%s' in %s (%s)" % [kind, block_id, thread_id])
 	push_error("Story flow exceeded its automatic-step safety limit in %s" % thread_id)
 
 func choose(thread_id: String, option_index: int) -> void:
@@ -669,6 +676,7 @@ func can_advance(thread_id: String) -> bool:
 	if pending_monologues.has(thread_id) or pending_scenes.has(thread_id): return false
 	if pending_payments.has(thread_id) or pending_links.has(thread_id) or pending_inputs.has(thread_id): return false
 	if pending_waits.has(thread_id): return false
+	if is_pausing(thread_id): return false
 	var state: Dictionary = thread_state.get(thread_id, {})
 	return int(state.get("cursor", 0)) < repository.get_block(str(state.get("block", ""))).size()
 
@@ -678,6 +686,13 @@ func is_pausing(thread_id: String) -> bool:
 	if Time.get_unix_time_from_system() < float(pending_delays[thread_id]):
 		return true
 	pending_delays.erase(thread_id)
+	return false
+
+func _any_delay_pending() -> bool:
+	var now:= Time.get_unix_time_from_system()
+	for thread in pending_delays.keys():
+		if now < float(pending_delays[thread]):
+			return true
 	return false
 
 func _enter_day(number: int) -> void:
@@ -771,6 +786,7 @@ func _step_is_spent(step: Dictionary) -> bool:
 	if pending_choices.has(thread) or pending_monologues.has(thread): return false
 	if pending_scenes.has(thread) or pending_payments.has(thread): return false
 	if pending_links.has(thread) or pending_inputs.has(thread) or pending_waits.has(thread): return false
+	if is_pausing(thread): return false
 	return not can_advance(thread)
 
 func release_spent_steps() -> int:
@@ -892,6 +908,7 @@ func can_background_advance(thread_id: String, reading: String = "") -> bool:
 	return automatic.has(thread_block(thread_id))
 
 func story_is_idle() -> bool:
+	if _any_delay_pending(): return false
 	for id in unlocked_threads:
 		var thread:= str(id)
 		if is_free_thread(thread): continue
@@ -903,6 +920,7 @@ func story_is_idle() -> bool:
 
 func nothing_can_move() -> bool:
 	if not armed_quests.is_empty(): return false
+	if _any_delay_pending(): return false
 	for id in unlocked_threads:
 		var thread:= str(id)
 		if pending_choices.has(thread) or pending_monologues.has(thread): return false
@@ -913,6 +931,7 @@ func nothing_can_move() -> bool:
 
 func is_story_exhausted() -> bool:
 	if repository == null: return false
+	if _any_delay_pending(): return false
 
 	var read:= false
 	for thread_id in histories:
@@ -1079,6 +1098,7 @@ func can_skip_ahead() -> bool:
 		if pending_choices.has(thread) or pending_monologues.has(thread): return false
 		if pending_scenes.has(thread): return false
 		if pending_links.has(thread) or pending_inputs.has(thread) or pending_waits.has(thread): return false
+		if is_pausing(thread): return false
 		if can_advance(thread): return false
 	return true
 
@@ -1088,7 +1108,7 @@ func skip_blockers() -> Array[String]:
 		var thread:= str(id)
 		if pending_choices.has(thread) or pending_monologues.has(thread) or pending_scenes.has(thread)\
 		or pending_links.has(thread) or pending_inputs.has(thread) or pending_waits.has(thread)\
-		or can_advance(thread):
+		or is_pausing(thread) or can_advance(thread):
 			out.append(thread)
 	return out
 
@@ -1118,24 +1138,34 @@ func _fire_due_quests() -> bool:
 		if int(entry.get("day", day)) > day: continue
 		var thread:= str(entry.get("thread", ""))
 		var block:= str(entry.get("block", ""))
+		var step_id:= str(entry.get("step", ""))
+		if not step_id.is_empty() and started_steps.has(step_id):
+			armed_quests.erase(quest_id)
+			JournalScript.write("quest", "%s reminder dropped: step already started" % quest_id, {
+				"step": step_id, "day": day, "time": clock, "thread": thread, "block": block})
+			continue
+		if not thread.is_empty() and thread_block(thread) == block\
+		and int((thread_state.get(thread, {}) as Dictionary).get("cursor", 0)) > 0:
+			armed_quests.erase(quest_id)
+			continue
+		if not at.is_empty() and minutes_of(at) < minutes_of(clock):
+			var next_day_num:= int(entry.get("day", day)) + 1
+			if next_day_num <= repository.get_days().size():
+				entry["day"] = maxi(next_day_num, day + 1)
+				armed_quests[quest_id] = entry
+				JournalScript.write("quest", "%s missed, re-armed for day %d" % [quest_id, int(entry["day"])], {
+					"due": at, "day": day, "time": clock, "thread": thread, "block": block})
+			else:
+				armed_quests.erase(quest_id)
+			continue
 		JournalScript.write("quest", "%s rings" % quest_id, {
 			"due": at, "day": day, "time": clock, "thread": thread, "block": block})
 		armed_quests.erase(quest_id)
 		if thread.is_empty() or block.is_empty(): continue
-		if not at.is_empty() and minutes_of(at) < minutes_of(clock):
-			if day < repository.get_days().size():
-				day += 1
-				_enter_day(day)
-			var origin:= clock
-
-			clock = at
-			time_jumped.emit(origin, at)
 		_route(thread, block)
-
-		if not at.is_empty(): thread_clocks[thread] = at
+		thread_clocks[thread] = clock
 		unlock_thread(thread)
 		if not started_quests.has(str(quest_id)): started_quests.append(str(quest_id))
-		var step_id:= str(entry.get("step", ""))
 		if not step_id.is_empty() and not started_steps.has(step_id): started_steps.append(step_id)
 		fired = true
 		quest_due.emit(str(quest_id), thread)
@@ -1236,6 +1266,8 @@ func _mark_quest_steps_for(block_id: String) -> void:
 			started_steps.append(step_id)
 			if not quest_id.is_empty() and not started_quests.has(quest_id):
 				started_quests.append(quest_id)
+			if not quest_id.is_empty():
+				armed_quests.erase(quest_id)
 
 func _apply_effect(step: Dictionary) -> void:
 	var effect:= str(step.get("effect", ""))
@@ -1389,6 +1421,7 @@ func snapshot() -> Dictionary:
 		"pending_links": pending_links,
 		"pending_waits": pending_waits,
 		"pending_inputs": pending_inputs,
+		"pending_delays": pending_delays.duplicate(true),
 		"variables": variables,
 		"clock": clock,
 		"thread_clocks": thread_clocks,
@@ -1398,6 +1431,8 @@ func snapshot() -> Dictionary:
 		"armed_quests": armed_quests,
 		"started_quests": started_quests,
 		"started_steps": started_steps,
+		"view_seen_counts": view_seen_counts.duplicate(true),
+		"view_released_upto": view_released_upto.duplicate(true),
 		"activity_order": activity_order,
 		"age_confirmed": age_confirmed,
 		"ending_seen_version": ending_seen_version,
@@ -1456,6 +1491,15 @@ func restore(data: Dictionary) -> bool:
 	pending_waits = data.get("pending_waits", {}).duplicate(true)
 
 	pending_inputs = data.get("pending_inputs", {}).duplicate(true)
+	pending_delays.clear()
+	var raw_delays: Variant = data.get("pending_delays", {})
+	if raw_delays is Dictionary:
+		var now:= Time.get_unix_time_from_system()
+		for thread in (raw_delays as Dictionary).keys():
+			var until: Variant = (raw_delays as Dictionary)[thread]
+			if not (until is float or until is int): continue
+			if float(until) > now:
+				pending_delays[str(thread)] = float(until)
 	variables = data.get("variables", {}).duplicate(true)
 	clock = str(data.get("clock", clock))
 
@@ -1477,6 +1521,8 @@ func restore(data: Dictionary) -> bool:
 		for index in range(unlocked_threads.size()):
 			activity_order[unlocked_threads[index]] = index + 1
 		_activity_counter = unlocked_threads.size()
+	_restore_view_counts(view_seen_counts, data.get("view_seen_counts", {}))
+	_restore_view_counts(view_released_upto, data.get("view_released_upto", {}))
 	age_confirmed = bool(data.get("age_confirmed", false))
 
 	ending_seen_version = str(data.get("ending_seen_version", ""))
@@ -1484,6 +1530,21 @@ func restore(data: Dictionary) -> bool:
 	player_last_name = str(data.get("player_last_name", player_last_name))
 	changed.emit()
 	return true
+
+func _restore_view_counts(target: Dictionary, raw: Variant) -> void:
+	target.clear()
+	var sizes: Dictionary = {}
+	for thread in histories.keys():
+		sizes[str(thread)] = (histories[thread] as Array).size()
+	var source: Dictionary = raw if raw is Dictionary else {}
+	if source.is_empty():
+		for key in sizes.keys():
+			target[key] = int(sizes[key])
+		return
+	for thread in source.keys():
+		var key:= str(thread)
+		if not sizes.has(key): continue
+		target[key] = clampi(int(source[thread]), 0, int(sizes[key]))
 
 func _unique_strings(values: Array) -> Array[String]:
 	var result: Array[String] = []
