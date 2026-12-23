@@ -19,12 +19,6 @@
 			"collection": "Lucia",
 			"path": "res://content/stories/lucia_pilihan_sendiri/media/lucia_sup.jpg"
 		},
-		"lucia_kardus": {
-			"id": "lucia_kardus",
-			"title": "Kardus di koridor",
-			"collection": "Lucia",
-			"path": "res://content/stories/lucia_pilihan_sendiri/media/lucia_paket.jpg"
-		},
 		"lucia_selfie_kardus": {
 			"id": "lucia_selfie_kardus",
 			"title": "Permintaan maaf",
