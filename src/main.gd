@@ -166,7 +166,7 @@ func _ready() -> void:
 	StoryLanguageScript.active()
 
 	repository = StoryRepositoryScript.new()
-	if not repository.load_story("lucia_nier_ruth"):
+	if not repository.load_story("lucia_pilihan_sendiri"):
 		_show_fatal_error(TextCatalog.ui_text("error.story_missing", "The story content cannot be loaded."))
 		return
 	engine = StoryEngineScript.new(repository)

@@ -27,7 +27,7 @@ What that means in practice:
   narrator, no prose scenes outside the phone.
 - **Choices have weight.** A reply can open or close a route, change what a character
   says later, or lose a photo. Use flags and `branch` for that.
-- **Routes.** A story may branch into named routes. The current story `lucia_nier_ruth`
+- **Routes.** A story may branch into named routes. The current story `lucia_pilihan_sendiri`
   has no route flags yet and runs as a single line with local branches. A new story may
   define its own route vocabulary in its `path.json`, or none at all.
 - **Tone.** Intimate, tense, a little cruel. Characters say less than they mean.
@@ -74,7 +74,7 @@ content/stories/<story_id>/
 The `story_id` the game loads is hardcoded in `src/main.gd`:
 
 ```gdscript
-if not repository.load_story("lucia_nier_ruth"):
+if not repository.load_story("lucia_pilihan_sendiri"):
 ```
 
 **Changing `story_id` means changing that line too.** There is no story picker.
@@ -86,7 +86,7 @@ if not repository.load_story("lucia_nier_ruth"):
 ```json
 {
   "schema": 1,
-  "id": "lucia_nier_ruth",
+  "id": "lucia_pilihan_sendiri",
   "title": "Lucia, NieR and Ruth",
   "subtitle": "An original story",
   "description": "Three people, one message thread, ...",
@@ -841,7 +841,7 @@ data contract in this document. It reads JSON only — no autoloads, no engine s
 
 # one story
 & "E:\Program\Godot_v4.7.2-stable_win64.exe\Godot_v4.7.2-stable_win64_console.exe" `
-  --headless --path . --script tools/validate_story.gd -- --story=lucia_nier_ruth
+  --headless --path . --script tools/validate_story.gd -- --story=lucia_pilihan_sendiri
 ```
 
 Exit code 0 = no errors (warnings allowed). Exit code 1 = at least one error.
@@ -920,7 +920,7 @@ The only other `validate()` in the project is for livestreams
 ## 14. Suggested workflow for an AI
 
 1. Read this document through section 11.
-2. Read `content/stories/lucia_nier_ruth/` as a working example.
+2. Read `content/stories/lucia_pilihan_sendiri/` as a working example.
 3. Write `flow.json` first, then `quests.json`, then `path.json`.
 4. Run the validator (section 13). Fix every ERROR before anything else.
 5. Run the headless boot. If it exits 0 but something renders empty, suspect
