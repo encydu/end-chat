@@ -7,6 +7,7 @@ signal notification_activated(entry: Dictionary)
 const StoryContext = preload("res://src/services/story_context.gd")
 const UiPreferences = preload("res://src/services/ui_preferences.gd")
 const MusicMiniPlayerScript = preload("res://src/ui/music_mini_player.gd")
+const MusicPlayerScript = preload("res://src/services/music_player.gd")
 const PulseDotScript = preload("res://src/ui/pulse_dot.gd")
 
 const HISTORY_LIMIT:= 24
@@ -28,6 +29,7 @@ var _notification_panel: PanelContainer
 var _notification_list: VBoxContainer
 var _notification_empty: Label
 var _quick_panel: PanelContainer
+var _music_volume_slider: HSlider
 
 var _extra_flyouts: Array[Control] = []
 var _history: Array = []
@@ -38,6 +40,7 @@ func _ready() -> void:
 	mouse_filter = Control.MOUSE_FILTER_IGNORE
 	OsTheme.anchor_to(self, Control.PRESET_TOP_WIDE, 0.0, 0.0, 0.0, DesktopAppearanceSettings.top_height())
 	_build()
+	_bind_music_volume()
 	_update_clock(true)
 	_refresh_skip()
 	apply_appearance()
@@ -301,13 +304,31 @@ func _make_quick_slider(action_id: String, text: String, value: float, minimum: 
 	slider.step = step
 	slider.value = value
 	slider.custom_minimum_size = Vector2(0.0, 20.0)
-	slider.focus_mode = Control.FOCUS_NONE
+	slider.focus_mode = Control.FOCUS_ALL
 	slider.add_theme_stylebox_override("slider", OsTheme.flat(Color(1.0, 1.0, 1.0, 0.14), 2, 0, OsTheme.STROKE, 2.0))
 	slider.add_theme_stylebox_override("grabber_area", OsTheme.flat(OsTheme.ACCENT, 2, 0, OsTheme.STROKE, 2.0))
 	slider.add_theme_stylebox_override("grabber_area_highlight", OsTheme.flat(OsTheme.ACCENT_HOVER, 2, 0, OsTheme.STROKE, 2.0))
+	slider.add_theme_stylebox_override("focus", OsTheme.flat(Color(0, 0, 0, 0), 2, 0, OsTheme.ACCENT, 1.0))
 	slider.value_changed.connect( func(new_value: float) -> void: quick_action.emit(action_id, new_value))
+	if action_id == "music_volume":
+		_music_volume_slider = slider
 	column.add_child(slider)
 	return column
+
+func _bind_music_volume() -> void:
+	var player:= MusicPlayerScript.instance()
+	if player != null and not player.changed.is_connected(_sync_music_volume):
+		player.changed.connect(_sync_music_volume)
+	_sync_music_volume()
+
+func _sync_music_volume() -> void:
+	if _music_volume_slider == null:
+		return
+	var player:= MusicPlayerScript.instance()
+	if player == null:
+		return
+	if not _music_volume_slider.has_focus() and not is_equal_approx(_music_volume_slider.value, player.volume()):
+		_music_volume_slider.set_value_no_signal(player.volume())
 
 func _make_quick_action_button(icon_kind: String, text: String, action_id: String) -> Button:
 	var button:= Button.new()
@@ -435,6 +456,8 @@ func _all_flyouts() -> Array:
 	return panels
 
 func _open_flyout(panel: PanelContainer, margin: float) -> void:
+	if panel == _quick_panel:
+		_bind_music_volume()
 	panel.visible = true
 	panel.reset_size()
 	panel.position = Vector2(size.x - panel.size.x - margin, DesktopAppearanceSettings.top_height() + 6.0)

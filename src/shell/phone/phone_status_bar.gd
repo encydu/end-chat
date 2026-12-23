@@ -57,6 +57,7 @@ var _control_center: PanelContainer
 
 var _cc_scrim: ColorRect
 var _cc_column: VBoxContainer
+var _music_slider
 
 var _cosmetic_toggles: Dictionary = {"wifi": true, "data": true}
 var _bar_drag_from:= -1.0
@@ -152,7 +153,7 @@ func _build() -> void:
 	var quick_button:= Button.new()
 	quick_button.name = "ControlCenter"
 	quick_button.size_flags_vertical = Control.SIZE_SHRINK_CENTER
-	quick_button.custom_minimum_size = Vector2(GLYPH_SIZE * 3.0 + 24.0, BELL_SIZE)
+	quick_button.custom_minimum_size = Vector2(GLYPH_SIZE * 3.0 + 24.0, maxf(BELL_SIZE, PhoneTheme.TOUCH_MIN))
 	PhoneTheme.style_touch_button(quick_button, BELL_SIZE * 0.5)
 	quick_button.pressed.connect(toggle_control_center)
 	row.add_child(quick_button)
@@ -184,7 +185,7 @@ func _build_bell(row: HBoxContainer) -> void:
 	_bell_button = Button.new()
 	_bell_button.name = "Notifications"
 	_bell_button.text = ""
-	_bell_button.custom_minimum_size = Vector2(BELL_SIZE, BELL_SIZE)
+	_bell_button.custom_minimum_size = Vector2(maxf(BELL_SIZE, PhoneTheme.TOUCH_MIN), maxf(BELL_SIZE, PhoneTheme.TOUCH_MIN))
 	_bell_button.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	PhoneTheme.style_touch_button(_bell_button, BELL_SIZE * 0.5)
 	_bell_button.pressed.connect(toggle_notification_center)
@@ -286,6 +287,7 @@ func open_control_center() -> void:
 	_ensure_control_center()
 	if _control_center == null:
 		return
+	_sync_music_slider()
 	close_flyouts()
 	_cc_scrim.visible = true
 	_cc_scrim.modulate = Color(1.0, 1.0, 1.0, 0.0)
@@ -305,6 +307,14 @@ func open_control_center() -> void:
 		control.modulate = Color(1.0, 1.0, 1.0, 0.0)
 		PhoneTheme.tween(control).tween_property(control, "modulate:a", 1.0, 0.24).set_delay(0.08 + index * 0.05)
 		index += 1
+
+func _sync_music_slider() -> void:
+	if _music_slider == null:
+		return
+	var player:= MusicPlayerScript.instance()
+	if player == null:
+		return
+	_music_slider.set_value_silent(player.volume())
 
 func _layout_control_center() -> void:
 	if _control_center == null or flyout_host == null:
@@ -394,6 +404,9 @@ func _ensure_control_center() -> void:
 	music.on_change = func(value: float) -> void:
 		var live:= MusicPlayerScript.instance()
 		if live != null: live.set_volume(value)
+	_music_slider = music
+	if player != null and not player.changed.is_connected(_sync_music_slider):
+		player.changed.connect(_sync_music_slider)
 	middle.add_child(music)
 
 	var toggles_module:= _cc_module()
@@ -868,6 +881,10 @@ class PillSlider extends Control:
 		value = clampf(1.0 - y / maxf(pill_height, 1.0), 0.0, 1.0)
 		if on_change.is_valid():
 			on_change.call(value)
+		queue_redraw()
+
+	func set_value_silent(new_value: float) -> void:
+		value = clampf(new_value, 0.0, 1.0)
 		queue_redraw()
 
 	func _pill_height() -> float:

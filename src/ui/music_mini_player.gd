@@ -19,6 +19,7 @@ var _progress: ProgressBar
 var _play_icon: OsIcon
 var _play_button: Button
 var _buttons: Array[Button] = []
+var _has_track:= false
 
 static func create(palette: Dictionary) -> MusicMiniPlayer:
 	var player:= MusicMiniPlayer.new()
@@ -38,6 +39,13 @@ func _ready() -> void:
 	if player != null and not player.changed.is_connected(refresh):
 		player.changed.connect(refresh)
 	refresh()
+
+func _notification(what: int) -> void:
+	if what == NOTIFICATION_VISIBILITY_CHANGED:
+		_update_process()
+
+func _update_process() -> void:
+	set_process(_has_track and is_visible_in_tree())
 
 func _process(_delta: float) -> void:
 
@@ -115,7 +123,8 @@ func refresh() -> void:
 	for button in _buttons:
 		button.disabled = empty
 		button.modulate.a = 0.45 if empty else 1.0
-	set_process( not track.is_empty())
+	_has_track = not track.is_empty()
+	_update_process()
 
 func _act(action: Callable) -> void:
 	var player:= MusicPlayerScript.instance()
@@ -128,9 +137,10 @@ func _make_button(icon_kind: String, tooltip: String, action: Callable, scale: f
 	var box:= _touch * scale
 	button.custom_minimum_size = Vector2(box, box)
 	button.tooltip_text = tooltip
-	button.focus_mode = Control.FOCUS_NONE
+	button.focus_mode = Control.FOCUS_ALL
 	button.mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND
 	button.add_theme_stylebox_override("normal", _round_style(Color(_ink, 0.06), box * 0.5))
+	button.add_theme_stylebox_override("focus", _focus_style(box * 0.5))
 	button.add_theme_stylebox_override("hover", _round_style(Color(_ink, 0.14), box * 0.5))
 	button.add_theme_stylebox_override("pressed", _round_style(Color(_ink, 0.2), box * 0.5))
 	button.add_theme_stylebox_override("disabled", _round_style(Color(_ink, 0.03), box * 0.5))
@@ -151,6 +161,14 @@ func _clipped(text: String, font_size: int, color: Color) -> Label:
 	label.add_theme_font_size_override("font_size", font_size)
 	label.add_theme_color_override("font_color", color)
 	return label
+
+func _focus_style(radius: float) -> StyleBoxFlat:
+	var style:= StyleBoxFlat.new()
+	style.bg_color = Color(0, 0, 0, 0)
+	style.border_color = _accent
+	style.set_border_width_all(2)
+	style.set_corner_radius_all(int(round(radius)))
+	return style
 
 func _bar_style(color: Color) -> StyleBoxFlat:
 	var style:= StyleBoxFlat.new()
