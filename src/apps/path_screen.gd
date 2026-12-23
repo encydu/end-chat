@@ -10,6 +10,7 @@ const TextCatalogScript = preload("res://src/services/text_catalog.gd")
 const TextureProviderScript = preload("res://src/services/texture_provider.gd")
 const ContentAudienceScript = preload("res://src/services/content_audience.gd")
 const UiPreferencesScript = preload("res://src/services/ui_preferences.gd")
+const StoryLanguageScript = preload("res://src/services/story_language.gd")
 
 const PHONE_WIDTH:= 540.0
 const TRUNK:= "trunk"
@@ -155,17 +156,22 @@ var _zoom_unfold_run:= false
 var _zoom_swipe:= 0.0
 var _viewer: Node
 var _left_back: Control
+var _kb_index:= -1
+var _kb_ring: Control
+var _bus_seen:= -1
+var _service_language:= ""
 
 func _init() -> void:
 	set_meta("desktop_native_layout", true)
 	mouse_filter = Control.MOUSE_FILTER_STOP
 	clip_contents = true
-	focus_mode = Control.FOCUS_NONE
+	focus_mode = Control.FOCUS_ALL
 
 func setup(value: StoryEngine = null) -> void:
 	if value != null: engine = value
 	if engine == null and Engine.has_meta("ec_story_engine"):
 		engine = Engine.get_meta("ec_story_engine") as StoryEngine
+	_subscribe()
 	if is_inside_tree(): _sync(true)
 
 func set_compact_layout(compact: bool) -> void:
@@ -175,7 +181,24 @@ func set_compact_layout(compact: bool) -> void:
 	if is_inside_tree(): call_deferred("_sync", true)
 
 func refresh() -> void:
+	PathServiceScript.reset()
 	_sync(false)
+
+func _subscribe() -> void:
+	if engine == null: return
+	if not engine.changed.is_connected(_on_engine_changed):
+		engine.changed.connect(_on_engine_changed)
+
+func _on_engine_changed() -> void:
+	if not is_inside_tree() or not is_visible_in_tree(): return
+	call_deferred("_sync", false)
+
+func _enter_tree() -> void:
+	_subscribe()
+
+func _exit_tree() -> void:
+	if engine != null and engine.changed.is_connected(_on_engine_changed):
+		engine.changed.disconnect(_on_engine_changed)
 
 func handle_back() -> bool:
 
@@ -194,6 +217,7 @@ func handle_back() -> bool:
 func _ready() -> void:
 	if engine == null and Engine.has_meta("ec_story_engine"):
 		engine = Engine.get_meta("ec_story_engine") as StoryEngine
+	_subscribe()
 	set_process(is_visible_in_tree())
 
 	call_deferred("_sync", false)
@@ -203,6 +227,7 @@ func _notification(what: int) -> void:
 		set_process(is_visible_in_tree())
 		if is_visible_in_tree():
 			_sync(false)
+			if focus_mode != Control.FOCUS_NONE and not has_focus(): grab_focus()
 
 			if screen == "menu" and not frozen:
 				menu_in = 0.0
@@ -227,6 +252,8 @@ func _ensure_stage() -> void:
 		_hits.clear()
 		_lazy.clear()
 		_forget_zoom()
+		_kb_ring = null
+		_kb_index = -1
 		screen = "menu"
 		_girl_index = -1
 		_layout_key = ""
@@ -254,16 +281,27 @@ func _ensure_stage() -> void:
 	_bg.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_bg.draw.connect(_draw_night)
 	_stage.add_child(_bg)
+	_kb_ring = Control.new()
+	_kb_ring.name = "KeyboardRing"
+	_kb_ring.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_kb_ring.visible = false
+	_kb_ring.draw.connect(_draw_kb_ring)
+	_stage.add_child(_kb_ring)
 
 func _sync(force: bool) -> void:
 	if not is_inside_tree(): return
+	var language:= "%s|%s" % [UiPreferencesScript.get_language_id(), StoryLanguageScript.active()]
+	if _service_language != "" and _service_language != language:
+		PathServiceScript.reset()
+	_service_language = language
 	_ensure_stage()
 	var logical:= _logical_size()
-	var key:= "%s|%d|%d|%s" % [phone, int(logical.x), int(logical.y), UiPreferencesScript.get_language_id()]
+	var key:= "%s|%d|%d|%s" % [phone, int(logical.x), int(logical.y), language]
 	var relayout:= key != _layout_key
 
 	if relayout and _menu != null and not is_visible_in_tree(): return
 	var model: Dictionary = PathServiceScript.model(engine) if engine != null else {"girls": [], "revision": -1}
+	_bus_seen = RevisionBus.revision(RevisionBus.STORY_PATH)
 	var girls: Array = model.get("girls", [])
 	var revision:= int(model.get("revision", -1))
 	if not relayout and not force and revision == _model_revision and _menu != null: return
@@ -363,6 +401,7 @@ func _draw_night() -> void:
 func _build_menu() -> void:
 	var started:= Time.get_ticks_usec()
 	menu_builds += 1
+	_kb_index = -1
 	if _menu != null:
 		_menu.queue_free()
 	_hits = _hits.filter( func(h: Dictionary) -> bool: return str(h.kind) != "girl")
@@ -805,6 +844,7 @@ func _rebuild_with_swap(fork_id: String, direction: float = 1.0) -> void:
 func _build_path(keep_scroll: bool) -> void:
 	var started:= Time.get_ticks_usec()
 	path_builds += 1
+	_kb_index = -1
 	var keep:= scroll
 	if _path != null: _path.queue_free()
 	_rows.clear()
@@ -984,6 +1024,7 @@ func _back_button() -> Control:
 	var b:= Control.new()
 	b.size = Vector2(44, 44)
 	b.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	b.tooltip_text = t("back")
 	b.draw.connect( func() -> void:
 		b.draw_circle(Vector2(22, 22), 22, Color(S.NIGHT, 0.55), true, -1.0, true)
 		b.draw_circle(Vector2(22, 22), 21.5, Color(1, 1, 1, 0.14), false, 1.0, true)
@@ -1487,9 +1528,10 @@ func _fork_row(lane: Dictionary, pr: Dictionary) -> void:
 	_add_row(lane, v, "fork", pr, 22.0 if phone else 20.0, {"opts": opts})
 
 const BAND_TOP:= 16.0
+const BRANCH_PILL_HEIGHT:= 44.0
 
 func _band_gap() -> float:
-	return 46.0 if phone else 38.0
+	return 50.0 if phone else 48.0
 
 func _band_row(lane: Dictionary, pr: Dictionary) -> void:
 	var options: Array = pr.options
@@ -1566,7 +1608,9 @@ func _branch_pill(o: Dictionary, pr: Dictionary, focused: bool) -> Control:
 		tier = maxi(tier, int(tg.tier))
 	var pill:= S.panel(S.NIGHT_2.lerp(color, 0.2 if focused else 0.08), 99, 11, 6, Color(color, 0.8 if focused else 0.4))
 	pill.set_meta("branch_pill", true)
+	pill.custom_minimum_size.y = BRANCH_PILL_HEIGHT
 	var h:= S.hbox(6)
+	h.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	pill.add_child(h)
 	if bool(o.taken):
 		h.add_child(G.make("check", 13, color.lightened(0.4)))
@@ -1979,6 +2023,9 @@ func _process(delta: float) -> void:
 	if not frozen:
 		clock += delta
 		_advance(delta)
+	if RevisionBus.revision(RevisionBus.STORY_PATH) != _bus_seen:
+		_bus_seen = RevisionBus.revision(RevisionBus.STORY_PATH)
+		if is_visible_in_tree(): call_deferred("_sync", false)
 	apply_frame()
 
 func _advance(delta: float) -> void:
@@ -2074,6 +2121,7 @@ func apply_frame() -> void:
 		_apply_zoom()
 	elif _flyer != null:
 		_flyer.visible = false
+	_apply_kb_ring()
 
 func _lanes_signature() -> float:
 	var sig:= 0.0
@@ -2239,10 +2287,14 @@ func _load_visible_thumbs() -> void:
 		i += 1
 
 func _gui_input(event: InputEvent) -> void:
+	if event is InputEventKey:
+		if _handle_key(event): accept_event()
+		return
 	if event is InputEventMouseButton:
 		var mb:= event as InputEventMouseButton
 		if mb.button_index == MOUSE_BUTTON_LEFT:
 			if mb.pressed:
+				_kb_index = -1
 				_press = true
 				_dragging = false
 				_drag_axis = ""
@@ -2325,11 +2377,17 @@ func _hover(gp: Vector2) -> void:
 		var zh: Dictionary = _zoom.hit_at(gp)
 		if zh.is_empty() and str(_hit_at(gp).get("kind", "")) == "back": zh = {"kind": "back"}
 		mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND if not zh.is_empty() else Control.CURSOR_ARROW
+		_set_hover_tooltip(str(zh.get("kind", "")))
 		return
 	var h:= _hit_at(gp)
 	mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND if not h.is_empty() else Control.CURSOR_ARROW
+	_set_hover_tooltip(str(h.get("kind", "")))
 	var idx:= int(h.index) if str(h.get("kind", "")) == "girl" else -1
 	if idx != hover_index: hover_index = idx
+
+func _set_hover_tooltip(kind: String) -> void:
+	var text:= t("back") if kind == "back" else ""
+	if tooltip_text != text: tooltip_text = text
 
 func _tap(gp: Vector2) -> void:
 	if zoom_active():
@@ -2383,6 +2441,7 @@ func open_zoom(step_id: String, animated: bool = true) -> bool:
 	var data:= PathServiceScript.zoom(engine, step_id)
 	if not _zoomable(data): return false
 	_zoom_step = step_id
+	_kb_index = -1
 	zoom_opens += 1
 	_vel = Vector2.ZERO
 	_scroll_goal = -1.0
@@ -2401,6 +2460,7 @@ func open_zoom(step_id: String, animated: bool = true) -> bool:
 
 func close_zoom(animated: bool = true) -> void:
 	if _zoom == null: return
+	_kb_index = -1
 	if animated and not frozen:
 
 		var r:= _step_row_of(_zoom_step)
@@ -2418,6 +2478,7 @@ func _zoomable(data: Dictionary) -> bool:
 	return int(data.get("photos_total", 0)) > 0
 
 func _close_zoom_now() -> void:
+	_kb_index = -1
 	if _zoom_origin_label != null and is_instance_valid(_zoom_origin_label): _zoom_origin_label.self_modulate.a = 1.0
 	_zoom_origin_label = null
 	if _zoom != null and is_instance_valid(_zoom): _zoom.queue_free()
@@ -2642,11 +2703,90 @@ func open_photo(media_id: String) -> void:
 	_viewer = viewer
 
 func _unhandled_key_input(event: InputEvent) -> void:
-	if not zoom_active() or not is_visible_in_tree(): return
-	if _viewer != null and is_instance_valid(_viewer): return
+	if _handle_key(event): get_viewport().set_input_as_handled()
+
+func _handle_key(event: InputEvent) -> bool:
+	if not is_visible_in_tree(): return false
+	if _viewer != null and is_instance_valid(_viewer): return false
 	if event.is_action_pressed("ui_cancel"):
-		close_zoom(true)
-		get_viewport().set_input_as_handled()
+		if zoom_active():
+			close_zoom(true)
+			return true
+		return false
+	if zoom_active() and _zoom_dir != 0: return false
+	for action in ["ui_down", "ui_right", "ui_focus_next"]:
+		if event.is_action_pressed(action):
+			_kb_move(1)
+			return true
+	for action in ["ui_up", "ui_left", "ui_focus_prev"]:
+		if event.is_action_pressed(action):
+			_kb_move(-1)
+			return true
+	if event.is_action_pressed("ui_accept"):
+		return _kb_activate()
+	return false
+
+func _kb_targets() -> Array:
+	var out: Array = []
+	if zoom_active():
+		if _zoom == null: return out
+		for h in _zoom.kb_hits():
+			var r:= _logical_rect(h.node as Control)
+			out.append({"hit": h, "rect": r})
+		return out
+	for h in _hits:
+		var node:= h.node as Control
+		if not is_instance_valid(node) or not node.is_visible_in_tree(): continue
+		if node.modulate.a < 0.05 and str(h.kind) == "pill": continue
+		if str(h.kind) == "lane": continue
+		if str(h.kind) == "girl" and screen != "menu": continue
+		if str(h.kind) != "girl" and screen != "path": continue
+		out.append({"hit": h, "rect": _logical_rect(node)})
+	out.sort_custom( func(a: Dictionary, b: Dictionary) -> bool:
+		var ay:= int(floor((a.rect as Rect2).position.y / 12.0))
+		var by:= int(floor((b.rect as Rect2).position.y / 12.0))
+		if ay != by: return ay < by
+		return (a.rect as Rect2).position.x < (b.rect as Rect2).position.x)
+	return out
+
+func _kb_move(step: int) -> void:
+	var targets:= _kb_targets()
+	if targets.is_empty():
+		_kb_index = -1
+		return
+	if _kb_index < 0 or _kb_index >= targets.size():
+		_kb_index = 0 if step > 0 else targets.size() - 1
+	else:
+		_kb_index = posmod(_kb_index + step, targets.size())
+
+func _kb_activate() -> bool:
+	var targets:= _kb_targets()
+	if targets.is_empty():
+		_kb_index = -1
+		return false
+	if _kb_index < 0 or _kb_index >= targets.size(): _kb_index = 0
+	var r: Rect2 = targets[_kb_index].rect
+	_tap(r.position + r.size * 0.5)
+	return true
+
+func _apply_kb_ring() -> void:
+	if _kb_ring == null or _stage == null: return
+	var targets:= _kb_targets() if _kb_index >= 0 else []
+	if _kb_index >= targets.size(): _kb_index = -1
+	var show:= _kb_index >= 0 and _kb_index < targets.size()
+	_kb_ring.visible = show
+	if not show: return
+	var r: Rect2 = (targets[_kb_index].rect as Rect2).grow(4.0)
+	_kb_ring.position = r.position
+	_kb_ring.size = r.size
+	if _kb_ring.get_index() != _stage.get_child_count() - 1:
+		_stage.move_child(_kb_ring, _stage.get_child_count() - 1)
+	_kb_ring.queue_redraw()
+
+func _draw_kb_ring() -> void:
+	if _kb_ring == null: return
+	var box:= S.box(Color(S.WARM, 0.08), 14, Color(S.WARM, 0.95), 2)
+	_kb_ring.draw_style_box(box, Rect2(Vector2.ZERO, _kb_ring.size))
 
 func row_y_of_kind(kind: String, index: int = 0) -> float:
 	var n:= 0

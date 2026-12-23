@@ -185,6 +185,7 @@ func _build_header(col: Rect2) -> void:
 	_back.size = Vector2(44, 44)
 	_back.position = Vector2(left, 14 if phone else 28)
 	_back.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_back.tooltip_text = t("back")
 	var b:= _back
 	b.draw.connect( func() -> void:
 		b.draw_circle(Vector2(22, 22), 22, Color(S.NIGHT, 0.55), true, -1.0, true)
@@ -828,6 +829,14 @@ func hit_at(gp: Vector2) -> Dictionary:
 		elif not body.has_point(gp): continue
 		if rect.has_point(gp): return h
 	return {}
+
+func kb_hits() -> Array:
+	var out: Array = []
+	for h in _hits:
+		var node:= h.node as Control
+		if not is_instance_valid(node) or not node.is_visible_in_tree(): continue
+		out.append(h)
+	return out
 
 func back_button() -> Control:
 	return _back

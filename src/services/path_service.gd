@@ -22,7 +22,7 @@ static var _engine_ref: WeakRef = null
 static var _listener: Listener = null
 static var _dirty:= true
 static var _bus_seen:= -1
-static var _unlocked_seen:= -1
+static var _unlocked_seen:= ""
 static var _language_seen:= ""
 
 class Listener extends RefCounted:
@@ -51,7 +51,7 @@ static func model(engine: StoryEngine) -> Dictionary:
 		_dirty = true
 	if _listener != null and _listener.heard: _dirty = true
 	if RevisionBus.revision(RevisionBus.STORY_PATH) != _bus_seen: _dirty = true
-	if engine.unlocked_media.size() != _unlocked_seen: _dirty = true
+	if _unlocked_signature(engine) != _unlocked_seen: _dirty = true
 	if not _dirty and not _model.is_empty():
 		return _model
 	_refresh(engine)
@@ -91,7 +91,7 @@ static func reset() -> void:
 	_model = {}
 	_dirty = true
 	_bus_seen = -1
-	_unlocked_seen = -1
+	_unlocked_seen = ""
 	_language_seen = ""
 	last_rebuilt.clear()
 
@@ -128,7 +128,7 @@ static func _refresh(engine: StoryEngine) -> void:
 		}
 		RevisionBus.bump(RevisionBus.STORY_PATH)
 	_bus_seen = RevisionBus.revision(RevisionBus.STORY_PATH)
-	_unlocked_seen = engine.unlocked_media.size()
+	_unlocked_seen = _unlocked_signature(engine)
 	if _listener != null: _listener.heard = false
 	_dirty = false
 
@@ -159,3 +159,8 @@ static func _plan_key_of(repository: StoryRepository) -> String:
 
 static func _language_key() -> String:
 	return "%s|%s" % [UiPreferencesScript.get_language_id(), StoryLanguageScript.active()]
+
+static func _unlocked_signature(engine: StoryEngine) -> String:
+	var ids:= PackedStringArray(engine.unlocked_media)
+	ids.sort()
+	return "|".join(ids)
