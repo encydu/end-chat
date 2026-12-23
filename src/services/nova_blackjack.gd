@@ -80,11 +80,13 @@ func deal(bet: int) -> void:
 		"stake": bet,
 		"payout": 0,
 		"balance": coin.balance,
-		"hands": [{"cards": player, "bet": bet, "doubled": false, "split": false, "can": []}],
+		"hands": [{"cards": player, "bet": bet, "doubled": false, "split": false, "locked": false, "can": []}],
 		"dealer": {"cards": dealer, "hidden": 1},
 	}
 	hand = view
 	_refresh_hand()
+	if _dealer_peeks() and _dealer_blackjack():
+		_finish()
 	busy = false
 	hand_changed.emit(hand)
 
@@ -101,11 +103,13 @@ func act(action: String) -> void:
 	match action:
 		"hit":
 			(current.cards as Array).append(_draw())
+			if _total_of(current.cards) >= 21:
+				_advance(index)
 		"stand":
 			_advance(index)
 		"double":
 			var bet:= int(current.get("bet", 0))
-			if coin != null and coin.balance >= bet:
+			if coin != null and coin.balance >= bet and _stake_total() + bet <= max_bet:
 				coin.add(-bet)
 				current["bet"] = bet * 2
 				current["doubled"] = true
@@ -113,17 +117,57 @@ func act(action: String) -> void:
 				_advance(index)
 			else:
 				hand_failed.emit(TextCatalogScript.ui_text("blackjack.err_short", "You need more NovaCoins for that bet."))
+		"split":
+			_split(index)
 	busy = false
 	_refresh_hand()
 	hand_changed.emit(hand)
 
 func _advance(index: int) -> void:
-	var hands: Array = hand.get("hands", [])
-	var next:= index + 1
-	if next < hands.size():
-		hand["active"] = next
+	var next:= _first_open(index + 1)
+	if next < 0:
+		_finish()
 		return
-	_finish()
+	hand["active"] = next
+
+func _first_open(start: int) -> int:
+	var hands: Array = hand.get("hands", [])
+	for i in range(maxi(start, 0), hands.size()):
+		if _hand_open(hands[i]):
+			return i
+	return -1
+
+func _hand_open(raw: Variant) -> bool:
+	if raw is not Dictionary:
+		return false
+	var h: Dictionary = raw
+	if bool(h.get("locked", false)):
+		return false
+	return _total_of(h.get("cards", [])) <= 21
+
+func _split(index: int) -> void:
+	var hands: Array = hand.get("hands", [])
+	var current: Dictionary = hands[index]
+	var cards: Array = current.get("cards", [])
+	var bet:= int(current.get("bet", 0))
+	var pair:= cards.size() == 2 and _card_value(str(cards[0])) == _card_value(str(cards[1]))
+	var affordable:= coin != null and coin.balance >= bet
+	if not pair or not affordable or hands.size() >= max_hands or _stake_total() + bet > max_bet:
+		hand_failed.emit(TextCatalogScript.ui_text("blackjack.err_action", "That move is not possible here."))
+		return
+	coin.add(-bet)
+	var aces:= _card_value(str(cards[0])) == "A"
+	current["cards"] = [cards[0], _draw()]
+	current["split"] = true
+	current["locked"] = aces
+	hands.append({"cards": [cards[1], _draw()], "bet": bet, "doubled": false, "split": true, "locked": aces, "can": []})
+	hand["hands"] = hands
+	_sync_stake()
+	var next:= _first_open(index)
+	if next < 0:
+		_finish()
+		return
+	hand["active"] = next
 
 func _finish() -> void:
 	var hands: Array = hand.get("hands", [])
@@ -140,12 +184,19 @@ func _finish() -> void:
 		var h: Dictionary = raw
 		var total:= _total_of(h.get("cards", []))
 		var bet:= int(h.get("bet", 0))
+		var natural: bool = h.get("cards", []).size() == 2 and total == 21 and not bool(h.get("split", false))
 		var outcome:= "lose"
 		if total > 21:
 			outcome = "bust"
-		elif h.get("cards", []).size() == 2 and total == 21:
-			outcome = "blackjack"
-			payout += bet + int(bet * 1.5)
+		elif natural:
+			if dealer_blackjack:
+				outcome = "push"
+				payout += bet
+			else:
+				outcome = "blackjack"
+				payout += bet + int(bet * 1.5)
+		elif dealer_blackjack:
+			outcome = "lose"
 		elif dealer_bust or total > dealer_total:
 			outcome = "win"
 			payout += bet * 2
@@ -154,9 +205,11 @@ func _finish() -> void:
 			payout += bet
 		h["outcome"] = outcome
 		h["bust"] = total > 21
+		h["blackjack"] = natural
 		h["can"] = []
 	hand["state"] = "done"
 	hand["payout"] = payout
+	_sync_stake()
 	if payout > 0 and coin != null:
 		coin.add(payout)
 	hand["balance"] = coin.balance if coin != null else 0
@@ -166,30 +219,68 @@ func _finish() -> void:
 	while history.size() > 8:
 		history.pop_back()
 
+func _stake_total() -> int:
+	var total:= 0
+	for raw in hand.get("hands", []):
+		if raw is Dictionary:
+			total += int((raw as Dictionary).get("bet", 0))
+	return total
+
+func _sync_stake() -> void:
+	hand["stake"] = _stake_total()
+
+func _card_value(code: String) -> String:
+	if code.is_empty():
+		return ""
+	var rank:= code[0].to_upper()
+	return "10" if rank in ["T", "J", "Q", "K"] else rank
+
+func _dealer_peeks() -> bool:
+	var dealer: Dictionary = hand.get("dealer", {})
+	var cards: Array = dealer.get("cards", [])
+	if cards.is_empty():
+		return false
+	var value:= _card_value(str(cards[0]))
+	return value == "A" or value == "10"
+
+func _dealer_blackjack() -> bool:
+	var dealer: Dictionary = hand.get("dealer", {})
+	var cards: Array = dealer.get("cards", [])
+	return cards.size() == 2 and _total_of(cards) == 21
+
 func _refresh_hand() -> void:
 	var hands: Array = hand.get("hands", [])
 	var dealer: Dictionary = hand.get("dealer", {})
 	var playing:= str(hand.get("state", "")) == "playing"
-	for raw in hands:
-		var h: Dictionary = raw
-		var total:= _total_of(h.get("cards", []))
+	var active:= int(hand.get("active", 0))
+	for i in hands.size():
+		var h: Dictionary = hands[i]
+		var cards: Array = h.get("cards", [])
+		var total:= _total_of(cards)
 		h["total"] = total
-		h["soft"] = _is_soft(h.get("cards", []))
+		h["soft"] = _is_soft(cards)
 		h["bust"] = total > 21
-		h["blackjack"] = h.get("cards", []).size() == 2 and total == 21
+		h["blackjack"] = cards.size() == 2 and total == 21 and not bool(h.get("split", false))
 		var can: Array = []
-		if playing and h == hands[int(hand.get("active", 0))]:
+		if playing and i == active and _hand_open(h):
 			if total < 21:
 				can.append("hit")
-				can.append("stand")
-			if h.get("cards", []).size() == 2 and coin != null and coin.balance >= int(h.get("bet", 0)):
+			can.append("stand")
+			var bet:= int(h.get("bet", 0))
+			var affordable:= coin != null and coin.balance >= bet
+			var within_cap:= _stake_total() + bet <= max_bet
+			if cards.size() == 2 and total < 21 and affordable and within_cap:
 				can.append("double")
+			var pair:= cards.size() == 2 and _card_value(str(cards[0])) == _card_value(str(cards[1]))
+			if pair and affordable and within_cap and hands.size() < max_hands:
+				can.append("split")
 		h["can"] = can
 	var dealer_cards: Array = dealer.get("cards", [])
 	dealer["total"] = _total_of(dealer_cards)
 	dealer["soft"] = _is_soft(dealer_cards)
 	dealer["bust"] = dealer["total"] > 21
 	dealer["blackjack"] = dealer_cards.size() == 2 and dealer["total"] == 21
+	_sync_stake()
 
 func _total_of(cards: Array) -> int:
 	var total:= 0
