@@ -1864,12 +1864,13 @@ func _amount_reference(device_id: String) -> float:
 	else CryptoStateScript.get_holding_value(device_id, _selected_coin_id)
 
 func _parse_amount(text: String, reference: float) -> float:
-	var clean:= text.strip_edges().replace(" ", "").replace(",", ".")
+	var clean:= text.strip_edges()
 	if clean.ends_with("%"):
-		var percent:= clampf(maxf(clean.substr(0, clean.length() - 1).to_float(), 0.0), 0.0, 100.0)
+		var percent_text:= clean.substr(0, clean.length() - 1)
+		var percent:= clampf(CryptoStateScript.parse_amount_text(percent_text, UiPreferences.get_language_id()), 0.0, 100.0)
 		return snappedf(reference * percent / 100.0, 0.01)
 
-	return snappedf(maxf(clean.to_float(), 0.0), 0.01)
+	return snappedf(CryptoStateScript.parse_amount_text(clean, UiPreferences.get_language_id()), 0.01)
 
 func _withdrawal_plan(device_id: String, net: float, price: float) -> Dictionary:
 	if net <= 0.0 or price <= 0.0:
@@ -2020,8 +2021,7 @@ func _effective_price(device_id: String) -> float:
 	return CryptoStateScript.get_price(device_id, _selected_coin_id)
 
 func _parse_number(text: String) -> float:
-	var clean:= text.strip_edges().replace(" ", "").replace(",", ".")
-	return 0.0 if clean.is_empty() else maxf(clean.to_float(), 0.0)
+	return CryptoStateScript.parse_amount_text(text, UiPreferences.get_language_id())
 
 func _currency() -> String:
 	return WalletStateScript.get_currency(DeviceDirectory.current_device_id())
