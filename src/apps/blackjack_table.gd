@@ -6,6 +6,10 @@ const NovaCoinServiceScript = preload("res://src/services/nova_coin.gd")
 const NovaCoinGlyphScript = preload("res://src/ui/nova_coin_glyph.gd")
 const CardRowScript = preload("res://src/ui/card_row.gd")
 const BetSpotScript = preload("res://src/ui/bet_spot.gd")
+const UiPreferencesScript = preload("res://src/services/ui_preferences.gd")
+
+const STATE_FILE:= "blackjack_state.json"
+const DEAL_GUARD_MS:= 300
 
 const FELT_HIGH:= Color("1d6b45")
 const FELT_LOW:= Color("082016")
@@ -35,6 +39,9 @@ var stacked:= false
 var _built:= false
 var _chip:= 10
 var _bet:= 0
+
+var _state_loaded:= false
+var _deal_guard_until:= 0
 
 var _presenting:= false
 var _notice:= ""
@@ -71,6 +78,7 @@ func setup(service: NovaBlackjack, wallet: NovaCoin) -> void:
 			casino.hand_changed.connect(_on_hand_changed)
 			casino.hand_failed.connect(_on_hand_failed)
 			casino.state_changed.connect(_on_state)
+		_load_saved_state()
 	build()
 
 func build() -> void:
@@ -79,6 +87,10 @@ func build() -> void:
 	_built = true
 	_make_felt()
 	_render()
+	# A finished hand survives a phone-layout rebuild; restore its result notice.
+	if casino != null and not casino.hand.is_empty() and not casino.is_playing() and _notice.is_empty():
+		_announce(casino.hand)
+		_refresh_all()
 
 func refresh() -> void:
 	if _built:
@@ -173,7 +185,7 @@ func _render() -> void:
 	for value in CHIPS:
 		var chip:= UiKit.sized_button(NovaCoinServiceScript.format_amount(value), Vector2(_s(58.0), _s(40.0)), _i(14))
 		chip.name = "Chip_%d" % value
-		chip.focus_mode = Control.FOCUS_NONE
+		chip.focus_mode = Control.FOCUS_ALL
 		chip.pressed.connect(_on_chip.bind(value))
 		_chip_buttons[value] = chip
 		_chip_row.add_child(chip)
@@ -189,7 +201,7 @@ func _render() -> void:
 		var button:= UiKit.sized_button(_t(str(entry["key"]), str(entry["fallback"])),
 			Vector2(0.0, _s(44.0)), _i(15), Control.SIZE_EXPAND_FILL)
 		button.name = "Action_" + action
-		button.focus_mode = Control.FOCUS_NONE
+		button.focus_mode = Control.FOCUS_ALL
 		button.pressed.connect(_on_action.bind(action))
 		_action_buttons[action] = button
 		_action_row.add_child(button)
@@ -197,14 +209,15 @@ func _render() -> void:
 	var buttons:= UiKit.row(footer, _i(8), true)
 	_clear_button = UiKit.sized_button(_t("casino.clear", "Clear"), Vector2(_s(100.0), _s(42.0)), _i(14), Control.SIZE_EXPAND_FILL)
 	_clear_button.name = "ClearBet"
-	_clear_button.focus_mode = Control.FOCUS_NONE
+	_clear_button.focus_mode = Control.FOCUS_ALL
 	_clear_button.pressed.connect( func() -> void:
 		_bet = 0
+		_save_state()
 		_refresh_all())
 	buttons.add_child(_clear_button)
 	_deal_button = UiKit.sized_button(_t("blackjack.deal", "Deal"), Vector2(_s(180.0), _s(42.0)), _i(15), Control.SIZE_EXPAND_FILL)
 	_deal_button.name = "DealButton"
-	_deal_button.focus_mode = Control.FOCUS_NONE
+	_deal_button.focus_mode = Control.FOCUS_ALL
 	_deal_button.size_flags_stretch_ratio = 2.0
 	_deal_button.pressed.connect(_on_deal)
 	buttons.add_child(_deal_button)
@@ -297,16 +310,23 @@ func _refresh_totals() -> void:
 	var view: Dictionary = casino.hand
 	var playing:= casino.is_playing()
 	var dealer: Dictionary = view.get("dealer", {})
-	var hidden:= int(dealer.get("hidden", 0))
+	var animate:= not _reduced()
 	if view.is_empty():
 		_dealer_row.clear_hand()
 		_dealer_total.text = ""
 	else:
-		_dealer_row.show_hand(dealer.get("cards", []), hidden, true)
-		var shown:= int(dealer.get("total", 0))
-		_dealer_total.text = _t("blackjack.hidden_total", "%d + ?") % shown if hidden > 0\
-		else _total_text(shown, bool(dealer.get("soft", false)), bool(dealer.get("bust", false)),
-			bool(dealer.get("blackjack", false)), false)
+		var dealer_cards: Array = dealer.get("cards", [])
+		var hidden:= clampi(int(dealer.get("hidden", 0)), 0, dealer_cards.size())
+		var visible_cards: Array = dealer_cards.slice(0, dealer_cards.size() - hidden)
+		_dealer_row.show_hand(visible_cards, hidden, animate)
+		if hidden > 0:
+			# The hole card stays face-down and is not part of the shown total.
+			var visible_total:= _cards_total(visible_cards)
+			_dealer_total.text = _t("blackjack.hidden_total", "%d + ?") % visible_total\
+			if not visible_cards.is_empty() else ""
+		else:
+			_dealer_total.text = _total_text(int(dealer.get("total", 0)), bool(dealer.get("soft", false)),
+				bool(dealer.get("bust", false)), bool(dealer.get("blackjack", false)), false)
 
 	var hands: Array = view.get("hands", [])
 	var active:= int(view.get("active", -1))
@@ -330,7 +350,7 @@ func _refresh_totals() -> void:
 			if bet_label != null: bet_label.visible = false
 			if seat != null: seat.add_theme_stylebox_override("panel", _seat_style(false))
 			continue
-		row.show_hand(cards, 0, true)
+		row.show_hand(cards, 0, animate)
 		var outcome:= str(hand.get("outcome", ""))
 		var tint:= _outcome_tint(outcome, GOLD)
 		if badge != null:
@@ -443,10 +463,13 @@ func _on_chip(value: int) -> void:
 		return
 	_bet += value
 	_notice = ""
+	_save_state()
 	_refresh_all()
 
 func _on_deal() -> void:
-	if casino == null or _presenting:
+	if casino == null or _presenting or casino.busy:
+		return
+	if Time.get_ticks_msec() < _deal_guard_until:
 		return
 
 	if not casino.hand.is_empty() and not casino.is_playing():
@@ -454,8 +477,9 @@ func _on_deal() -> void:
 		_notice = ""
 		if _dealer_row != null: _dealer_row.clear_hand()
 		for row in _hand_rows: row.clear_hand()
+		_save_state()
 		_refresh_all()
-		return
+		# One tap on "New hand" clears the finished hand and deals the next one.
 	if coin == null or not coin.linked:
 		_say(_t("casino.link_where", "Your NovaCoin balance is the same here and in the shop."), DIM)
 		_refresh_controls()
@@ -468,6 +492,8 @@ func _on_deal() -> void:
 	_notice = ""
 	_refresh_controls()
 	casino.deal(_bet)
+	if casino.is_playing():
+		_deal_guard_until = Time.get_ticks_msec() + DEAL_GUARD_MS
 
 func _on_action(action: String) -> void:
 	if casino == null or _presenting or casino.busy:
@@ -483,6 +509,7 @@ func _on_state() -> void:
 func _on_hand_failed(message: String) -> void:
 	_presenting = false
 	_say(message, BAD)
+	_save_state()
 	_refresh_all()
 
 func _on_hand_changed(view: Dictionary) -> void:
@@ -490,6 +517,7 @@ func _on_hand_changed(view: Dictionary) -> void:
 		return
 	_notice = ""
 	_result_detail.text = ""
+	_save_state()
 	_sync_hands()
 
 	var incoming:= _incoming_cards(view)
@@ -513,7 +541,8 @@ func _on_hand_changed(view: Dictionary) -> void:
 
 func _incoming_cards(view: Dictionary) -> int:
 	var dealer: Dictionary = view.get("dealer", {})
-	var total: int = int(dealer.get("cards", []).size()) + int(dealer.get("hidden", 0)) - _dealer_row.count()
+	# The dealer row shows every dealer card: face-up cards plus hidden backs.
+	var total: int = int(dealer.get("cards", []).size()) - _dealer_row.count()
 	var hands: Array = view.get("hands", [])
 	for index in hands.size():
 		var shown: int = _hand_rows[index].count() if index < _hand_rows.size() else 0
@@ -575,19 +604,23 @@ func _say(message: String, tint: Color) -> void:
 func _after(delay: float, what: Callable) -> void:
 	if _reveal != null and _reveal.is_valid():
 		_reveal.kill()
+	if _reduced():
+		_reveal = null
+		what.call()
+		return
 	_reveal = create_tween()
 	_reveal.tween_interval(delay)
 	_reveal.tween_callback(what)
 
 func _on_resized() -> void:
-	if not _built:
+	if not _built or _dealer_row == null:
 		return
 	if _dealer_row != null:
 		_dealer_row.set_card_height(_card_height())
 	var height:= _hand_card_height(_hand_rows.size())
 	for row in _hand_rows:
 		row.set_card_height(height)
-	queue_redraw()
+	_refresh_all()
 
 func _card_height() -> float:
 	var room:= size.y if size.y > 0.0 else _s(520.0)
@@ -618,12 +651,177 @@ func _style_pill(button: Button, tint: Color, filled: bool) -> void:
 	style.content_margin_right = _s(10.0)
 	style.content_margin_top = _s(6.0)
 	style.content_margin_bottom = _s(6.0)
-	for state in ["normal", "hover", "pressed", "focus", "disabled"]:
+	var focus_style:= style.duplicate() as StyleBoxFlat
+	focus_style.border_color = tint
+	focus_style.set_border_width_all(maxi(_i(2), 2))
+	for state in ["normal", "hover", "pressed", "disabled"]:
 		button.add_theme_stylebox_override(state, style)
+	button.add_theme_stylebox_override("focus", focus_style)
 	var ink:= Color("0b1a12") if filled else tint
 	for state in ["font_color", "font_hover_color", "font_pressed_color", "font_focus_color"]:
 		button.add_theme_color_override(state, ink)
 	button.add_theme_color_override("font_disabled_color", Color(ink, 0.45))
+
+func _reduced() -> bool:
+	return UiPreferencesScript.reduced_effects()
+
+func _cards_total(cards: Array) -> int:
+	var total:= 0
+	var aces:= 0
+	for raw in cards:
+		var code:= str(raw)
+		if code.is_empty():
+			continue
+		var rank:= code[0].to_upper()
+		if rank == "A":
+			aces += 1
+			total += 11
+		elif rank in ["T", "J", "Q", "K"]:
+			total += 10
+		else:
+			total += int(rank)
+	while total > 21 and aces > 0:
+		total -= 10
+		aces -= 1
+	return total
+
+func _load_saved_state() -> void:
+	if _state_loaded or casino == null:
+		return
+	_state_loaded = true
+	var path:= UserPaths.file(STATE_FILE)
+	if not FileAccess.file_exists(path):
+		return
+	var file:= FileAccess.open(path, FileAccess.READ)
+	if file == null:
+		return
+	var raw: Variant = JSON.parse_string(file.get_as_text())
+	file.close()
+	if not (raw is Dictionary):
+		return
+	var state: Dictionary = raw
+	var saved_bet:= int(state.get("bet", 0))
+	if saved_bet >= 0 and saved_bet <= casino.max_bet:
+		_bet = saved_bet
+	var saved_chip:= int(state.get("chip", _chip))
+	if CHIPS.has(saved_chip):
+		_chip = saved_chip
+	if not casino.hand.is_empty():
+		_save_state()
+		return
+	var saved_hand: Variant = state.get("hand", null)
+	if saved_hand is Dictionary and _valid_restorable(saved_hand):
+		casino.hand = _normalize_hand(saved_hand)
+		casino._refresh_hand()
+		casino.balance = coin.balance if coin != null else 0
+		_save_state()
+		return
+	# The hand cannot be restored: refund any stake that was taken from the wallet.
+	# Clamp to the table maximum so a tampered/corrupt file cannot mint coins.
+	var cap:= casino.max_bet * maxi(casino.max_hands, 1)
+	var refund:= clampi(maxi(int(state.get("pending_stake", 0)), _pending_from_raw(saved_hand)), 0, cap)
+	if refund > 0 and coin != null:
+		coin.add(refund)
+	_save_state()
+
+func _save_state() -> void:
+	if casino == null:
+		return
+	var hand_view: Dictionary = casino.hand
+	var playing:= str(hand_view.get("state", "")) == "playing"
+	var payload:= {
+		"schema": 1,
+		"bet": _bet,
+		"chip": _chip,
+		"hand": _normalize_hand(hand_view) if playing else null,
+		"pending_stake": _pending_of(hand_view) if playing else 0,
+	}
+	var file:= FileAccess.open(UserPaths.file(STATE_FILE), FileAccess.WRITE)
+	if file == null:
+		return
+	file.store_string(JSON.stringify(payload))
+	file.close()
+
+func _pending_of(hand_view: Dictionary) -> int:
+	if str(hand_view.get("state", "")) != "playing":
+		return 0
+	var total:= 0
+	for raw in hand_view.get("hands", []):
+		if raw is Dictionary:
+			total += maxi(int((raw as Dictionary).get("bet", 0)), 0)
+	return total
+
+func _pending_from_raw(raw: Variant) -> int:
+	if not (raw is Dictionary):
+		return 0
+	return _pending_of(raw as Dictionary)
+
+func _valid_restorable(raw: Dictionary) -> bool:
+	if str(raw.get("state", "")) != "playing":
+		return false
+	var hands_raw: Variant = raw.get("hands", null)
+	if not (hands_raw is Array) or (hands_raw as Array).is_empty():
+		return false
+	var hands: Array = hands_raw
+	for item in hands:
+		if not (item is Dictionary):
+			return false
+		var cards: Variant = (item as Dictionary).get("cards", null)
+		if not (cards is Array) or (cards as Array).is_empty():
+			return false
+		if int((item as Dictionary).get("bet", 0)) <= 0:
+			return false
+	var active:= int(raw.get("active", -1))
+	if active < 0 or active >= hands.size():
+		return false
+	var dealer: Variant = raw.get("dealer", null)
+	if not (dealer is Dictionary):
+		return false
+	var dealer_cards: Variant = (dealer as Dictionary).get("cards", null)
+	if not (dealer_cards is Array) or (dealer_cards as Array).size() < 2:
+		return false
+	return true
+
+func _normalize_hand(raw: Dictionary) -> Dictionary:
+	var out: Dictionary = raw.duplicate(true)
+	out["state"] = str(out.get("state", "playing"))
+	out["active"] = int(out.get("active", 0))
+	out["stake"] = int(out.get("stake", 0))
+	out["payout"] = int(out.get("payout", 0))
+	out["balance"] = int(out.get("balance", 0))
+	var hands: Array = []
+	for item in out.get("hands", []):
+		if not (item is Dictionary):
+			continue
+		var h: Dictionary = item
+		h["bet"] = int(h.get("bet", 0))
+		h["total"] = int(h.get("total", 0))
+		h["doubled"] = bool(h.get("doubled", false))
+		h["split"] = bool(h.get("split", false))
+		var cards: Array = []
+		for code in h.get("cards", []):
+			cards.append(str(code))
+		h["cards"] = cards
+		var can: Array = []
+		for action in h.get("can", []):
+			can.append(str(action))
+		h["can"] = can
+		hands.append(h)
+	out["hands"] = hands
+	var dealer: Variant = out.get("dealer", {})
+	if dealer is Dictionary:
+		var d: Dictionary = dealer
+		d["hidden"] = int(d.get("hidden", 0))
+		d["total"] = int(d.get("total", 0))
+		d["soft"] = bool(d.get("soft", false))
+		d["bust"] = bool(d.get("bust", false))
+		d["blackjack"] = bool(d.get("blackjack", false))
+		var dealer_cards: Array = []
+		for code in d.get("cards", []):
+			dealer_cards.append(str(code))
+		d["cards"] = dealer_cards
+		out["dealer"] = d
+	return out
 
 func _rules_text() -> String:
 	if casino == null:
