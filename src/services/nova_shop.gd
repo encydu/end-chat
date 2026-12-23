@@ -9,7 +9,7 @@ const NovaCoinScript = preload("res://src/services/nova_coin.gd")
 const AchievementsScript = preload("res://src/services/achievements.gd")
 
 const ALL:= "all"
-const STORY_PATH:= "res://content/stories/lucia_nier_ruth/media.json"
+const STORY_PATH:= "res://content/stories/lucia_pilihan_sendiri/media.json"
 
 signal catalog_changed
 signal purchase_finished(ok: bool, message: String, item_id: String)
@@ -53,7 +53,7 @@ static func cache_path(item_id: String) -> String:
 	return _media_path(item_id)
 
 static func _media_path(item_id: String) -> String:
-	var root:= "res://content/stories/lucia_nier_ruth/media/"
+	var root:= "res://content/stories/lucia_pilihan_sendiri/media/"
 	for ext in [".jpg", ".png"]:
 		var candidate: String = root + item_id + str(ext)
 		if FileAccess.file_exists(candidate):

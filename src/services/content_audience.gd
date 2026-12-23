@@ -2,7 +2,7 @@ class_name ContentAudience
 
 const TextCatalogScript = preload("res://src/services/text_catalog.gd")
 
-const PATH:= "res://content/stories/lucia_nier_ruth/audience.json"
+const PATH:= "res://content/stories/lucia_pilihan_sendiri/audience.json"
 
 const AUDIENCES:= ["public", "incoming", "supporter", "playtest"]
 
@@ -15,6 +15,8 @@ static func table() -> Dictionary:
 	if FileAccess.file_exists(PATH):
 		var parsed: Variant = JSON.parse_string(FileAccess.get_file_as_string(PATH))
 		if parsed is Dictionary: _table = parsed
+	for section in ["steps", "photos", "catalogue"]:
+		if not (_table.get(section, {}) is Dictionary): _table[section] = {}
 	return _table
 
 static func reset() -> void:
