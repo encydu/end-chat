@@ -1,4 +1,4 @@
-﻿extends Control
+extends Control
 
 const StoryRepositoryScript = preload("res://src/domain/story_repository.gd")
 const StoryEngineScript = preload("res://src/domain/story_engine.gd")
@@ -13,6 +13,7 @@ const MascotTutorialScript = preload("res://src/onboarding/mascot_tutorial.gd")
 const DesktopSurfaceScript = preload("res://src/shell/desktop/desktop_surface.gd")
 const QuestsScreenScript = preload("res://src/apps/quests_screen.gd")
 const GhostlinkScreenScript = preload("res://src/apps/ghostlink_screen.gd")
+const KeyholeScreenScript = preload("res://src/apps/keyhole_screen.gd")
 const TwerchScreenScript = preload("res://src/apps/twerch_screen.gd")
 const WallpaperScreenScript = preload("res://src/apps/wallpaper_screen.gd")
 const LivestreamScreenScript = preload("res://src/apps/livestream_screen.gd")
@@ -44,7 +45,6 @@ const SlutifyScreenScript = preload("res://src/apps/slutify_screen.gd")
 const CreditsScreenScript = preload("res://src/apps/credits_screen.gd")
 const DiscordScreenScript = preload("res://src/apps/discord_screen.gd")
 const MusicPlayerScript = preload("res://src/services/music_player.gd")
-const NextUpdateViewScript = preload("res://src/ui/views/next_update_view.gd")
 const PrologueSkipScript = preload("res://src/services/prologue_skip.gd")
 const TesterJumpScript = preload("res://src/services/tester_jump.gd")
 const TesterJumpScreenScript = preload("res://src/apps/tester_jump_screen.gd")
@@ -145,6 +145,8 @@ var _playtime:= 0.0
 
 const AUTOSAVE_DELAY:= 1.5
 var _save_pending:= false
+var _loading_slot:= false
+var _freelance_revision_seen:= -1
 
 var _wiped:= false
 var _save_timer:= 0.0
@@ -169,7 +171,7 @@ func _ready() -> void:
 	StoryLanguageScript.active()
 
 	repository = StoryRepositoryScript.new()
-	if not repository.load_story("lucia_nier_ruth"):
+	if not repository.load_story("lucia_pilihan_sendiri"):
 		_show_fatal_error(TextCatalog.ui_text("error.story_missing", "The story content cannot be loaded."))
 		return
 	LobbyNarrativeScript.install(repository)
@@ -325,6 +327,7 @@ func _process(delta: float) -> void:
 
 	if _rewinding: return
 	_advance_autosave(delta)
+	_watch_owned_revisions()
 
 	_reconcile_story_hold()
 	if not _background_ready or engine == null or shell == null: return
@@ -552,6 +555,9 @@ func _open_app(app_id: String) -> void:
 	if not OsAppCatalog.has_app(app_id):
 		JournalScript.write_problem("app", "open refused: %s is not in the catalogue" % app_id)
 		return
+	if not OsAppCatalog.is_app_visible(app_id):
+		JournalScript.write_problem("app", "open refused: %s is hidden for this update" % app_id)
+		return
 	var view:= _get_app_view(app_id)
 	if view == null:
 		JournalScript.write_problem("app", "cannot open: %s has no screen" % app_id)
@@ -574,7 +580,7 @@ func _get_app_view(app_id: String) -> Control:
 	var view: Control
 
 	if NEXT_UPDATE_APPS.has(app_id):
-		view = NextUpdateViewScript.new()
+		return null
 	elif app_id == "quests":
 		var quests:= QuestsScreenScript.new()
 
@@ -594,6 +600,7 @@ func _get_app_view(app_id: String) -> Control:
 			"ghostlink":
 				view = GhostlinkScreenScript.new()
 				view.set("external_media_opener", Callable(self, "_open_media_in_desktop"))
+			"keyhole": view = KeyholeScreenScript.new()
 			"twerch": view = TwerchScreenScript.new()
 			"playtest": view = TesterJumpScreenScript.new()
 			"wallpaper": view = WallpaperScreenScript.new()
@@ -622,6 +629,7 @@ func _get_app_view(app_id: String) -> Control:
 		view.wallpaper_requested.connect(_open_app.bind("wallpaper"))
 		view.display_requested.connect(_apply_display_settings)
 		view.restart_requested.connect(_restart_for_language)
+		view.restart_cancelled.connect(_on_restart_cancelled)
 
 		view.close_confirmed.connect( func() -> void:
 			_settings_close_allowed = true
@@ -697,7 +705,9 @@ func _capture_game() -> Dictionary:
 	return GameSnapshot.collect(engine, owned_states, onboarding, preferences)
 
 func _restore_game(sections: Dictionary) -> bool:
-	if not GameSnapshot.apply(sections, engine, owned_states, null, null, false):
+	var applied:= GameSnapshot.apply(sections, engine, owned_states, null, null, false)
+	_sync_owned_revisions()
+	if not applied:
 		return false
 	GalleryCollectionScript.synchronize(engine, saves)
 	_refresh_all_views()
@@ -820,6 +830,9 @@ func _on_studio_requested(job_id: int) -> void:
 
 func _on_mode_changed() -> void:
 	if shell == null: return
+	var settings_view: Variant = app_views.get("settings")
+	if settings_view is SettingsView and is_instance_valid(settings_view) and settings_view.has_method("is_restart_pending") and bool(settings_view.call("is_restart_pending")):
+		return
 	_shell_to_park()
 	for app_id in NATIVE_VIEWS:
 		if app_views.has(app_id):
@@ -830,6 +843,13 @@ func _on_mode_changed() -> void:
 	shell = null
 	old_shell.queue_free()
 	call_deferred("_build_shell")
+
+func _on_restart_cancelled() -> void:
+	# A combined mode+language Apply already saved the new mode; if the player
+	# stays instead of restarting, bring the shell to that mode now.
+	if shell == null or preferences == null: return
+	if bool(Engine.get_meta("ec_phone_mode", false)) == preferences.is_phone(): return
+	_on_mode_changed()
 
 func _shell_to_park() -> void:
 	if shell != null and shell.has_method("close_all_apps"): shell.close_all_apps()
@@ -1452,6 +1472,7 @@ func _reset_story() -> void:
 	_keep_game_before_reset()
 	_playtime = 0.0;_save_pending = false
 	owned_states.reset();engine.reset();engine.age_confirmed = true
+	_sync_owned_revisions()
 	engine.player_first_name = onboarding.first_name;engine.player_last_name = onboarding.last_name
 	for id in app_views.keys():
 		var view: Control = app_views[id]
@@ -1909,11 +1930,25 @@ func _on_quick_action(action_id: String, value: Variant) -> void:
 		"open_saves": _open_app("saves")
 
 func _save_all() -> void:
+	if _loading_slot: return
 	_save_pending = true
 	_save_timer = AUTOSAVE_DELAY
 
+func _watch_owned_revisions() -> void:
+	if _loading_slot: return
+	var revision:= RevisionBus.revision(RevisionBus.FREELANCE)
+	if _freelance_revision_seen < 0:
+		_freelance_revision_seen = revision
+		return
+	if revision == _freelance_revision_seen: return
+	_freelance_revision_seen = revision
+	_save_all()
+
+func _sync_owned_revisions() -> void:
+	_freelance_revision_seen = RevisionBus.revision(RevisionBus.FREELANCE)
+
 func _advance_autosave(delta: float) -> void:
-	if _rewinding: return
+	if _rewinding or _loading_slot: return
 	if not _save_pending: return
 	_save_timer -= delta
 	if _save_timer > 0.0: return
@@ -1954,8 +1989,22 @@ func _quick_load() -> void:
 func _load_slot(slot_id: String) -> void:
 	JournalScript.write("save", "load %s" % slot_id)
 	var payload:= saves.read(slot_id)
-
-	if payload.is_empty() or not GameSnapshot.apply(payload.get("sections", {}), engine, owned_states, onboarding, null, false):
+	if payload.is_empty():
+		_report_saves(TextCatalog.ui_text("saves.load_failed", "This save could not be read."))
+		return
+	# The game on screen replaces the loaded slot, so keep it in the automatic
+	# resume first. The slot was already read above, so loading AUTO itself works.
+	if not _write_slot(SaveRepositoryScript.AUTO_SLOT):
+		_report_saves(TextCatalog.ui_text("saves.write_failed", "The save could not be written."))
+		return
+	_save_pending = false
+	_save_timer = 0.0
+	_loading_slot = true
+	var applied:= GameSnapshot.apply(payload.get("sections", {}), engine, owned_states, onboarding, null, false)
+	if not applied:
+		_loading_slot = false
+		_save_pending = false
+		_sync_owned_revisions()
 		_report_saves(TextCatalog.ui_text("saves.load_failed", "This save could not be read."))
 		return
 
@@ -1975,12 +2024,15 @@ func _load_slot(slot_id: String) -> void:
 		if open_view is Control and is_instance_valid(open_view) and open_view.has_method("clear_rewind"):
 			open_view.call("clear_rewind")
 	_refresh_all_views()
+	# The loaded game is now on screen; leave the automatic resume as preserved.
+	_loading_slot = false
+	_save_pending = false
+	_save_timer = 0.0
+	_sync_owned_revisions()
 	if SaveCompatibility.is_noteworthy(report):
 		_announce_restore(report)
 	else:
 		_report_saves(TextCatalog.ui_text("saves.loaded", "Game loaded."))
-
-	_write_slot(SaveRepositoryScript.AUTO_SLOT)
 
 func _notify_lobby_offer() -> void:
 	if engine == null: return
@@ -2119,3 +2171,4 @@ func _on_quest_started(thread_id: String, _block_id: String) -> void:
 	var view: Variant = app_views.get("messages")
 	if view is Control and is_instance_valid(view) and view.has_method("open_thread"):
 		view.call_deferred("open_thread", thread_id)
+

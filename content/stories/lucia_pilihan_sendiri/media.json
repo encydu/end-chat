@@ -1,0 +1,47 @@
+{
+	"schema": 1,
+	"media": {
+		"lucia_paket": {
+			"id": "lucia_paket",
+			"title": "Hanya urusan paket",
+			"collection": "Lucia",
+			"path": "res://content/stories/lucia_pilihan_sendiri/media/lucia_paket.jpg"
+		},
+		"lucia_teh": {
+			"id": "lucia_teh",
+			"title": "Teh dari tempat lama",
+			"collection": "Lucia",
+			"path": "res://content/stories/lucia_pilihan_sendiri/media/lucia_teh.jpg"
+		},
+		"lucia_sup": {
+			"id": "lucia_sup",
+			"title": "Membuat terlalu banyak",
+			"collection": "Lucia",
+			"path": "res://content/stories/lucia_pilihan_sendiri/media/lucia_sup.jpg"
+		},
+		"lucia_selfie_kardus": {
+			"id": "lucia_selfie_kardus",
+			"title": "Permintaan maaf",
+			"collection": "Lucia",
+			"path": "res://content/stories/lucia_pilihan_sendiri/media/lucia_selfie_kardus.jpg"
+		},
+		"lucia_selfie_terakhir": {
+			"id": "lucia_selfie_terakhir",
+			"title": "Kardus terakhir",
+			"collection": "Lucia",
+			"path": "res://content/stories/lucia_pilihan_sendiri/media/lucia_selfie_terakhir.jpg"
+		},
+		"lucia_piyama": {
+			"id": "lucia_piyama",
+			"title": "Lihat yang sekarang",
+			"collection": "Lucia",
+			"path": "res://content/stories/lucia_pilihan_sendiri/media/lucia_piyama.jpg"
+		},
+		"lucia_teh_pagi": {
+			"id": "lucia_teh_pagi",
+			"title": "Teh pagi, dua cangkir",
+			"collection": "Lucia",
+			"path": "res://content/stories/lucia_pilihan_sendiri/media/lucia_teh_pagi.jpg"
+		}
+	}
+}

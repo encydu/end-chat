@@ -1,0 +1,154 @@
+{
+	"schema": 1,
+	"id": "lucia_pilihan_sendiri",
+	"title": "Lucia",
+	"subtitle": "Pilihan sendiri — Chapter 1 & 2",
+	"description": "Chapter 1: perkenalan. Salah kirim pesan, keisengan, kucing yang mengincar makanan, dan kardus yang memenuhi koridor. Dua belas hari dengan tetangga lantai empat yang kontaknya sangat sedikit dan menjaga jaraknya dengan rapi, sampai malam pintunya terbuka. Chapter 2: delapan hari setelahnya. Teh pagi untuk dua cangkir, salah paham pertama, hari yang hening, satu ketukan di dinding, dan pilihan-pilihan kecil yang membuat Lucia mulai menyebut namamu.",
+	"start_time": "18:40",
+	"start_date": "2026-09-01",
+	"player_profile": "mc_main",
+	"all_characters_are_adults": true,
+	"minimum_character_age": 21,
+	"days": [
+		{
+			"id": "day_1",
+			"title": "Hari 1",
+			"subtitle": "Salah kirim",
+			"start_thread": "mc_lucia",
+			"start_block": "P_LOBI"
+		},
+		{
+			"id": "day_2",
+			"title": "Hari 2",
+			"subtitle": "Paket tertukar lagi",
+			"start_thread": "mc_lucia",
+			"start_block": "D2_PAKET"
+		},
+		{
+			"id": "day_3",
+			"title": "Hari 3",
+			"subtitle": "Suara dari unit sebelah",
+			"start_thread": "mc_lucia",
+			"start_block": "D3_ISENG"
+		},
+		{
+			"id": "day_4",
+			"title": "Hari 4",
+			"subtitle": "Ponsel yang tertinggal",
+			"start_thread": "mc_lucia",
+			"start_block": "D4_KUCING"
+		},
+		{
+			"id": "day_5",
+			"title": "Hari 5",
+			"subtitle": "Tidak ada pesan",
+			"start_thread": "mc_lucia",
+			"start_block": "D5_SEPI"
+		},
+		{
+			"id": "day_6",
+			"title": "Hari 6",
+			"subtitle": "Volume Anda",
+			"start_thread": "mc_lucia",
+			"start_block": "D6_SUARA"
+		},
+		{
+			"id": "day_7",
+			"title": "Hari 7",
+			"subtitle": "Teh yang tinggal sedikit",
+			"start_thread": "mc_lucia",
+			"start_block": "D7_TEH"
+		},
+		{
+			"id": "day_8",
+			"title": "Hari 8",
+			"subtitle": "Yang tidak ia katakan",
+			"start_thread": "mc_lucia",
+			"start_block": "D8_PILIHAN"
+		},
+		{
+			"id": "day_9",
+			"title": "Hari 9",
+			"subtitle": "Terima kasih yang berlebihan",
+			"start_thread": "mc_lucia",
+			"start_block": "D9_PILIHAN"
+		},
+		{
+			"id": "day_10",
+			"title": "Hari 10",
+			"subtitle": "Telepon soal kucing",
+			"start_thread": "mc_lucia",
+			"start_block": "D10_TELEPON"
+		},
+		{
+			"id": "day_11",
+			"title": "Hari 11",
+			"subtitle": "Sup di depan pintu",
+			"start_thread": "mc_lucia",
+			"start_block": "D11_SUP"
+		},
+		{
+			"id": "day_12",
+			"title": "Hari 12",
+			"subtitle": "Kardus di koridor",
+			"start_thread": "mc_lucia",
+			"start_block": "D12_KARDUS"
+		},
+		{
+			"id": "day_13",
+			"title": "Hari 13",
+			"subtitle": "Dua cangkir",
+			"start_thread": "mc_lucia",
+			"start_block": "D13_PAGI"
+		},
+		{
+			"id": "day_14",
+			"title": "Hari 14",
+			"subtitle": "Terlalu dekat",
+			"start_thread": "mc_lucia",
+			"start_block": "D14_KOTAK"
+		},
+		{
+			"id": "day_15",
+			"title": "Hari 15",
+			"subtitle": "Salah paham",
+			"start_thread": "mc_lucia",
+			"start_block": "D15_LIFT"
+		},
+		{
+			"id": "day_16",
+			"title": "Hari 16",
+			"subtitle": "Hening",
+			"start_thread": "mc_lucia",
+			"start_block": "D16_HUJAN"
+		},
+		{
+			"id": "day_17",
+			"title": "Hari 17",
+			"subtitle": "Yang belum diucapkan",
+			"start_thread": "mc_lucia",
+			"start_block": "D17_RAHASIA"
+		},
+		{
+			"id": "day_18",
+			"title": "Hari 18",
+			"subtitle": "Satu ketukan",
+			"start_thread": "mc_lucia",
+			"start_block": "D18_TAMU"
+		},
+		{
+			"id": "day_19",
+			"title": "Hari 19",
+			"subtitle": "Pelajaran",
+			"start_thread": "mc_lucia",
+			"start_block": "D19_PILIHAN"
+		},
+		{
+			"id": "day_20",
+			"title": "Hari 20",
+			"subtitle": "Kamu",
+			"start_thread": "mc_lucia",
+			"start_block": "D20_KAMU"
+		}
+	]
+}

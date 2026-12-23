@@ -1,0 +1,13 @@
+{
+	"schema": 1,
+	"threads": [
+		{
+			"id": "mc_lucia",
+			"participants": [
+				"mc_main",
+				"lucia_phone"
+			],
+			"initial_block": "P_LOBI"
+		}
+	]
+}

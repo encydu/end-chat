@@ -1,0 +1,291 @@
+{
+	"schema": 1,
+	"free_threads": [],
+	"free_after_flag": "",
+	"free_after_flags": [],
+	"quests": [
+		{
+			"id": "lucia_baru",
+			"character": "lucia_phone",
+			"steps": [
+				{
+					"id": "lucia_baru_01",
+					"title": "Salah kirim",
+					"thread": "mc_lucia",
+					"block": "P_LOBI",
+					"done_flag": "lucia_baru_01_done",
+					"requirements": [],
+					"audience": "public"
+				},
+				{
+					"id": "lucia_baru_02",
+					"title": "Paket tertukar lagi",
+					"thread": "mc_lucia",
+					"block": "D2_PAKET",
+					"done_flag": "lucia_baru_02_done",
+					"requirements": [
+						{
+							"flag": "lucia_baru_01_done",
+							"value": true
+						}
+					],
+					"audience": "public"
+				},
+				{
+					"id": "lucia_baru_03",
+					"title": "Suara dari unit sebelah",
+					"thread": "mc_lucia",
+					"block": "D3_ISENG",
+					"done_flag": "lucia_baru_03_done",
+					"requirements": [
+						{
+							"flag": "lucia_baru_02_done",
+							"value": true
+						}
+					],
+					"audience": "public"
+				},
+				{
+					"id": "lucia_baru_04",
+					"title": "Ponsel yang tertinggal",
+					"thread": "mc_lucia",
+					"block": "D4_KUCING",
+					"done_flag": "lucia_baru_04_done",
+					"requirements": [
+						{
+							"flag": "lucia_baru_03_done",
+							"value": true
+						}
+					],
+					"audience": "public"
+				},
+				{
+					"id": "lucia_baru_05",
+					"title": "Tidak ada pesan",
+					"thread": "mc_lucia",
+					"block": "D5_SEPI",
+					"done_flag": "lucia_baru_05_done",
+					"requirements": [
+						{
+							"flag": "lucia_baru_04_done",
+							"value": true
+						}
+					],
+					"audience": "public"
+				},
+				{
+					"id": "lucia_baru_06",
+					"title": "Volume Anda",
+					"thread": "mc_lucia",
+					"block": "D6_SUARA",
+					"done_flag": "lucia_baru_06_done",
+					"requirements": [
+						{
+							"flag": "lucia_baru_05_done",
+							"value": true
+						}
+					],
+					"audience": "public"
+				},
+				{
+					"id": "lucia_baru_07",
+					"title": "Teh yang tinggal sedikit",
+					"thread": "mc_lucia",
+					"block": "D7_TEH",
+					"done_flag": "lucia_baru_07_done",
+					"requirements": [
+						{
+							"flag": "lucia_baru_06_done",
+							"value": true
+						}
+					],
+					"audience": "public"
+				},
+				{
+					"id": "lucia_baru_08",
+					"title": "Yang tidak ia katakan",
+					"thread": "mc_lucia",
+					"block": "D8_PILIHAN",
+					"done_flag": "lucia_baru_08_done",
+					"requirements": [
+						{
+							"flag": "lucia_baru_07_done",
+							"value": true
+						}
+					],
+					"audience": "public"
+				},
+				{
+					"id": "lucia_baru_09",
+					"title": "Terima kasih yang berlebihan",
+					"thread": "mc_lucia",
+					"block": "D9_PILIHAN",
+					"done_flag": "lucia_baru_09_done",
+					"requirements": [
+						{
+							"flag": "lucia_baru_08_done",
+							"value": true
+						}
+					],
+					"audience": "public"
+				},
+				{
+					"id": "lucia_baru_10",
+					"title": "Telepon soal kucing",
+					"thread": "mc_lucia",
+					"block": "D10_TELEPON",
+					"done_flag": "lucia_baru_10_done",
+					"requirements": [
+						{
+							"flag": "lucia_baru_09_done",
+							"value": true
+						}
+					],
+					"audience": "public"
+				},
+				{
+					"id": "lucia_baru_11",
+					"title": "Sup di depan pintu",
+					"thread": "mc_lucia",
+					"block": "D11_SUP",
+					"done_flag": "lucia_baru_11_done",
+					"requirements": [
+						{
+							"flag": "lucia_baru_10_done",
+							"value": true
+						}
+					],
+					"audience": "public"
+				},
+				{
+					"id": "lucia_baru_12",
+					"title": "Kardus di koridor",
+					"thread": "mc_lucia",
+					"block": "D12_KARDUS",
+					"done_flag": "lucia_ch1_selesai",
+					"requirements": [
+						{
+							"flag": "lucia_baru_11_done",
+							"value": true
+						}
+					],
+					"audience": "public",
+					"start_time": "19:12",
+					"next_day": true
+				},
+				{
+					"id": "lucia_baru_13",
+					"title": "Dua cangkir",
+					"thread": "mc_lucia",
+					"block": "D13_PAGI",
+					"done_flag": "lucia_baru_13_done",
+					"requirements": [
+						{
+							"flag": "lucia_ch1_selesai",
+							"value": true
+						}
+					],
+					"audience": "public"
+				},
+				{
+					"id": "lucia_baru_14",
+					"title": "Terlalu dekat",
+					"thread": "mc_lucia",
+					"block": "D14_KOTAK",
+					"done_flag": "lucia_baru_14_done",
+					"requirements": [
+						{
+							"flag": "lucia_baru_13_done",
+							"value": true
+						}
+					],
+					"audience": "public"
+				},
+				{
+					"id": "lucia_baru_15",
+					"title": "Salah paham",
+					"thread": "mc_lucia",
+					"block": "D15_LIFT",
+					"done_flag": "lucia_baru_15_done",
+					"requirements": [
+						{
+							"flag": "lucia_baru_14_done",
+							"value": true
+						}
+					],
+					"audience": "public"
+				},
+				{
+					"id": "lucia_baru_16",
+					"title": "Hening",
+					"thread": "mc_lucia",
+					"block": "D16_HUJAN",
+					"done_flag": "lucia_baru_16_done",
+					"requirements": [
+						{
+							"flag": "lucia_baru_15_done",
+							"value": true
+						}
+					],
+					"audience": "public"
+				},
+				{
+					"id": "lucia_baru_17",
+					"title": "Yang belum diucapkan",
+					"thread": "mc_lucia",
+					"block": "D17_RAHASIA",
+					"done_flag": "lucia_baru_17_done",
+					"requirements": [
+						{
+							"flag": "lucia_baru_16_done",
+							"value": true
+						}
+					],
+					"audience": "public"
+				},
+				{
+					"id": "lucia_baru_18",
+					"title": "Satu ketukan",
+					"thread": "mc_lucia",
+					"block": "D18_TAMU",
+					"done_flag": "lucia_baru_18_done",
+					"requirements": [
+						{
+							"flag": "lucia_baru_17_done",
+							"value": true
+						}
+					],
+					"audience": "public"
+				},
+				{
+					"id": "lucia_baru_19",
+					"title": "Pelajaran",
+					"thread": "mc_lucia",
+					"block": "D19_PILIHAN",
+					"done_flag": "lucia_baru_19_done",
+					"requirements": [
+						{
+							"flag": "lucia_baru_18_done",
+							"value": true
+						}
+					],
+					"audience": "public"
+				},
+				{
+					"id": "lucia_baru_20",
+					"title": "Kamu",
+					"thread": "mc_lucia",
+					"block": "D20_KAMU",
+					"done_flag": "lucia_ch2_selesai",
+					"requirements": [
+						{
+							"flag": "lucia_baru_19_done",
+							"value": true
+						}
+					],
+					"audience": "public"
+				}
+			]
+		}
+	]
+}

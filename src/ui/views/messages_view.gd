@@ -160,6 +160,15 @@ var _seen_counts: Dictionary = {}
 var _line_selection: Dictionary = {}
 var _rewind_stack: Array = []
 
+const UNSEND_HOLD_TIME:= 0.45
+var _unsent_revealed: Dictionary = {}
+var _hold_timer: Timer
+var _hold_item: Dictionary = {}
+var _hold_thread:= ""
+var _hold_pos:= Vector2.ZERO
+var _hold_origin:= Vector2.ZERO
+var _suppress_photo_click_until:= 0
+
 var _capture_game: Callable = Callable()
 var _restore_game: Callable = Callable()
 var _avatar_cache: Dictionary = {}
@@ -207,10 +216,13 @@ func setup(value: StoryEngine) -> void:
 	if selected_thread.is_empty() and not mine.is_empty():
 		var recent:= _threads_by_recency()
 		selected_thread = str(recent[0]) if not recent.is_empty() else str(mine[0])
+	_seen_counts = engine.view_seen_counts
+	_released_upto = engine.view_released_upto
 	for thread_id in engine.unlocked_threads:
-		_seen_counts[thread_id] = engine.get_history(thread_id).size()
-
-		_released_upto[thread_id] = engine.get_history(thread_id).size()
+		if not _seen_counts.has(thread_id):
+			_seen_counts[thread_id] = engine.get_history(thread_id).size()
+		if not _released_upto.has(thread_id):
+			_released_upto[thread_id] = engine.get_history(thread_id).size()
 	if not engine.changed.is_connected(refresh): engine.changed.connect(refresh)
 
 	if not engine.continuity_broken.is_connected(clear_rewind):
@@ -223,6 +235,8 @@ func attach_rewind(capture: Callable, restore: Callable) -> void:
 
 func clear_rewind() -> void:
 	_rewind_stack.clear()
+	_unsent_revealed.clear()
+	_cancel_hold()
 
 	_was_reading = false
 	_was_listing = false
@@ -245,6 +259,11 @@ func _build() -> void:
 	_autosend_timer.one_shot = true
 	_autosend_timer.timeout.connect(_auto_send_held)
 	add_child(_autosend_timer)
+	_hold_timer = Timer.new()
+	_hold_timer.one_shot = true
+	_hold_timer.wait_time = UNSEND_HOLD_TIME
+	_hold_timer.timeout.connect(_on_hold_timeout)
+	add_child(_hold_timer)
 	_apply_responsive_layout(true)
 
 func _build_sidebar() -> void:
@@ -881,6 +900,7 @@ func _settled_mark(history: Array) -> int:
 	return mark
 
 func _mount_window(history: Array, known: int) -> void:
+	_cancel_hold()
 	_clear(timeline)
 	_mounted_rows.clear()
 	_mounted_head.clear()
@@ -1021,9 +1041,14 @@ func _context_at(history: Array, upto: int) -> Dictionary:
 		_apply_plan(context, _entry_plan(history[index], context, index))
 	return context
 
+const KNOWN_MESSAGE_KINDS:= ["message", "image", "link", "notice", "day_card", "day_end", "money_request", "call_log", "choice", "monologue"]
+
 func _render_entry(history: Array, index: int, context: Dictionary, _known: int) -> Array:
 	var first:= timeline.get_child_count()
 	var item: Dictionary = history[index]
+	var kind:= str(item.get("kind", ""))
+	if not kind.is_empty() and not KNOWN_MESSAGE_KINDS.has(kind):
+		push_warning("MessagesView: unknown message kind '%s' in thread %s" % [kind, selected_thread])
 	var plan:= _entry_plan(item, context, index)
 	var animate:= index >= _animate_from
 	if bool(plan["notice"]):
@@ -1097,22 +1122,210 @@ func _add_message(item: Dictionary, sender: String, show_tail: bool, animate: bo
 		author.add_theme_color_override("font_color", _tint(sender))
 		content.add_child(author)
 
-	var stamp:= _make_stamp(item, is_player)
+	var unsent:= bool(item.get("unsent", false)) and is_player and (kind in ["message", "image"])
+	var stamp: HBoxContainer = null
 	var photo: Control = null
-	if is_photo:
-		photo = _add_photo(content, str(item.get("media_id", "")))
-		stamp.size_flags_horizontal = Control.SIZE_SHRINK_END
-		content.add_child(stamp)
+	if unsent:
+		var refs:= _add_unsent_content(content, item, is_player, is_photo, kind)
+		stamp = refs.get("stamp") as HBoxContainer
+		bubble.mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND
 	else:
-		_add_body(content, _localized_body(item), stamp)
-
-		if kind == "link":
-			_add_link_button(content, str(item.get("url", "")))
-
-		if kind == "money_request":
-			_add_payment_button(content, item)
+		stamp = _make_stamp(item, is_player)
+		photo = _populate_message(content, item, is_player, stamp, is_photo, kind)
+		if is_player:
+			_wire_unsend_gesture(bubble, item)
+			if photo != null: _wire_unsend_gesture(photo, item)
 	timeline.add_child(row)
 	if animate: _arrive_message(row, style, stamp, photo, is_player, kind)
+
+func _populate_message(content: VBoxContainer, item: Dictionary, is_player: bool, stamp: HBoxContainer, is_photo: bool, kind: String) -> Control:
+	if is_photo:
+		var photo:= _add_photo(content, str(item.get("media_id", "")))
+		stamp.size_flags_horizontal = Control.SIZE_SHRINK_END
+		content.add_child(stamp)
+		return photo
+	_add_body(content, _localized_body(item), stamp)
+	if kind == "link":
+		_add_link_button(content, str(item.get("url", "")))
+	if kind == "money_request":
+		_add_payment_button(content, item)
+	return null
+
+func _add_unsent_content(content: VBoxContainer, item: Dictionary, is_player: bool, is_photo: bool, kind: String) -> Dictionary:
+	var thread_id:= selected_thread
+	var key:= _unsend_key(thread_id, item)
+	var placeholder:= VBoxContainer.new()
+	placeholder.add_theme_constant_override("separation", _i(3))
+	var label:= Label.new()
+	label.text = _t("messages.unsent", "This message was unsent")
+	label.add_theme_font_size_override("font_size", _i(15))
+	label.add_theme_color_override("font_color", Color(INK, 0.62))
+	label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	label.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	var measured:= _text_width(label.text, _i(15))
+	label.custom_minimum_size.x = minf(ceilf(measured) + 1.0, _bubble_max_width())
+	placeholder.add_child(label)
+	var placeholder_stamp:= _make_stamp(item, false)
+	placeholder_stamp.size_flags_horizontal = Control.SIZE_SHRINK_END
+	placeholder.add_child(placeholder_stamp)
+
+	var original:= VBoxContainer.new()
+	original.add_theme_constant_override("separation", _i(3))
+	var original_stamp:= _make_stamp(item, is_player)
+	_populate_message(original, item, is_player, original_stamp, is_photo, kind)
+	var hide_hint:= Label.new()
+	hide_hint.text = _t("messages.unsent_hide", "Unsent · tap to hide")
+	hide_hint.add_theme_font_size_override("font_size", _i(11))
+	hide_hint.add_theme_color_override("font_color", Color(INK, 0.5))
+	hide_hint.mouse_filter = Control.MOUSE_FILTER_STOP
+	hide_hint.mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND
+	hide_hint.tooltip_text = _t("messages.unsent_hide_hint", "Tap to hide it again")
+	original.add_child(hide_hint)
+
+	content.add_child(placeholder)
+	content.add_child(original)
+
+	var bubble:= content.get_parent() as Control
+	var apply:= func() -> void:
+		var shown:= bool(_unsent_revealed.get(key, false))
+		placeholder.visible = not shown
+		original.visible = shown
+		if bubble != null:
+			bubble.tooltip_text = _t("messages.unsent_hide_hint", "Tap to hide it again") if shown\
+			else _t("messages.unsent_show_hint", "Tap to view the original message")
+	apply.call()
+
+	var toggle:= func() -> void:
+		if bool(_unsent_revealed.get(key, false)):
+			_unsent_revealed.erase(key)
+		else:
+			_unsent_revealed[key] = true
+		apply.call()
+
+	if bubble != null:
+		bubble.gui_input.connect(func(event: InputEvent) -> void:
+			if not (event is InputEventMouseButton): return
+			var click:= event as InputEventMouseButton
+			if click.button_index != MOUSE_BUTTON_LEFT: return
+			if click.pressed:
+				bubble.set_meta("unsent_tap", true)
+				return
+			if not bool(bubble.get_meta("unsent_tap", false)): return
+			bubble.set_meta("unsent_tap", false)
+			toggle.call()
+			bubble.accept_event()
+		)
+	hide_hint.gui_input.connect(func(event: InputEvent) -> void:
+		if not (event is InputEventMouseButton): return
+		var click:= event as InputEventMouseButton
+		if click.button_index != MOUSE_BUTTON_LEFT or click.pressed: return
+		toggle.call()
+		hide_hint.accept_event()
+	)
+	return {"stamp": placeholder_stamp}
+
+func _unsend_key(thread_id: String, item: Dictionary) -> String:
+	return "%s\u001f%s" % [thread_id, str(item.get("id", ""))]
+
+func _wire_unsend_gesture(control: Control, item: Dictionary) -> void:
+	if control == null: return
+	if not (str(item.get("kind", "")) in ["message", "image"]): return
+	var thread_id:= selected_thread
+	control.gui_input.connect(func(event: InputEvent) -> void:
+		if event is InputEventMouseButton:
+			var click:= event as InputEventMouseButton
+			if click.button_index == MOUSE_BUTTON_RIGHT:
+				if click.pressed:
+					_open_unsend_menu(thread_id, item, control.get_global_mouse_position())
+					control.accept_event()
+				return
+			if click.button_index == MOUSE_BUTTON_LEFT:
+				if click.pressed:
+					_begin_hold(thread_id, item, control.get_global_mouse_position())
+				else:
+					_cancel_hold()
+			return
+		if event is InputEventMouseMotion:
+			_track_hold_motion(control.get_global_mouse_position())
+	)
+
+func _begin_hold(thread_id: String, item: Dictionary, at: Vector2) -> void:
+	_hold_item = item
+	_hold_thread = thread_id
+	_hold_pos = at
+	_hold_origin = at
+	if _hold_timer != null: _hold_timer.start(UNSEND_HOLD_TIME)
+
+func _cancel_hold() -> void:
+	if _hold_timer != null: _hold_timer.stop()
+	_hold_item = {}
+	_hold_thread = ""
+
+func _track_hold_motion(at: Vector2) -> void:
+	if _hold_timer == null or _hold_timer.is_stopped(): return
+	if at.distance_to(_hold_origin) > _s(12): _cancel_hold()
+
+func _on_hold_timeout() -> void:
+	var item:= _hold_item
+	var thread_id:= _hold_thread
+	var at:= _hold_pos
+	_cancel_hold()
+	if item.is_empty() or thread_id.is_empty(): return
+	var drag:= scroll.get_node_or_null("DragScroll") if scroll != null else null
+	if drag != null and drag.has_method("is_dragging") and bool(drag.call("is_dragging")): return
+	if not Input.is_mouse_button_pressed(MOUSE_BUTTON_LEFT): return
+	_suppress_photo_click_until = Time.get_ticks_msec() + 350
+	_open_unsend_menu(thread_id, item, at)
+
+func _open_unsend_menu(thread_id: String, item: Dictionary, at_global: Vector2) -> void:
+	if engine == null: return
+	var item_id:= str(item.get("id", ""))
+	if item_id.is_empty(): return
+	for child in get_children():
+		if child is PopupMenu and bool(child.get_meta("ec_unsend_menu", false)):
+			child.queue_free()
+	var menu:= PopupMenu.new()
+	menu.set_meta("ec_unsend_menu", true)
+	add_child(menu)
+	var sv:= get_global_transform().get_scale().x if is_inside_tree() else 1.0
+	var font_px:= maxi(int(round(_i(14) * sv)), 1)
+	var pad:= _s(6) * sv
+	var radius:= maxi(int(round(_i(12) * sv)), 1)
+	var panel:= _box(SURFACE, radius, pad, pad)
+	panel.border_width_left = 1
+	panel.border_width_right = 1
+	panel.border_width_top = 1
+	panel.border_width_bottom = 1
+	panel.border_color = Color(ACCENT, 0.45)
+	panel.shadow_color = Color(0, 0, 0, 0.45)
+	panel.shadow_size = maxi(int(round(_i(14) * sv)), 0)
+	menu.add_theme_stylebox_override("panel", panel)
+	menu.add_theme_stylebox_override("hover", _box(Color(ACCENT, 0.3), maxi(int(round(_i(9) * sv)), 1), _s(8) * sv, pad))
+	menu.add_theme_color_override("font_color", INK)
+	menu.add_theme_color_override("font_hover_color", Color.WHITE)
+	menu.add_theme_font_size_override("font_size", font_px)
+	menu.add_theme_constant_override("v_separation", maxi(int(round(_s(4) * sv)), 0))
+	menu.add_item(_t("messages.unsend", "Unsend"), 0)
+	menu.id_pressed.connect(func(_id: int) -> void: _unsend_message(thread_id, item_id))
+	menu.popup(Rect2i(Vector2i(at_global), Vector2i(maxi(int(round(_s(150.0) * sv)), 80), 0)))
+
+func _unsend_message(thread_id: String, message_id: String) -> void:
+	if engine == null: return
+	if not engine.unsend_message(thread_id, message_id): return
+	_unsent_revealed.erase(_unsend_key(thread_id, {"id": message_id}))
+	if thread_id == selected_thread: _force_remount()
+
+func _force_remount() -> void:
+	if timeline == null or scroll == null: return
+	var history:= _visible_history()
+	var keep:= scroll.scroll_vertical
+	_drop_typing()
+	_animate_from = NO_MOTION
+	_programmatic_scroll = true
+	_mount_window(history, _last_history_size)
+	_mounted_settled = _settled_mark(history)
+	_mount_typing(false)
+	call_deferred("_restore_scroll", keep)
 
 func _add_link_button(content: VBoxContainer, url: String) -> void:
 	if url.strip_edges().is_empty(): return
@@ -1271,6 +1484,9 @@ func _add_photo(content: VBoxContainer, media_id: String) -> Control:
 
 			if click == null or click.pressed or click.button_index != MOUSE_BUTTON_LEFT:
 				return
+			if Time.get_ticks_msec() < _suppress_photo_click_until:
+				photo.accept_event()
+				return
 			photo.accept_event()
 			_open_media(media_id)
 		)
@@ -1368,7 +1584,7 @@ func _add_call_log(item: Dictionary) -> void:
 func _call_log_text(item: Dictionary) -> String:
 	var minutes:= int(item.get("minutes", 0))
 	var title:= _t("call.video", "Video call")
-	return "%s · %d min" % [title, minutes] if minutes > 0 else title
+	return _t("messages.age_minutes", "%s · %d min") % [title, minutes] if minutes > 0 else title
 
 func _add_notice(item: Dictionary) -> void:
 	var card:= PanelContainer.new()
@@ -1603,10 +1819,8 @@ func _make_choice_button(option: Dictionary, index: int) -> Button:
 	var button:= Button.new()
 	button.text = _expand(TextCatalog.content_field(option, "label"))
 	button.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-
-	button.clip_text = true
 	button.alignment = HORIZONTAL_ALIGNMENT_LEFT
-	button.focus_mode = Control.FOCUS_NONE
+	button.focus_mode = Control.FOCUS_ALL
 	button.custom_minimum_size.y = _s(46)
 	button.add_theme_font_size_override("font_size", _i(14) if _responsive_narrow else _i(15))
 	button.add_theme_color_override("font_color", INK)
@@ -1764,7 +1978,7 @@ func _make_composer() -> HBoxContainer:
 	field.add_child(status)
 	row.add_child(field)
 	var send:= Button.new()
-	send.focus_mode = Control.FOCUS_NONE
+	send.focus_mode = Control.FOCUS_ALL
 	send.disabled = not armed
 	if has_draft:
 		send.tooltip_text = _t("messages.send_help", "Send this message")
@@ -1850,7 +2064,7 @@ func _build_input_row(ask: Dictionary) -> void:
 	row.add_child(field)
 	var send:= Button.new()
 	send.text = _t("messages.send_input", "Send")
-	send.focus_mode = Control.FOCUS_NONE
+	send.focus_mode = Control.FOCUS_ALL
 	send.custom_minimum_size = Vector2(_s(96.0), _s(40.0))
 	send.add_theme_font_size_override("font_size", _i(14))
 	send.add_theme_color_override("font_color", INK)
@@ -1987,9 +2201,12 @@ func _schedule_next(restart:= false) -> void:
 	_advance_timer.start(MESSAGE_DELAY / _speed_factor())
 
 func _advance_story() -> void:
+	if _advance_timer != null and not _advance_timer.is_stopped():
+		_advance_timer.stop()
 	if engine == null or _held_index_for(selected_thread) >= 0: return
 
 	if StoryContextScript.is_story_held(): return
+	if engine.is_pausing(selected_thread): return
 	if engine.can_advance(selected_thread): engine.advance(selected_thread)
 
 func _ring_new_messages(visible_count: int) -> void:
@@ -2170,21 +2387,28 @@ func _toggle_account_menu() -> void:
 	_account_menu = PopupMenu.new()
 	add_child(_account_menu)
 
-	var panel:= _box(SURFACE, _i(12), _s(6), _s(6))
+	# PopupMenu is its own embedded window: it ignores the phone shell's scale.
+	# Shrink its metrics by the view's scale so it matches the surrounding UI.
+	var sv:= get_global_transform().get_scale().x if is_inside_tree() else 1.0
+	var font_px:= maxi(int(round(_i(14) * sv)), 1)
+	var pad:= _s(6) * sv
+	var radius:= maxi(int(round(_i(12) * sv)), 1)
+
+	var panel:= _box(SURFACE, radius, pad, pad)
 	panel.border_width_left = 1
 	panel.border_width_right = 1
 	panel.border_width_top = 1
 	panel.border_width_bottom = 1
 	panel.border_color = Color(ACCENT, 0.45)
 	panel.shadow_color = Color(0, 0, 0, 0.45)
-	panel.shadow_size = _i(14)
+	panel.shadow_size = maxi(int(round(_i(14) * sv)), 0)
 	_account_menu.add_theme_stylebox_override("panel", panel)
-	_account_menu.add_theme_stylebox_override("hover", _box(Color(ACCENT, 0.3), _i(9), _s(8), _s(6)))
+	_account_menu.add_theme_stylebox_override("hover", _box(Color(ACCENT, 0.3), maxi(int(round(_i(9) * sv)), 1), _s(8) * sv, pad))
 	_account_menu.add_theme_color_override("font_color", INK)
 	_account_menu.add_theme_color_override("font_hover_color", Color.WHITE)
 	_account_menu.add_theme_color_override("font_accelerator_color", MUTED)
-	_account_menu.add_theme_font_size_override("font_size", _i(14))
-	_account_menu.add_theme_constant_override("v_separation", _s(4))
+	_account_menu.add_theme_font_size_override("font_size", font_px)
+	_account_menu.add_theme_constant_override("v_separation", maxi(int(round(_s(4) * sv)), 0))
 
 	var lines:= _player_lines()
 	for index in lines.size():
@@ -2201,8 +2425,8 @@ func _toggle_account_menu() -> void:
 		_switch_line(str(lines[id]))
 	)
 	_account_menu.popup(Rect2i(
-		Vector2i(_account_button.get_global_rect().position) + Vector2i(0, int(_account_button.size.y)),
-		Vector2i(int(maxf(_account_button.size.x, 220.0)), 0)
+		Vector2i(_account_button.get_global_rect().position) + Vector2i(0, maxi(int(round(_account_button.size.y * sv)), 0)),
+		Vector2i(maxi(int(round(maxf(_account_button.size.x, 220.0) * sv)), 60), 0)
 	))
 
 func _switch_line(device_id: String) -> void:
@@ -2392,6 +2616,8 @@ func _thread_preview(thread_id: String) -> String:
 	if kind == "call_log":
 		return _call_log_text(item)
 	var prefix:= _t("messages.you_prefix", "You: ") if _is_player(str(item.get("sender", ""))) else ""
+	if bool(item.get("unsent", false)):
+		return prefix + _t("messages.unsent", "This message was unsent")
 	if kind == "image":
 		if TextureProvider.is_video(engine.repository.get_media(str(item.get("media_id", "")))):
 			return prefix + _t("messages.video", "Video")

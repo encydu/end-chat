@@ -26,6 +26,8 @@ const APPS:= {
 
 	"ghostlink": {"title": "GhostLink", "icon": ICON_ROOT + "ghostlink.png", "size": Vector2(960, 780), "min_size": Vector2(520, 540), "accent": Color("53f292"), "order": 18},
 
+	"keyhole": {"title": "Keyhole", "icon": ICON_ROOT + "keyhole.png", "size": Vector2(980, 840), "min_size": Vector2(520, 580), "accent": Color("f5b942"), "order": 28},
+
 	"novashop": {"title": "NovaShop", "icon": ICON_ROOT + "novashop.png", "size": Vector2(1180, 900), "min_size": Vector2(640, 620), "accent": Color("ff2e88"), "order": 19},
 
 	"novacasino": {"title": "NovaCasino", "icon": ICON_ROOT + "novacasino.png", "size": Vector2(1020, 940), "min_size": Vector2(560, 640), "accent": Color("ffc45a"), "order": 20},
@@ -50,10 +52,19 @@ static func is_image_window(id: String) -> bool: return id.begins_with(IMAGE_WIN
 
 const NEXT_UPDATE_APPS:= ["story_tree"]
 
+static func is_app_visible(app_id: String, _is_phone: bool = false) -> bool:
+	if not has_app(app_id): return false
+	return not NEXT_UPDATE_APPS.has(app_id)
+
 static func desktop_window_ids() -> Array:
-	var ids:= available_window_ids().filter( func(id): return not NEXT_UPDATE_APPS.has(id))
+	var ids:= visible_window_ids(false)
 	if not ids.has("files"): ids.append("files")
 	return ids
+
+static func visible_window_ids(is_phone: bool = false) -> Array:
+	var device_directory: Node = Engine.get_main_loop().root.get_node_or_null("DeviceDirectory")
+	var active: Dictionary = device_directory.applications_for_current_device() if device_directory != null else {}
+	return ordered_ids().filter( func(id): return bool(active.get(id, false)) and is_app_visible(id, is_phone))
 
 static func desktop_title(app_id: String) -> String:
 	return DesktopOrganization.label(app_id, title(app_id))
@@ -66,14 +77,12 @@ static var _icon_cache: Dictionary = {}
 static func has_app(app_id: String) -> bool: return APPS.has(app_id)
 static func get_app(app_id: String) -> Dictionary:
 	return APPS.get("image_viewer" if is_image_window(app_id) else app_id, {})
-static func ordered_ids() -> Array:
-	var ids:= APPS.keys().filter( func(id): return id != "image_viewer")
+static func ordered_ids(include_hidden: bool = false) -> Array:
+	var ids:= APPS.keys().filter( func(id): return id != "image_viewer" and (include_hidden or is_app_visible(id)))
 	ids.sort_custom( func(a, b): return int(APPS[a]["order"]) < int(APPS[b]["order"]))
 	return ids
 static func available_window_ids() -> Array:
-	var device_directory: Node = Engine.get_main_loop().root.get_node_or_null("DeviceDirectory")
-	var active: Dictionary = device_directory.applications_for_current_device() if device_directory != null else {}
-	return ordered_ids().filter( func(id): return bool(active.get(id, false)))
+	return visible_window_ids(false)
 static func is_external(_app_id: String) -> bool: return false
 static func title(app_id: String) -> String:
 	if is_image_window(app_id): app_id = "image_viewer"

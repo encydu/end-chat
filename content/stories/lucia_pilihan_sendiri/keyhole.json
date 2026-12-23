@@ -1,0 +1,67 @@
+{
+	"schema": 1,
+	"packets": [
+		{
+			"id": "messages_1",
+			"app": "messages",
+			"title": "Messages",
+			"subtitle": "Rumah & agen properti",
+			"available_flag": "keyhole_packet_messages_1_available",
+			"read_flag": "keyhole_packet_messages_1_read",
+			"puzzle": { "type": "pin", "digits": 4, "unique": true, "attempts": 4 },
+			"entries": [
+				{ "type": "divider", "label": "Rumah" },
+				{ "type": "message", "name": "Rumah", "side": "them", "body": "Kamu sudah putuskan?" },
+				{ "type": "message", "name": "Rumah", "side": "them", "body": "Tanggal itu tidak bisa diundur lagi." },
+				{ "type": "message", "name": "Rumah", "side": "them", "body": "Ibu cuma ingin kamu aman." },
+				{ "type": "divider", "label": "Agen Properti" },
+				{ "type": "message", "name": "Agen", "side": "them", "body": "Unit 412 ramai peminat. Konfirmasi perpanjangan sebelum akhir September, ya." },
+				{ "type": "message", "name": "Kamu", "side": "me", "body": "Saya belum bisa memastikan." },
+				{ "type": "message", "name": "Agen", "side": "them", "body": "Baik. Kami tunggu sampai tanggal 28." }
+			]
+		},
+		{
+			"id": "notes_2",
+			"app": "notes",
+			"title": "Notes",
+			"subtitle": "Rencana setelah September",
+			"available_flag": "keyhole_packet_notes_2_available",
+			"read_flag": "keyhole_packet_notes_2_read",
+			"puzzle": { "type": "pin", "digits": 5, "unique": false, "attempts": 5 },
+			"entries": [
+				{
+					"type": "note",
+					"title": "Rencana setelah September",
+					"body": "[x] Cari tempat yang tidak ada yang kenal\n[x] Simpan cukup uang\n[ ] Jangan dekat dengan siapa pun\n[ ] Telepon Ibu"
+				},
+				{ "type": "divider", "label": "Draft — tidak terkirim" },
+				{ "type": "message", "name": "Draft", "side": "me", "body": "Jangan terlalu dekat denganku." },
+				{ "type": "message", "name": "Draft", "side": "me", "body": "Aku hampir cerita semuanya." },
+				{ "type": "message", "name": "Draft", "side": "me", "body": "Kalau aku bilang sekarang, kamu akan pergi." },
+				{ "type": "note", "title": "Catatan kecil", "body": "Kalau sudah selesai semua, tinggalkan kunci di meja. Jangan pamit." }
+			]
+		},
+		{
+			"id": "gallery_3",
+			"app": "gallery",
+			"title": "Gallery",
+			"subtitle": "Foto yang disimpan",
+			"available_flag": "keyhole_packet_gallery_3_available",
+			"read_flag": "keyhole_packet_gallery_3_read",
+			"puzzle": { "type": "pin", "digits": 4, "unique": true, "attempts": 4 },
+			"entries": [
+				{ "type": "divider", "label": "2 foto lama" },
+				{ "type": "photo", "photo": "photo_rumah_lama", "caption": "Rumah lama. Pagar putih, hujan sore." },
+				{ "type": "photo", "photo": "photo_dapur_ibu", "caption": "Dapur Ibu. Sebelum semuanya diatur." },
+				{ "type": "note", "title": "Keterangan foto", "body": "Diambil tiga tahun lalu. Sebelum saya memilih sendiri." },
+				{ "type": "divider", "label": "Yang tidak dihapus" },
+				{ "type": "photo", "photo": "photo_lucia_kardus", "caption": "Kardus-kardus itu. Permintaan maaf yang terlalu niat." },
+				{ "type": "photo", "photo": "photo_lucia_salah_kirim", "caption": "Salah kirim. Seharusnya sudah dihapus." },
+				{ "type": "photo", "photo": "photo_lucia_piyama", "caption": "Piyama. Lihat yang sekarang saja, katanya." },
+				{ "type": "photo", "photo": "photo_lucia_tombak", "caption": "Tombak. Jangan ditertawakan." },
+				{ "type": "photo", "photo": "photo_lucia_greatsword", "caption": "Great sword. Pose yang tidak akan saya ulangi." },
+				{ "type": "note", "title": "Catatan", "body": "Yang katanya mau dihapus, ternyata disimpan semua." }
+			]
+		}
+	]
+}
