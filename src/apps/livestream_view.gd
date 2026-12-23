@@ -20,6 +20,11 @@ const STRINGS:= {
 	"insufficient_funds": ["Solde insuffisant.", "Insufficient funds.", "Saldo insuficiente.", "Saldo insuficiente.", "Saldo tidak cukup."],
 	"card_frozen": ["Ta carte est bloquée.", "Your card is frozen.", "Tu tarjeta está bloqueada.", "Seu cartão está bloqueado.", "Kartumu dibekukan."],
 	"limit_reached": ["Plafond de paiement atteint.", "Payment limit reached.", "Límite de pago alcanzado.", "Limite de pagamento atingido.", "Batas pembayaran tercapai."],
+	"invalid_amount": ["Montant invalide.", "Invalid amount.", "Importe no válido.", "Valor inválido.", "Nominal tidak valid."],
+	"payment_in_progress": ["Paiement déjà en cours.", "Payment already in progress.", "Pago ya en curso.", "Pagamento já em andamento.", "Pembayaran sedang diproses."],
+	"payment_unavailable": ["Paiement indisponible.", "Payment unavailable.", "Pago no disponible.", "Pagamento indisponível.", "Pembayaran tidak tersedia."],
+	"contactless_disabled": ["Paiement sans contact désactivé.", "Contactless payment is off.", "Pago sin contacto desactivado.", "Pagamento por aproximação desativado.", "Pembayaran tanpa kontak dinonaktifkan."],
+	"contactless_limit": ["Plafond sans contact dépassé.", "Contactless limit exceeded.", "Límite sin contacto superado.", "Limite por aproximação excedido.", "Batas pembayaran tanpa kontak terlampaui."],
 	"unavailable": ["Direct indisponible.", "Stream unavailable.", "Directo no disponible.", "Transmissão indisponível.", "Siaran tidak tersedia."],
 	"viewer": ["Un spectateur", "A viewer", "Un espectador", "Um espectador", "Seorang penonton"],
 	"donation": ["%s a donné %d %s", "%s donated %d %s", "%s donó %d %s", "%s doou %d %s", "%s memberi %d %s"],
@@ -74,6 +79,8 @@ var _column: VBoxContainer
 var _bottom: VBoxContainer
 var _typed:= 0.0
 var _stage_card: PanelContainer
+var _notice_reason:= ""
+var _notice_amount:= 0
 
 var viewer_alerts:= true
 
@@ -191,8 +198,9 @@ func _reconnect_session() -> void:
 	_choice_key = -2
 	_chat.clear()
 	if _session == null:
-		_notice.text = _t("unavailable")
+		show_notice("unavailable")
 		return
+	show_notice("")
 
 	for event in _session.events_after(0):
 		_show_event(event)
@@ -287,7 +295,8 @@ func _build_header() -> Control:
 	row.add_theme_constant_override("separation", 10)
 	var back:= Button.new()
 	back.text = "‹ " + _t("back")
-	back.focus_mode = Control.FOCUS_NONE
+	back.focus_mode = Control.FOCUS_ALL
+	back.custom_minimum_size.y = 44
 	_style_button(back, ELEVATED, INK)
 	back.pressed.connect( func(): hide();closed.emit())
 	row.add_child(back)
@@ -416,8 +425,8 @@ func _build_choices() -> Control:
 		button.name = "LiveChoice%d" % index
 		button.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 		button.alignment = HORIZONTAL_ALIGNMENT_LEFT
-		button.custom_minimum_size.y = 30
-		button.focus_mode = Control.FOCUS_NONE
+		button.custom_minimum_size.y = 44
+		button.focus_mode = Control.FOCUS_ALL
 		button.add_theme_font_size_override("font_size", 13)
 		_style_button(button, Color(1, 1, 1, 0.12), Color.WHITE)
 		button.pressed.connect(_choose.bind(button))
@@ -445,8 +454,8 @@ func _build_support() -> Control:
 		var button:= Button.new()
 		button.set_meta("amount", amount)
 		button.name = "Donate%d" % amount
-		button.focus_mode = Control.FOCUS_NONE
-		button.custom_minimum_size = Vector2(96, 32)
+		button.focus_mode = Control.FOCUS_ALL
+		button.custom_minimum_size = Vector2(96, 44)
 		_style_button(button, PURPLE, Color.WHITE)
 		button.pressed.connect(_donate.bind(amount))
 		donations.add_child(button)
@@ -494,13 +503,54 @@ func _refresh() -> void:
 				_options[index].text = "  " + _localized(round_data.options[option_index].text)
 				_options[index].set_meta("round", _choice_key)
 				_options[index].set_meta("option", option_index)
-	if bool(state.ended): _notice.text = _t("ended")
+	if bool(state.ended):
+		_notice_reason = "ended"
+		_notice_amount = 0
+		_apply_notice()
 	elif float(state.next_donation) > float(state.elapsed):
-
 		for button in _donations:
 			button.tooltip_text = _t("cooldown") % ceili(float(state.next_donation) - float(state.elapsed))
+		_refresh_notice()
 	else:
 		for button in _donations: button.tooltip_text = ""
+		_refresh_notice()
+
+func _refresh_notice() -> void:
+	if not _notice_reason.is_empty():
+		if _notice_reason == "cooldown":
+			if _session == null or float(_session.state.elapsed) >= float(_session.state.next_donation):
+				_notice_reason = ""
+		elif _notice_donation_failure_resolved(_notice_reason, _notice_amount):
+			_notice_reason = ""
+	_apply_notice()
+
+func _notice_donation_failure_resolved(reason: String, amount: int) -> bool:
+	match reason:
+		"insufficient_funds": return Wallet.can_afford("mc_main", amount)
+		"card_frozen": return not Wallet.is_card_frozen("mc_main")
+		"limit_reached":
+			var limit:= Wallet.get_card_limit("mc_main")
+			return limit <= 0.0 or Wallet.get_card_spent("mc_main") + amount <= limit
+		"contactless_disabled": return Wallet.is_contactless_enabled("mc_main")
+		"contactless_limit": return amount <= Wallet.CONTACTLESS_LIMIT
+		"payment_in_progress": return true
+		_: return false
+
+func show_notice(reason: String, amount: int = 0) -> void:
+	if not _built: _build()
+	_notice_reason = reason
+	_notice_amount = amount if not reason.is_empty() else 0
+	_apply_notice()
+
+func _apply_notice() -> void:
+	if _notice == null: return
+	if _notice_reason.is_empty():
+		_notice.text = ""
+		return
+	if _notice_reason == "cooldown" and _session != null:
+		_notice.text = _t("cooldown") % maxi(0, ceili(float(_session.state.next_donation) - float(_session.state.elapsed)))
+		return
+	_notice.text = _t(_notice_reason)
 
 func _choose(button: Button) -> void:
 	if _session == null or _generation != Store.generation or Context.is_story_held(): return
@@ -510,7 +560,10 @@ func _choose(button: Button) -> void:
 func _donate(amount: int) -> void:
 	if _session == null or _generation != Store.generation or Context.is_story_held(): return
 	var result:= Store.donate(str(_definition.id), amount)
-	_notice.text = "" if bool(result.get("ok", false)) else _t(str(result.get("reason", "unavailable")))
+	if bool(result.get("ok", false)):
+		show_notice("")
+	else:
+		show_notice(str(result.get("reason", "unavailable")), amount)
 	_refresh()
 
 func _show_event(event: Dictionary) -> void:

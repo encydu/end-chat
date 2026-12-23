@@ -10,6 +10,7 @@ const VIEWER_DONATION_INTERVAL:= Vector2i(30, 45)
 const DONATION_COOLDOWN:= 120.0
 const DONATIONS:= {10: 2, 50: 6, 100: 10, 500: 25}
 const SCORES:= [-8, 4, 8]
+const LANGUAGES:= ["fr", "en", "es", "pt_br", "id"]
 const MAX_HISTORY:= 160
 
 var definition: Dictionary
@@ -24,6 +25,9 @@ static func validate(data: Dictionary) -> String:
 	for round_data in rounds:
 		if not round_data is Dictionary: return "invalid_round"
 		if not round_data.get("prompt", {}) is Dictionary: return "invalid_prompt"
+		var prompt: Dictionary = round_data.get("prompt", {})
+		for language in LANGUAGES:
+			if str(prompt.get(language, "")).strip_edges().is_empty(): return "missing_translation"
 		var options: Variant = round_data.get("options", [])
 		if not options is Array or options.size() != 3: return "three_options_required"
 		var scores:= []
@@ -35,12 +39,16 @@ static func validate(data: Dictionary) -> String:
 			if not (score is int or score is float) or float(score) != float(int(score)) or not SCORES.has(int(score)): return "invalid_score"
 			if scores.has(int(score)): return "duplicate_score"
 			scores.append(int(score))
-			for language in ["fr", "en", "es", "pt_br"]:
+			for language in LANGUAGES:
 				if str(option.get("text", {}).get(language, "")).strip_edges().is_empty(): return "missing_translation"
 	var chatter: Variant = data.get("chatter", [])
 	if not chatter is Array: return "invalid_chatter"
 	for comment in chatter:
-		if not comment is Dictionary or not comment.get("text", {}) is Dictionary: return "invalid_comment"
+		if not comment is Dictionary: return "invalid_comment"
+		if not comment.get("text", {}) is Dictionary: return "invalid_comment"
+		var comment_text: Dictionary = comment.get("text", {})
+		for language in LANGUAGES:
+			if str(comment_text.get(language, "")).strip_edges().is_empty(): return "missing_translation"
 	return ""
 
 func _init(data: Dictionary, random_seed: int = 1) -> void:
