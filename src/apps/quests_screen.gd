@@ -13,7 +13,7 @@ signal quest_started(thread_id: String, block_id: String)
 const PHONE_UI_SCALE:= 1.95
 
 const CHARS:= [
-	{"id": "lucia_baru", "name": "Lucia", "quest": "lucia_baru", "character": "lucia_phone",
+	{"id": "lucia_baru", "key": "lucia", "name": "Lucia", "quest": "lucia_baru", "character": "lucia_phone",
 		"collection": "Lucia", "tint": Color("e05a7a"),
 		"portrait": "res://assets/quests/chars/lucia.png"},
 	{"id": "lucia", "name": "Lucia", "quest": "lucia", "character": "lucia_phone",
@@ -43,9 +43,10 @@ func is_soon(char_data: Dictionary) -> bool:
 	return true
 
 # Only heroines whose quest exists in the loaded story are shown, so a
-# story with a single quest (e.g. lucia_baru) does not list the others.
+# story with a single quest (e.g. lucia_baru) does not list the others and
+# no placeholder heroine is invented when no quest matches.
 func _chars() -> Array:
-	if engine == null or engine.repository == null: return CHARS
+	if engine == null or engine.repository == null: return []
 	var quest_ids:= {}
 	for quest in engine.repository.quests:
 		quest_ids[str((quest as Dictionary).get("id", ""))] = true
@@ -53,7 +54,7 @@ func _chars() -> Array:
 	for entry in CHARS:
 		if quest_ids.has(str((entry as Dictionary).get("quest", ""))):
 			out.append(entry)
-	return out if not out.is_empty() else CHARS
+	return out
 
 var engine: StoryEngine
 var phone_layout:= false
@@ -179,9 +180,12 @@ func _process(_delta: float) -> void:
 	refresh()
 
 func _current_revision() -> int:
-	return engine.flags.size() + engine.unlocked_threads.size()\
-	+ engine.unlocked_media.size() * 31\
-	+ engine.armed_quests.size() * 1000 + engine.started_quests.size() * 100000
+	# Everything the screen can show: day, clock, flag and variable values,
+	# unlocked content, armed quests and started steps. Hashed in C++ so the
+	# per-frame check stays cheap even with hundreds of flags.
+	return hash([engine.day, engine.day_id, engine.clock, engine.flags, engine.variables,
+		engine.unlocked_threads, engine.unlocked_media, engine.armed_quests,
+		engine.started_quests, engine.started_steps])
 
 var _journal_snapshot:= ""
 
@@ -189,15 +193,20 @@ func refresh(animate:= false) -> void:
 	if _list == null or engine == null: return
 	_journal_state()
 	_revision = _current_revision()
-	_char_index = clampi(_char_index, 0, _chars().size() - 1)
-	var tint: Color = _chars()[_char_index]["tint"]
-	_backdrop.texture = HalloweenTheme.texture(_ambient(tint))
+	var chars:= _chars()
+	_char_index = clampi(_char_index, 0, maxi(chars.size() - 1, 0))
 	_rebuild_tabs()
+	if not chars.is_empty():
+		var tint: Color = chars[_char_index]["tint"]
+		_backdrop.texture = HalloweenTheme.texture(_ambient(tint))
 
 	for child in _stage.get_children():
 		_stage.remove_child(child)
 		child.queue_free()
-	_stage.add_child(_char_page(_chars()[_char_index], animate))
+	if chars.is_empty():
+		_stage.add_child(_empty_page())
+	else:
+		_stage.add_child(_char_page(chars[_char_index], animate))
 
 func _journal_state() -> void:
 	var busy:= engine.busy_quest()
@@ -232,8 +241,20 @@ func _journal_state() -> void:
 		JournalScript.write("quests", "screen state", data)
 
 func _show_char(index: int) -> void:
-	_char_index = wrapi(index, 0, _chars().size())
+	var count:= _chars().size()
+	if count <= 0: return
+	_char_index = wrapi(index, 0, count)
 	refresh(true)
+
+func _empty_page() -> Control:
+	var page:= Control.new()
+	page.name = "CharPage"
+	page.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	var line:= UiKit.centered_label(_t("quests.soon", "Nothing yet"), _i(18), Design.MUTED.lightened(0.25))
+	line.name = "QuestState"
+	line.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	page.add_child(line)
+	return page
 
 func _rebuild_tabs() -> void:
 	for child in _tabs.get_children():
@@ -438,7 +459,7 @@ func _enter_portrait(portrait_ref: WeakRef, phone: bool, distance: float) -> voi
 
 func _info_panel(char_data: Dictionary) -> Control:
 	var tint: Color = char_data["tint"]
-	var char_id:= str(char_data["id"])
+	var char_id:= str(char_data.get("key", char_data.get("id", "")))
 	var info:= VBoxContainer.new()
 	info.add_theme_constant_override("separation", _i(14))
 	info.size_flags_horizontal = Control.SIZE_EXPAND_FILL
@@ -762,11 +783,6 @@ func _state_of(quest: Dictionary, step: Dictionary) -> Dictionary:
 		return {"subtitle": _empty_reason(quest),
 			"action": "", "lit": false, "armed": false, "press": Callable()}
 	if not _requirements_met(step):
-		var closed_reason:= _closed_route_reason(step)
-		if not closed_reason.is_empty():
-			return {"subtitle": closed_reason,
-				"action": "", "lit": false, "armed": false, "press": Callable()}
-
 		var waiting:= _waiting_for_step(quest, step)
 		if not waiting.is_empty():
 			return {"subtitle": waiting,
@@ -814,7 +830,7 @@ func _state_of(quest: Dictionary, step: Dictionary) -> Dictionary:
 
 func _action_button(label: String, armed: bool, press: Callable, accent: Color, font_size: int) -> Button:
 	var button:= Button.new()
-	button.focus_mode = Control.FOCUS_NONE
+	button.focus_mode = Control.FOCUS_ALL
 	button.add_theme_font_size_override("font_size", font_size)
 	button.text = label
 	var tint:= Design.LINE if armed else accent
@@ -824,6 +840,14 @@ func _action_button(label: String, armed: bool, press: Callable, accent: Color, 
 	button.add_theme_stylebox_override("normal", Design.panel(tint, _s(13.0), tint))
 	button.add_theme_stylebox_override("hover", Design.panel(tint.lightened(0.14), _s(13.0), tint))
 	button.add_theme_stylebox_override("pressed", Design.panel(tint.darkened(0.08), _s(13.0), tint))
+	var focus:= Design.panel(Color(0, 0, 0, 0), _s(13.0), tint.lightened(0.45))
+	focus.draw_center = false
+	var focus_width:= maxi(_i(3.0), 2)
+	focus.border_width_left = focus_width
+	focus.border_width_top = focus_width
+	focus.border_width_right = focus_width
+	focus.border_width_bottom = focus_width
+	button.add_theme_stylebox_override("focus", focus)
 	if press.is_valid():
 		button.pressed.connect(press)
 	else:
@@ -835,56 +859,14 @@ func _action_button(label: String, armed: bool, press: Callable, accent: Color, 
 func current_step(quest: Dictionary) -> Dictionary:
 	return engine.next_quest_step(quest)
 
-const NTR_QUESTS:= ["lina", "sonia"]
-
 func _empty_reason(quest: Dictionary) -> String:
-	var ntr:= SaveCompatibility.is_ntr_route(engine)
-	if ntr and NTR_QUESTS.has(str(quest.get("id", ""))) and not SaveCompatibility.ntr_content_ready(engine):
-		return _t("quests.route_ntr_locked", "Your save follows the NTR route. Its continuation — “A helping hand” with Ruth, then “The big day”, “Sunscreen” and “I don't feel it” with Lucia — is paid content (%s). It will open here as soon as you have it.") % _ntr_tier_label()
 	var dead: Dictionary = engine.dead_steps(quest)
 	if dead.is_empty():
 		return _t("quests.soon", "Nothing yet")
-	for raw in quest.get("steps", []):
-		if not dead.has(str((raw as Dictionary).get("id", ""))):
-			return _t("quests.route_end", "You’ve played everything written for your route, for now.")
-	if ntr:
-		return _t("quests.route_ntr_nothing", "Your save follows the NTR route: you turned down NieR's plan, and her story isn't played on this route. Your continuation goes through Ruth and Lucia: “A helping hand”, then “The big day”.")
-	if bool(engine.flags.get("route_catfish_refused", false))\
-	and not bool(engine.flags.get("route_catfish", false)):
-		return _t("quests.route_refused_nothing", "You turned down NieR's plan, and that story isn't written for your route. The quest selector shows what exists for each route; Settings → Unblock the story replays the beginning accepting his plan.")
-	return _t("quests.route_other", "Her story plays on the other prologue route: the one where you turn down NieR's plan.")
-
-func _ntr_tier_label() -> String:
-	return ContentAudience.label("public")
+	return _t("quests.route_end", "You’ve played everything written for your route, for now.")
 
 func _requirements_met(step: Dictionary) -> bool:
 	return engine.requirements_met(step.get("requirements", []))
-
-func _closed_route_reason(step: Dictionary) -> String:
-
-	var gate_flags:= ["catfish_hello", "route_catfish", "second_line_ready"]
-	if bool(engine.flags.get("route_catfish_refused", false))\
-	and not bool(engine.flags.get("route_catfish", false)):
-		for requirement in step.get("requirements", []):
-			if gate_flags.has(str(requirement.get("flag", ""))) and bool(requirement.get("value", true)):
-
-				if SaveCompatibility.is_ntr_route(engine):
-					return _t("quests.catfish_refused_ntr", "You turned down NieR's plan: that story plays on the other route, not on the NTR route. Your continuation goes through Ruth and Lucia, here in Quests.")
-				return _t("quests.catfish_refused", "You turned down NieR's plan: on this route, that part isn't written. To play it now, open Settings → Unblock the story — the game replays the beginning accepting his plan.")
-
-	if bool(engine.flags.get("route_catfish", false))\
-	and not bool(engine.flags.get("second_line_ready", false)):
-		for requirement in step.get("requirements", []):
-			if str(requirement.get("flag", "")) in ["second_line_ready", "catfish_hello"]\
-			and bool(requirement.get("value", true)):
-				return _t("quests.doubleline_missing", "You're missing DoubleLine: open NieR's conversation and tap his link to install it. What comes next is right behind it.")
-	if not bool(engine.flags.get("laura_route_locked", false)):
-		return ""
-	for requirement in step.get("requirements", []):
-		if str(requirement.get("flag", "")) == "laura_route_slow_romance"\
-		and bool(requirement.get("value", true)):
-			return _t("quests.laura_route_closed", "Lucia closed her private messages after your choice. Reload a save from before the photo incident to follow her route.")
-	return ""
 
 func _waiting_for_step(quest: Dictionary, step: Dictionary) -> String:
 	if engine == null or engine.repository == null:
