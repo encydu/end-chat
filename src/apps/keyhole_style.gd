@@ -120,14 +120,20 @@ static func banner_for(app: String) -> String:
 		"gallery": return "banner_gallery"
 		_: return "keyhole_bg"
 
-static func photo_for(caption: String) -> String:
-	if caption.contains("Kardus"): return "photo_lucia_kardus"
-	if caption.contains("Salah kirim"): return "photo_lucia_salah_kirim"
-	if caption.contains("Piyama"): return "photo_lucia_piyama"
-	if caption.contains("Tombak"): return "photo_lucia_tombak"
-	if caption.contains("Great sword"): return "photo_lucia_greatsword"
-	if caption.contains("Dapur"): return "photo_dapur_ibu"
-	if caption.contains("Rumah"): return "photo_rumah_lama"
+const PHOTO_KEYS:= [
+	"photo_rumah_lama",
+	"photo_dapur_ibu",
+	"photo_lucia_kardus",
+	"photo_lucia_salah_kirim",
+	"photo_lucia_piyama",
+	"photo_lucia_tombak",
+	"photo_lucia_greatsword"
+]
+
+static func photo_for(photo: String) -> String:
+	var key:= photo.strip_edges()
+	if PHOTO_KEYS.has(key):
+		return key
 	return "banner_gallery"
 
 static func apply_icon(button: Button, name: String, px: int, color: Color) -> void:

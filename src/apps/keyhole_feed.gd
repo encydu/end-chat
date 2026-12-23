@@ -172,7 +172,7 @@ static func _photo(parent: VBoxContainer, entry: Dictionary, s: Callable, i: Cal
 	frame.clip_contents = true
 	frame.custom_minimum_size.y = s.call(340)
 	frame.add_theme_stylebox_override("panel", _box(ELEVATED, s.call(14), 0, 0, BORDER))
-	var photo:= KeyholeStyle.art_rect(KeyholeStyle.photo_for(str(entry.get("caption", ""))), s.call(340))
+	var photo:= KeyholeStyle.art_rect(KeyholeStyle.photo_for(str(entry.get("photo", ""))), s.call(340))
 	frame.add_child(photo)
 	col.add_child(frame)
 	var caption:= _wrapped(str(entry.get("caption", "")), _font_size(13, i), MUTED, i)
