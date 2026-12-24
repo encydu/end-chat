@@ -1247,7 +1247,7 @@
       "category": "gallery",
       "secret": false,
       "tier": "public",
-      "condition": "10 photos favorites en même temps (toggle_media_favorite) (compteur gallery_favorites_max ≥ 10).",
+      "condition": "5 photos favorites en même temps (toggle_media_favorite) (compteur gallery_favorites_max ≥ 5).",
       "measure": {
         "kind": "counter",
         "counter": "gallery_favorites_max",
@@ -1413,7 +1413,6 @@
           "settings",
           "achievements",
           "path",
-          "story_tree",
           "wallet",
           "crypto",
           "browser",
@@ -1719,12 +1718,12 @@
       "category": "lucia",
       "secret": false,
       "tier": "public",
-      "condition": "Flags lucia_reply_teasing or lucia_reply_kind: first reply to the wrong number.",
+      "condition": "Flags lucia_mc_santai or lucia_mc_kepo: first reply to the wrong number.",
       "measure": {
         "kind": "flags_any",
         "flags": [
-          "lucia_reply_teasing",
-          "lucia_reply_kind"
+          "lucia_mc_santai",
+          "lucia_mc_kepo"
         ]
       },
       "name": {
@@ -1739,16 +1738,16 @@
       "category": "lucia",
       "secret": false,
       "tier": "public",
-      "condition": "Flag lucia_honest is set: told Lucia the truth.",
+      "condition": "Flag lucia_ch2_jujur is set: told Lucia the truth.",
       "measure": {
         "kind": "flag",
-        "flag": "lucia_honest"
+        "flag": "lucia_ch2_jujur"
       },
       "name": {
         "en": "No lying"
       },
       "description": {
-        "en": "Tell Lucia the truth when she asks how she looks."
+        "en": "Tell Lucia you were nervous too, but you still want the tea."
       }
     },
     {
@@ -1756,16 +1755,16 @@
       "category": "lucia",
       "secret": false,
       "tier": "public",
-      "condition": "Flag lucia_warm_02: told Lucia you were thinking about tonight.",
+      "condition": "Flag lucia_ch2_suka_kamu: told Lucia you liked hearing her say 'kamu'.",
       "measure": {
         "kind": "flag",
-        "flag": "lucia_warm_02"
+        "flag": "lucia_ch2_suka_kamu"
       },
       "name": {
-        "en": "Thinking about tonight"
+        "en": "I like it"
       },
       "description": {
-        "en": "Tell her what you were thinking about after the café."
+        "en": "Tell Lucia you like it when she calls you 'kamu'."
       }
     },
     {
@@ -1773,16 +1772,16 @@
       "category": "lucia",
       "secret": false,
       "tier": "public",
-      "condition": "Flag lucia_curious: asked to see one of Lucia's maps.",
+      "condition": "Flag lucia_ch2_belajar_kamu: suggested Lucia start with the word 'kamu'.",
       "measure": {
         "kind": "flag",
-        "flag": "lucia_curious"
+        "flag": "lucia_ch2_belajar_kamu"
       },
       "name": {
-        "en": "Show me your map"
+        "en": "Start with 'kamu'"
       },
       "description": {
-        "en": "Ask to see one of Lucia's maps."
+        "en": "Suggest that Lucia start with the word 'kamu'."
       }
     },
     {
@@ -1790,16 +1789,16 @@
       "category": "lucia",
       "secret": false,
       "tier": "public",
-      "condition": "Flag lucia_asked: made Lucia ask you to come.",
+      "condition": "Flag lucia_ch2_ketuk_lagi: asked to knock once more tomorrow.",
       "measure": {
         "kind": "flag",
-        "flag": "lucia_asked"
+        "flag": "lucia_ch2_ketuk_lagi"
       },
       "name": {
         "en": "Ask me properly"
       },
       "description": {
-        "en": "Make Lucia ask you to come to the café."
+        "en": "Ask Lucia if you can knock once more tomorrow."
       }
     },
     {
@@ -1807,16 +1806,16 @@
       "category": "lucia",
       "secret": true,
       "tier": "public",
-      "condition": "Flag lucia_flirty: suggested coming to check the view.",
+      "condition": "Flag lucia_d7_godain: teased Lucia with 'No reason, huh?'.",
       "measure": {
         "kind": "flag",
-        "flag": "lucia_flirty"
+        "flag": "lucia_d7_godain"
       },
       "name": {
         "en": "Bold move"
       },
       "description": {
-        "en": "Tell Lucia you might come and check the view."
+        "en": "Tease Lucia with 'No reason, huh?' after she says you don't have to do that."
       }
     },
     {
@@ -1824,16 +1823,16 @@
       "category": "lucia",
       "secret": false,
       "tier": "public",
-      "condition": "Flag lucia_stayed_home: stayed home on the rainy night.",
+      "condition": "Flag lucia_d7_diam: backed off and asked for tea only.",
       "measure": {
         "kind": "flag",
-        "flag": "lucia_stayed_home"
+        "flag": "lucia_d7_diam"
       },
       "name": {
-        "en": "Staying in"
+        "en": "Just tea"
       },
       "description": {
-        "en": "Stay home and let her send the night to you."
+        "en": "Back off and say: just tea."
       }
     },
     {
@@ -1841,19 +1840,19 @@
       "category": "story",
       "secret": false,
       "tier": "public",
-      "condition": "Le drapeau lnr_ouvre_nier ou lnr_ouvre_ruth est posé : avoir ouvert l'une des deux versions.",
+      "condition": "Flags lucia_ch1_selesai or lucia_ch2_selesai: finished chapter 1 or chapter 2 of Lucia's story.",
       "measure": {
         "kind": "flags_any",
         "flags": [
-          "lnr_ouvre_nier",
-          "lnr_ouvre_ruth"
+          "lucia_ch1_selesai",
+          "lucia_ch2_selesai"
         ]
       },
       "name": {
-        "en": "Both versions"
+        "en": "End of a chapter"
       },
       "description": {
-        "en": "Ask Lucia to talk about NieR or Ruth."
+        "en": "Finish chapter 1 or chapter 2 of Lucia's story."
       }
     },
     {
@@ -1861,16 +1860,16 @@
       "category": "lucia",
       "secret": false,
       "tier": "public",
-      "condition": "Flag lucia_came_over: came over to Lucia's flat.",
+      "condition": "Flag lucia_kelebihan_diterima: accepted the extra portion and asked her not to overdo it.",
       "measure": {
         "kind": "flag",
-        "flag": "lucia_came_over"
+        "flag": "lucia_kelebihan_diterima"
       },
       "name": {
-        "en": "At her place"
+        "en": "I'll take it"
       },
       "description": {
-        "en": "Take the broken door as an invitation."
+        "en": "Accept Lucia's extra portion, and ask her not to overdo it next time."
       }
     },
     {
@@ -1878,16 +1877,16 @@
       "category": "lucia",
       "secret": false,
       "tier": "public",
-      "condition": "Flag lucia_compliment: complimented Lucia in the afternoon.",
+      "condition": "Flag lucia_d3_jujur: messaged Lucia first and asked to keep her company.",
       "measure": {
         "kind": "flag",
-        "flag": "lucia_compliment"
+        "flag": "lucia_d3_jujur"
       },
       "name": {
-        "en": "The compliment"
+        "en": "Honest hello"
       },
       "description": {
-        "en": "Tell her she's beautiful, and make her smile."
+        "en": "Message Lucia first and ask if you can keep her company."
       }
     },
     {
@@ -1895,16 +1894,16 @@
       "category": "lucia",
       "secret": true,
       "tier": "public",
-      "condition": "Flag lucia_soft: told Lucia to stay in with her tablet.",
+      "condition": "Flag lucia_ch2_berhenti: offered to stop if Lucia wanted to be alone.",
       "measure": {
         "kind": "flag",
-        "flag": "lucia_soft"
+        "flag": "lucia_ch2_berhenti"
       },
       "name": {
         "en": "Reasonable"
       },
       "description": {
-        "en": "Tell her to stay inside and keep her tablet warm."
+        "en": "Tell Lucia to say so if she wants to be alone; you'll stop."
       }
     },
     {
