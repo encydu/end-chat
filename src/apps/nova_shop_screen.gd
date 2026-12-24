@@ -17,6 +17,11 @@ const LEGEND_SOUND:= "res://assets/audio/novashop_legendaire.wav"
 const PHONE_UI_SCALE:= 1.9
 const DESIGN_HEIGHT:= 900.0
 const RAIL_W:= 256.0
+# PullSheet desktop: below this window width the sheet stacks on several rows
+# (counts, pull button) instead of one crowded line. Sheet width is derived
+# from the window: size.x - RAIL_W - SHEET_MARGIN * 2.
+const SHEET_NARROW_X:= 760.0
+const SHEET_MARGIN:= 16.0
 
 const BG:= Color("05030e")
 const INK:= Color("f4f0f7")
@@ -79,6 +84,7 @@ var _mode:= "home"
 var _offer_id:= ""
 var _items: Array = []
 var _count_choice:= 1
+var _sheet_narrow:= false
 var _layout: Dictionary = {}
 var _layout_size:= Vector2.ZERO
 var _layout_dirty:= true
@@ -1634,6 +1640,8 @@ func _make_sell_bar(offer: Dictionary) -> Control:
 	return bar
 
 func _build_sheet(offer: Dictionary, layer: Control) -> void:
+	# Captions: 13 on desktop, 12 on phone (phone keeps its current look).
+	var cap_size := 12.0 if phone_layout else 13.0
 	var sheet: PanelContainer = _hud.glass(28 if phone_layout else 22, 0.82, 0.12)
 	sheet.name = "PullSheet"
 	sheet.mouse_filter = Control.MOUSE_FILTER_STOP
@@ -1654,15 +1662,20 @@ func _build_sheet(offer: Dictionary, layer: Control) -> void:
 	var head_text:= written if not written.is_empty() else (_t_("novashop.pull_from", "Draw from %s") % _offer_name(offer) if chars.size() == 1 else _offer_name(offer))
 	var head_label: Label = _hud.label(head_text, 17, INK, true)
 	head_label.name = "SheetTitle"
-	head_label.clip_text = true
-	head_label.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
+	# Wrap instead of clipping: long titles ("Tirer chez Toutes les filles", es, pt_br)
+	# do not fit the desktop sheet next to the counts and the pull button.
+	head_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	head_label.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	head_label.custom_minimum_size = Vector2(1.0, 0.0)
 	texts.add_child(head_label)
 	var sub_text:= str(offer.get("subtitle", ""))
 	if sub_text.is_empty():
 		sub_text = _t_("novashop.pull_girl_sub", "A random picture of %s") % _offer_name(offer) if chars.size() == 1 else _t_("novashop.pull_any_sub", "A random picture from all the girls")
-	var sub_label: Label = _hud.label(sub_text, 12, DIM)
-	sub_label.clip_text = true
-	sub_label.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
+	var sub_label: Label = _hud.label(sub_text, cap_size, DIM)
+	sub_label.name = "SheetSub"
+	sub_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	sub_label.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	sub_label.custom_minimum_size = Vector2(1.0, 0.0)
 	texts.add_child(sub_label)
 	head.add_child(texts)
 
@@ -1673,12 +1686,12 @@ func _build_sheet(offer: Dictionary, layer: Control) -> void:
 	odds.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	for entry in _offer_odds(offer):
 		var rarity:= str(entry["rarity"])
-		var pill: Label = _hud.label("%s %d %%" % [_rarity_label(rarity), int(entry["percent"])], 12, _rarity_color(rarity).lightened(0.2), true)
+		var pill: Label = _hud.label("%s %d %%" % [_rarity_label(rarity), int(entry["percent"])], cap_size, _rarity_color(rarity).lightened(0.2), true)
 		pill.add_theme_constant_override("shadow_outline_size", 0)
 		odds.add_child(pill)
 	var odds_row:= _row_box(10)
 	odds_row.alignment = BoxContainer.ALIGNMENT_BEGIN
-	odds_row.add_child(_hud.label(_t_("novashop.odds", "Odds"), 12, FAINT, true))
+	odds_row.add_child(_hud.label(_t_("novashop.odds", "Odds"), cap_size, FAINT, true))
 	odds_row.add_child(odds)
 	odds.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 
@@ -1702,23 +1715,38 @@ func _build_sheet(offer: Dictionary, layer: Control) -> void:
 	var free_line:= _row_box(8)
 	free_line.name = "FreeLine"
 	free_line.alignment = BoxContainer.ALIGNMENT_CENTER if phone_layout else BoxContainer.ALIGNMENT_BEGIN
-	var free_star: Label = _hud.label("✦", 12, GOOD, true)
+	var free_star: Label = _hud.label("✦", cap_size, GOOD, true)
 	free_star.name = "FreeStar"
 	free_line.add_child(free_star)
-	var free_text: Label = _hud.label(_t_("novashop.free_one", "Free daily draw available (1 card)"), 12, GOOD)
+	var free_text: Label = _hud.label(_t_("novashop.free_one", "Free daily draw available (1 card)"), cap_size, GOOD)
 	free_text.name = "FreeText"
 	free_line.add_child(free_text)
-	if phone_layout:
+	var narrow:= not phone_layout and size.x < SHEET_NARROW_X
+	if phone_layout or narrow:
+		if narrow:
+			# 640x620 window: the rail keeps RAIL_W, the sheet takes what is left and
+			# stacks the info, the counts and the pull button on separate rows so no
+			# child can leave the sheet or the window.
+			seg.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+			seg.custom_minimum_size = Vector2.ZERO
+			free_line.alignment = BoxContainer.ALIGNMENT_CENTER
 		col.add_child(head)
 		col.add_child(odds_row)
 		col.add_child(seg)
 		col.add_child(buy)
 		col.add_child(free_line)
 		sheet.set_anchors_and_offsets_preset(Control.PRESET_BOTTOM_WIDE)
-		sheet.offset_left = _s(14)
-		sheet.offset_right = - _s(14)
-		sheet.offset_bottom = - _s(14)
-		sheet.offset_top = - _s(14)
+		if phone_layout:
+			sheet.offset_left = _s(14)
+			sheet.offset_right = - _s(14)
+			sheet.offset_bottom = - _s(14)
+			sheet.offset_top = - _s(14)
+		else:
+			# Sheet width = size.x - RAIL_W - SHEET_MARGIN * 2.
+			sheet.offset_left = RAIL_W + SHEET_MARGIN
+			sheet.offset_right = - SHEET_MARGIN
+			sheet.offset_bottom = -18.0
+			sheet.offset_top = -18.0
 		sheet.grow_vertical = Control.GROW_DIRECTION_BEGIN
 	else:
 		var line:= _row_box(18)
@@ -1728,7 +1756,10 @@ func _build_sheet(offer: Dictionary, layer: Control) -> void:
 		left.add_child(head)
 		left.add_child(odds_row)
 		line.add_child(left)
-		seg.custom_minimum_size = Vector2(240 if size.x < 1150.0 else 300, 0)
+		# Counts ask for 300 only on a wide window, 240 below 1150, and never
+		# more than what the sheet can hold next to the info and the pull button.
+		var counts_w:= minf(240.0 if size.x < 1150.0 else 300.0, maxf(0.0, size.x - RAIL_W - SHEET_MARGIN * 2.0 - 220.0))
+		seg.custom_minimum_size = Vector2(counts_w, 0)
 		seg.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 		line.add_child(seg)
 		var right:= _vbox(6, false)
@@ -1738,11 +1769,15 @@ func _build_sheet(offer: Dictionary, layer: Control) -> void:
 		line.add_child(right)
 		col.add_child(line)
 		sheet.set_anchors_and_offsets_preset(Control.PRESET_BOTTOM_WIDE)
-		sheet.offset_left = RAIL_W + 20
-		sheet.offset_right = -20
-		sheet.offset_bottom = -18
-		sheet.offset_top = -18
+		# Sheet width = size.x - RAIL_W - SHEET_MARGIN * 2.
+		sheet.offset_left = RAIL_W + SHEET_MARGIN
+		sheet.offset_right = - SHEET_MARGIN
+		sheet.offset_bottom = -18.0
+		sheet.offset_top = -18.0
 		sheet.grow_vertical = Control.GROW_DIRECTION_BEGIN
+	_sheet_narrow = narrow
+	if not sheet.resized.is_connected(_on_sheet_resized):
+		sheet.resized.connect(_on_sheet_resized)
 	_n["buy"] = buy
 	_n["free_line"] = free_line
 	_n["counts"] = seg
@@ -1756,7 +1791,7 @@ func _count_button(offer: Dictionary, n: int) -> Button:
 	top.name = "Top"
 	top.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	col.add_child(top)
-	var price: Control = _hud.coin_amount(NovaCoinServiceScript.format_amount(shop.pull_cost(offer, n)), 12)
+	var price: Control = _hud.coin_amount(NovaCoinServiceScript.format_amount(shop.pull_cost(offer, n)), 12.0 if phone_layout else 13.0)
 	price.name = "Price"
 	col.add_child(price)
 	var on:= n == _count_choice
@@ -1809,6 +1844,31 @@ func _refresh_sheet() -> void:
 	var text:= _t_("novashop.pull_button", "Pull a picture") if _count_choice == 1 else _t_("novashop.open_many", "Open %d cards") % _count_choice
 	_set_primary(buy, text, NovaCoinServiceScript.format_amount(cost), PINK if _balance() >= cost else Color(PINK, 0.55))
 	buy.disabled = shop.buying != ""
+
+func _on_sheet_resized() -> void:
+	# Desktop keeps _ui_scale() == 1.0 at every window size, so the sheet is not
+	# rebuilt on resize. Re-stage the space HUD only when the window crosses the
+	# narrow threshold (the sheet switches between one row and stacked rows).
+	if not _built or phone_layout or not _layers.has("space") or _offer_id.is_empty() or shop == null:
+		return
+	var want:= size.x < SHEET_NARROW_X
+	if want == _sheet_narrow:
+		return
+	_sheet_narrow = want
+	_space_key = ""
+	if _mode == "space" or _mode == "big":
+		call_deferred("_restage_space_hud")
+
+func _restage_space_hud() -> void:
+	if not _built or phone_layout or shop == null or _offer_id.is_empty():
+		return
+	if _mode != "space" and _mode != "big":
+		return
+	var offer: Dictionary = shop.offer_of(_offer_id)
+	if offer.is_empty():
+		return
+	_finish_hud()
+	_refresh_space(offer)
 
 func _pack_icon(tint: Color) -> Control:
 	var c:= PackIcon.new()
@@ -1879,7 +1939,7 @@ func _refresh_caption(force:= false) -> void:
 		copies.visible = false
 	var place: Label = _n.get("caption_place")
 	if place == null or not is_instance_valid(place):
-		place = _hud.label("", 12, DIM)
+		place = _hud.label("", 12.0 if phone_layout else 13.0, DIM)
 		_n["caption_place"] = place
 		row.add_child(place)
 	row.move_child(place, row.get_child_count() - 1)

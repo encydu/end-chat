@@ -19,8 +19,17 @@ func s(v: float) -> float:
 func i(v: float) -> int:
 	return int(round(v * k))
 
-static func step(size: float) -> float:
+func step(size: float) -> float:
+	# Phone (k > 1): keep the original snapping so the phone layout is unchanged.
+	# Desktop (k == 1): captions pass 13 and land on 13 instead of snapping to 14.
+	if k > 1.0:
+		if size <= 12.5: return 12.0
+		if size <= 15.5: return 14.0
+		if size <= 19.5: return 17.0
+		if size <= 26.0: return 22.0
+		return 30.0
 	if size <= 12.5: return 12.0
+	if size <= 13.5: return 13.0
 	if size <= 15.5: return 14.0
 	if size <= 19.5: return 17.0
 	if size <= 26.0: return 22.0
