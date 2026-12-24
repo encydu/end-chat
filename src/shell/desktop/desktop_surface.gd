@@ -367,7 +367,7 @@ func _make_tile(app_id: String) -> Control:
 			preview.position = Vector2(16 + (index % 2) * 14, 25 + (index / 2) * 14) * density
 			icon.add_child(preview)
 	var badge: CountBadge = CountBadgeScript.new()
-	badge.configure(maxf(16, 18.0 * density), 11, Color(0.06, 0.05, 0.09, 0.9), Vector2(5.0, -5.0))
+	badge.configure(maxf(18, 18.0 * density), OsTheme.FONT_TINY, Color(0.06, 0.05, 0.09, 0.9), Vector2(5.0, -5.0))
 	icon.add_child(badge)
 	_badges[app_id] = badge
 	var label:= Label.new()
@@ -377,9 +377,9 @@ func _make_tile(app_id: String) -> Control:
 	label.clip_text = true
 	label.max_lines_visible = 2
 	label.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
-	label.add_theme_font_size_override("font_size", clampi(roundi(13 * density), 11, 16))
+	label.add_theme_font_size_override("font_size", clampi(roundi(13 * density), OsTheme.FONT_TINY, 16))
 
-	label.custom_minimum_size.y = 3 * clampi(roundi(13 * density), 11, 16)
+	label.custom_minimum_size.y = 3 * clampi(roundi(13 * density), OsTheme.FONT_TINY, 16)
 	label.add_theme_color_override("font_color", Color.WHITE)
 	label.add_theme_color_override("font_outline_color", Color(0, 0, 0, 0.75))
 	label.add_theme_constant_override("outline_size", 4)

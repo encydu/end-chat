@@ -55,8 +55,8 @@ const SNAP_MARGIN:= 12.0
 
 const FONT_TITLE:= 14
 const FONT_BODY:= 14
-const FONT_SMALL:= 12
-const FONT_TINY:= 11
+const FONT_SMALL:= 13
+const FONT_TINY:= 12
 const FONT_HEADING:= 19
 
 const EASE_TIME_FAST:= 0.13

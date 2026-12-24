@@ -128,7 +128,7 @@ func apply_appearance() -> void:
 	_title_bar.custom_minimum_size.y = DesktopAppearanceSettings.title_height()
 	_back_button.custom_minimum_size = Vector2(34.0, 44.0) * factor
 	_icon_rect.custom_minimum_size = Vector2(20, 20) * factor
-	_title_label.add_theme_font_size_override("font_size", clampi(roundi(14 * factor), 12, 20))
+	_title_label.add_theme_font_size_override("font_size", clampi(roundi(16 * factor), 14, 22))
 	for button in _caption_buttons:
 		button.custom_minimum_size = Vector2(44, 44) * factor
 		var icon:= button.get_node_or_null("Icon") as Control
