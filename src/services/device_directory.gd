@@ -7,6 +7,9 @@ var _current_device_id:= "mc_main"
 var _enabled_apps: Dictionary = {}
 
 const RETIRED_APP_IDS:= ["chapters", "routes", "stats", "chaos"]
+## Device app defaults. story_tree stays here but is hidden by OsAppCatalog.NEXT_UPDATE_APPS.
+## Story opt-ins (ghostlink, keyhole, livestream, wallpaper) and desktop-only actions
+## (OsAppCatalog.DESKTOP_ACTIONS, i.e. files) are never device defaults or state entries.
 const DEFAULT_APP_IDS:= ["messages", "gallery", "quests", "wallet", "crypto", "browser", "mail", "wixel", "story_tree", "settings", "saves", "slutify", "credits", "discord", "achievements", "novashop", "novacasino", "twerch", "path", "playtest", "package_inspector"]
 
 func current_device_id() -> String:
@@ -52,7 +55,7 @@ func is_player_device(device_id: String) -> bool:
 	return bool(_profile(device_id).get("player", false))
 
 func set_application_enabled(device_id: String, app_id: String, enabled: bool) -> void:
-	if RETIRED_APP_IDS.has(app_id): return
+	if RETIRED_APP_IDS.has(app_id) or OsAppCatalog.is_desktop_action(app_id): return
 	for target: String in _lines_sharing(device_id):
 		var apps: Dictionary = _enabled_apps.get(target, _default_apps())
 		apps[app_id] = enabled
@@ -96,6 +99,7 @@ func _grant_new_defaults() -> void:
 		var apps: Dictionary = _enabled_apps[device_id]
 		if not (apps is Dictionary): continue
 		for retired in RETIRED_APP_IDS: apps.erase(retired)
+		for desktop_action in OsAppCatalog.DESKTOP_ACTIONS: apps.erase(str(desktop_action))
 		for app_id in DEFAULT_APP_IDS:
 			if not apps.has(app_id): apps[app_id] = true
 
