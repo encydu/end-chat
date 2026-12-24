@@ -134,8 +134,6 @@ func _augment_tree(tree: Dictionary) -> void:
 					preview = _step_preview(step)
 			node["message_count"] = message_count
 			node["preview"] = preview
-		if str(block_id).ends_with("_END"):
-			node["kind"] = "ending"
 
 func _step_preview(step: Dictionary) -> String:
 	var kind:= str(step.get("kind", ""))
@@ -389,7 +387,14 @@ func _on_node_selected(node_id: String) -> void:
 			label = _text("story_tree.continues", "continues to")
 		_sheet_list.add_child(_make_sheet_line(label, str(edge.get("to", "")), TEXT_PRIMARY))
 
-	if outgoing == 0:
+	if kind == "ending" and outgoing == 0:
+		_sheet_list.add_child(_make_sheet_line(_text("story_tree.no_exit", "End of this branch"), "", TEXT_MUTED))
+	elif bool(node.get("terminal", false)):
+		# A day boundary is the end of a day, not the end of the story. The day
+		# bridge above already names the next day; no new translation key is
+		# introduced here, this is the plain-text fallback only.
+		_sheet_list.add_child(_make_sheet_line("End of day", "", TEXT_MUTED))
+	elif outgoing == 0:
 		_sheet_list.add_child(_make_sheet_line(_text("story_tree.no_exit", "End of this branch"), "", TEXT_MUTED))
 
 	_sheet.visible = true
