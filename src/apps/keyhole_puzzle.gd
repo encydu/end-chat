@@ -31,6 +31,7 @@ var revealed: Dictionary = {}
 var hint_taken:= false
 var finished:= false
 var ui_scale:= 1.0
+var native_design:= false
 
 var _card: PanelContainer
 var _title_label: Label
@@ -86,26 +87,44 @@ func _ready() -> void:
 	lock_shade.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	lock_shade.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	add_child(lock_shade)
-	var center:= CenterContainer.new()
-	center.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-	center.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	add_child(center)
+# Overlay bisa digulir: di host pendek (mis. 504x527) kartu PIN lebih tinggi
+# dari viewport. ScrollContainer + VBox center: saat muat tetap di tengah,
+# saat tidak muat konten digulir tanpa memotong tombol bawah.
+	var scroll:= ScrollContainer.new()
+	scroll.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+	scroll.vertical_scroll_mode = ScrollContainer.SCROLL_MODE_AUTO
+	scroll.add_theme_stylebox_override("panel", StyleBoxEmpty.new())
+	scroll.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	add_child(scroll)
+	var vcenter:= VBoxContainer.new()
+	vcenter.alignment = BoxContainer.ALIGNMENT_CENTER
+	vcenter.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	vcenter.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	vcenter.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	scroll.add_child(vcenter)
+	var hcenter:= HBoxContainer.new()
+	hcenter.alignment = BoxContainer.ALIGNMENT_CENTER
+	hcenter.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	hcenter.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	vcenter.add_child(hcenter)
 	var margin:= MarginContainer.new()
 	margin.add_theme_constant_override("margin_left", _i(16))
 	margin.add_theme_constant_override("margin_right", _i(16))
 	margin.add_theme_constant_override("margin_top", _i(16))
 	margin.add_theme_constant_override("margin_bottom", _i(16))
-	center.add_child(margin)
+	hcenter.add_child(margin)
 	_card = PanelContainer.new()
 	_card.custom_minimum_size.x = _s(360.0)
 	_card.add_theme_stylebox_override("panel", _box(PANEL, _i(28), _i(24), _i(22), BORDER))
 	margin.add_child(_card)
 	_build()
 
-func configure(packet: Dictionary, title: String, scale_value: float = 1.0) -> void:
+func configure(packet: Dictionary, title: String, scale_value: float = 1.0, native_layout: bool = false) -> void:
 	packet_id = str(packet.get("id", ""))
 	target_title = title
 	ui_scale = maxf(scale_value, 0.5)
+	native_design = native_layout
 	var pz: Dictionary = packet.get("puzzle", {}) if packet.get("puzzle", {}) is Dictionary else {}
 	digit_count = clampi(int(pz.get("digits", 4)), 4, 6)
 	unique_digits = bool(pz.get("unique", true))
@@ -139,6 +158,15 @@ func _s(value: float) -> float:
 func _i(value: float) -> int:
 	return maxi(int(round(value * ui_scale)), 1)
 
+# Desktop native (root stretch off => design px == physical px): floor huruf
+# judul 18 -> 20, caption 11/12 -> 14, body 13/14 -> 16. Phone memakai px aslinya.
+const NATIVE_FONT:= {11: 14, 12: 14, 13: 16, 14: 16, 18: 20}
+
+func _font(size: int, native_floor: int = 0) -> int:
+	if not native_design:
+		return _i(float(size))
+	return _i(float(maxi(int(NATIVE_FONT.get(size, size)), native_floor)))
+
 func _box(color: Color, radius: int, pad_x: int, pad_y: int, border: Color = Color(0, 0, 0, 0)) -> StyleBoxFlat:
 	var box:= StyleBoxFlat.new()
 	box.bg_color = color
@@ -159,7 +187,7 @@ func _box(color: Color, radius: int, pad_x: int, pad_y: int, border: Color = Col
 func _label(text: String, size: int, color: Color) -> Label:
 	var label:= Label.new()
 	label.text = text
-	label.add_theme_font_size_override("font_size", _i(float(size)))
+	label.add_theme_font_size_override("font_size", _font(size))
 	label.add_theme_color_override("font_color", color)
 	return label
 
@@ -279,7 +307,7 @@ func _text_button(text: String, bg: Color, fg: Color, font_size: int, icon_name:
 	if not icon_name.is_empty():
 		KeyholeStyle.apply_icon(button, icon_name, _i(15), fg)
 	button.custom_minimum_size.y = _s(46.0)
-	button.add_theme_font_size_override("font_size", _i(float(font_size)))
+	button.add_theme_font_size_override("font_size", _font(font_size, 16))
 	button.add_theme_color_override("font_color", fg)
 	button.add_theme_color_override("font_hover_color", fg)
 	button.add_theme_color_override("font_disabled_color", MUTED)

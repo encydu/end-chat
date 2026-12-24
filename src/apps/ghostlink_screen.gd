@@ -166,6 +166,23 @@ var _shown_key:= ""
 
 var _chosen:= ""
 
+func _init() -> void:
+	# Desktop native: root stretch off, 1 px physical = 1 px UI (pola PR #29).
+	set_meta("desktop_native_layout", true)
+
+# Floor huruf desktop native (root stretch mati => design px == physical px):
+# judul 24 -> 26, heading 20, body 15/16 -> 16/17, tombol 15 -> 16.
+# Phone tetap memakai px aslinya.
+const NATIVE_FONT:= {15: 16, 16: 17, 24: 26}
+
+func _fs(phone_px: int, native_px: int) -> int:
+	return _i(native_px if not phone_layout else phone_px)
+
+func _font_px(size: int) -> int:
+	if phone_layout:
+		return _i(size)
+	return _i(int(NATIVE_FONT.get(size, size)))
+
 func setup(value: StoryEngine) -> void:
 	engine = value
 	if engine != null and not engine.changed.is_connected(_on_engine_changed):
@@ -353,7 +370,7 @@ func _build_selector() -> void:
 		button.text = "> " + _target_label(target).to_upper()
 		button.focus_mode = Control.FOCUS_NONE
 		button.add_theme_font_override("font", _mono())
-		button.add_theme_font_size_override("font_size", _i(15))
+		button.add_theme_font_size_override("font_size", _fs(15, 16))
 		var face:= StyleBoxFlat.new()
 		face.bg_color = Color(PHOSPHOR, 0.22 if id == active else 0.06)
 		face.set_corner_radius_all(int(_s(6.0)))
@@ -387,12 +404,17 @@ func _card() -> VBoxContainer:
 	_root.add_child(card)
 	return UiKit.column(card, _i(10), true)
 
-func _line(parent: Node, text: String, size: int, color: Color) -> Label:
+func _line(parent: Node, text: String, size: int, color: Color, wrap: bool = false) -> Label:
 	var label:= Label.new()
 	label.text = text
 	label.add_theme_font_override("font", _mono())
-	label.add_theme_font_size_override("font_size", _i(size))
+	label.add_theme_font_size_override("font_size", _font_px(size))
 	label.add_theme_color_override("font_color", color)
+	# Bungkus hanya di desktop native: di host sempit (504 px) judul feed
+	# panjang bisa melewati kartu. Phone tetap seperti semula.
+	if wrap and not phone_layout:
+		label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		label.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	parent.add_child(label)
 	return label
 
@@ -404,17 +426,17 @@ func _build_idle() -> void:
 	hint.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	hint.custom_minimum_size = Vector2(_s(420.0), 0.0)
 	hint.add_theme_font_override("font", _mono())
-	hint.add_theme_font_size_override("font_size", _i(15))
+	hint.add_theme_font_size_override("font_size", _fs(15, 17))
 	hint.add_theme_color_override("font_color", PHOSPHOR_DIM)
 	column.add_child(hint)
 
 func _build_target() -> void:
 	var column:= _card()
 	_line(column, _t("ghostlink.target", "TARGET") + " : " + _target_name().to_upper(), 26, PHOSPHOR)
-	_line(column, "> " + _t("ghostlink.thread_found", "thread found") + " : %s ↔ %s" % [_target_name().to_upper(), _other().to_upper()], 17, PHOSPHOR_DIM)
+	_line(column, "> " + _t("ghostlink.thread_found", "thread found") + " : %s ↔ %s" % [_target_name().to_upper(), _other().to_upper()], 17, PHOSPHOR_DIM, true)
 	var live_target:= str(_active().get("id", "")) == "lina"
 	var recency:= _t("ghostlink.just_now", "just now") if live_target else _t("ghostlink.three_hours", "3 hours ago")
-	_line(column, "> " + _t("ghostlink.last_message", "last message") + " : " + recency, 17, PHOSPHOR_DIM)
+	_line(column, "> " + _t("ghostlink.last_message", "last message") + " : " + recency, 17, PHOSPHOR_DIM, true)
 	var gap:= Control.new()
 	gap.custom_minimum_size = Vector2(0.0, _s(6.0))
 	column.add_child(gap)
@@ -524,11 +546,11 @@ func _open_feed() -> void:
 func _build_feed() -> void:
 	var header:= _card()
 	_line(header, _t("ghostlink.target", "TARGET") + " : " + _target_name().to_upper(), 24, PHOSPHOR)
-	_line(header, "> " + _t("ghostlink.thread_found", "thread found") + " : %s ↔ %s" % [_target_name().to_upper(), _other().to_upper()], 16, PHOSPHOR_DIM)
+	_line(header, "> " + _t("ghostlink.thread_found", "thread found") + " : %s ↔ %s" % [_target_name().to_upper(), _other().to_upper()], 16, PHOSPHOR_DIM, true)
 	var feed_title:= _t("ghostlink.hacked_thread", "HACKED THREAD — history · excerpts · 4 days")
 	if str(_active().get("id", "")) == "lina": feed_title = _t("ghostlink.live_thread", "NEW MESSAGES — tonight · live")
 	elif str(_active().get("feed", "")) == "tonight": feed_title = _t("ghostlink.hacked_tonight", "HACKED THREAD — tonight · excerpts")
-	_line(header, "> " + feed_title, 16, ALERT)
+	_line(header, "> " + feed_title, 16, ALERT, true)
 
 	_entries = []
 	_segment_start = -1
@@ -546,7 +568,7 @@ func _build_feed() -> void:
 		_entries.append_array(_segment_steps(segment))
 	if _segment_start < 0: _segment_start = _entries.size()
 	if live_unread:
-		_line(header, "> " + _t("ghostlink.last_message", "last message") + " : " + _t("ghostlink.just_now", "just now"), 16, ALERT)
+		_line(header, "> " + _t("ghostlink.last_message", "last message") + " : " + _t("ghostlink.just_now", "just now"), 16, ALERT, true)
 
 	_feed_scroll = UiKit.scroll(_root)
 	_feed_scroll.name = "FeedScroll"
@@ -625,6 +647,7 @@ func _render(entry: Dictionary) -> void:
 func _painter() -> GhostlinkFeed:
 	var painter: GhostlinkFeed = GhostlinkFeedScript.new()
 	painter.ui_scale = _ui_scale()
+	painter.native_design = not phone_layout
 	painter.target_profile = str(_active().get("profile", ""))
 	painter.name_of = _sender_name
 	painter.localize = _localized

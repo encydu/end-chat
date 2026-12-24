@@ -13,13 +13,13 @@ const MUTED:= Color("c9bde6")
 const THEM_BUBBLE:= Color("3a2a63")
 const ME_BUBBLE:= Color("7c4dff")
 
-static func render(parent: VBoxContainer, entry: Dictionary, s: Callable, i: Callable) -> Control:
+static func render(parent: VBoxContainer, entry: Dictionary, s: Callable, i: Callable, bubble_max: float = 560.0) -> Control:
 	var kind:= str(entry.get("type", "message"))
 	match kind:
 		"divider": return _divider(parent, entry, s, i)
 		"note": return _note(parent, entry, s, i)
 		"photo": return _photo(parent, entry, s, i)
-		_: return _message(parent, entry, s, i)
+		_: return _message(parent, entry, s, i, bubble_max)
 
 static func _font_size(value: int, i: Callable) -> int:
 	return maxi(int(i.call(float(value))), 10)
@@ -67,7 +67,7 @@ static func _divider(parent: VBoxContainer, entry: Dictionary, s: Callable, i: C
 	parent.add_child(wrap)
 	return wrap
 
-static func _message(parent: VBoxContainer, entry: Dictionary, s: Callable, i: Callable) -> Control:
+static func _message(parent: VBoxContainer, entry: Dictionary, s: Callable, i: Callable, bubble_max: float = 560.0) -> Control:
 	var side:= str(entry.get("side", "them"))
 	var row:= HBoxContainer.new()
 	row.add_theme_constant_override("separation", int(s.call(8)))
@@ -99,7 +99,7 @@ static func _message(parent: VBoxContainer, entry: Dictionary, s: Callable, i: C
 	var longest:= 0
 	for line in body_text.split("\n"):
 		longest = maxi(longest, line.length())
-	var max_w:= 560.0 if s.call(1.0) < 1.4 else 300.0
+	var max_w:= maxf(bubble_max, 80.0)
 	body.custom_minimum_size.x = s.call(clampf(float(longest) * 9.4, 80.0, max_w))
 	col.add_child(body)
 	var avatar:= _avatar(name_text, side, s, i)
