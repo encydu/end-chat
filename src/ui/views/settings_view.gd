@@ -424,7 +424,7 @@ func _add_card(parent: VBoxContainer, heading: String) -> VBoxContainer:
 		return UiKit.column(panel, 8)
 	var label:= Label.new()
 	label.text = heading
-	label.add_theme_font_size_override("font_size", _i(12))
+	label.add_theme_font_size_override("font_size", _i(13))
 	label.add_theme_color_override("font_color", ACCENT_BRIGHT)
 	parent.add_child(label)
 
@@ -592,7 +592,7 @@ func _add_desktop_appearance(parent: VBoxContainer) -> void:
 		button.custom_minimum_size = Vector2(88, 38)
 		button.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		button.toggle_mode = true
-		button.add_theme_font_size_override("font_size", 12)
+		button.add_theme_font_size_override("font_size", _i(13))
 		button.pressed.connect( func() -> void: _stage("desktop_theme", id))
 		_theme_buttons[id] = button
 		grid.add_child(button)
@@ -936,7 +936,7 @@ func _ask_skip() -> void:
 	confirm.disabled = _skip_name.strip_edges().is_empty()
 	var need:= Label.new()
 	need.text = _t("settings.skip_name_required", "Pick a first name to continue.")
-	need.add_theme_font_size_override("font_size", _i(12))
+	need.add_theme_font_size_override("font_size", _i(13))
 	need.add_theme_color_override("font_color", MUTED)
 	need.visible = confirm.disabled
 	column.add_child(need)

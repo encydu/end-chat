@@ -332,7 +332,7 @@ func _char_page(char_data: Dictionary, animate:= false) -> Control:
 	watermark.set_anchors_preset(Control.PRESET_TOP_RIGHT)
 	watermark.grow_horizontal = Control.GROW_DIRECTION_BEGIN
 	watermark.offset_right = - _s(4.0)
-	watermark.offset_top = - _s(26.0)
+	watermark.offset_top = 0.0
 	watermark.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	page.add_child(watermark)
 

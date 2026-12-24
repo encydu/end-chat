@@ -140,7 +140,7 @@ func _heading() -> Control:
 
 	var shortcuts:= Label.new()
 	shortcuts.text = _t("saves.shortcuts", "F5 quick save · F9 quick load")
-	shortcuts.add_theme_font_size_override("font_size", _i(12))
+	shortcuts.add_theme_font_size_override("font_size", _i(13))
 	shortcuts.add_theme_color_override("font_color", FAINT)
 	column.add_child(shortcuts)
 
@@ -156,7 +156,7 @@ func _heading() -> Control:
 func _section_title(text: String) -> Control:
 	var label:= Label.new()
 	label.text = text
-	label.add_theme_font_size_override("font_size", _i(12))
+	label.add_theme_font_size_override("font_size", _i(13))
 	label.add_theme_color_override("font_color", FAINT)
 	return label
 
@@ -205,8 +205,8 @@ func _make_card(slot_id: String) -> Control:
 
 	if filled:
 		text.add_child(_line(_progress_text(entry), _i(13), MUTED))
-		text.add_child(_line(_contents_text(entry), _i(12), FAINT))
-		text.add_child(_line(_stamp_text(entry), _i(12), FAINT))
+		text.add_child(_line(_contents_text(entry), _i(13), FAINT))
+		text.add_child(_line(_stamp_text(entry), _i(13), FAINT))
 	else:
 		text.add_child(_line(_t("saves.empty_help", "Free slot. Save here to keep this route aside."), _i(13), FAINT))
 

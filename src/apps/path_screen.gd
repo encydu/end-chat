@@ -465,7 +465,8 @@ func _menu_slot_rect(i: int) -> Rect2:
 	var col:= i % cols
 	var used:= cols * cw + (cols - 1) * 20.0
 	var left:= (W - used) * 0.5
-	return Rect2(left + col * (cw + 20.0), 150 + row * 572, cw, 540)
+	var slot_h:= minf(540.0, maxf(320.0, H - 150.0 - 28.0))
+	return Rect2(left + col * (cw + 20.0), 150 + row * (slot_h + 32.0), cw, slot_h)
 
 func _update_card(i: int) -> void:
 	if i < 0 or i >= _cards.size(): return
@@ -492,7 +493,7 @@ func _photo_pill(seen: int, total: int, big: bool = false) -> PanelContainer:
 	var r:= S.hbox(7)
 	p.add_child(r)
 	r.add_child(G.make("camera", 16 if big else 13, S.DIM))
-	var l:= S.label("%d / %d" % [seen, total], 15 if big else 13, S.INK, 600)
+	var l:= S.label("%d / %d" % [seen, total], (20 if big else 18) if phone else (15 if big else 13), S.INK, 600)
 	l.name = "Count"
 	r.add_child(l)
 	return p
@@ -531,7 +532,7 @@ func _menu_card(i: int) -> Dictionary:
 		card_rect = Rect2(0, 50, slot_rect.size.x, 206)
 		pr_h = 318.0
 	else:
-		card_rect = Rect2(0, 70, slot_rect.size.x, 470)
+		card_rect = Rect2(0, 70, slot_rect.size.x, slot_rect.size.y - 70.0)
 		pr_h = 560.0
 	var rad:= 30 if phone else 26
 
@@ -590,7 +591,7 @@ func _menu_card(i: int) -> Dictionary:
 			chip_row.add_child(_chip(str(card_info.name), S.route_color(str(card_info.get("color_kind", TRUNK)))))
 			col.add_child(chip_row)
 		col.add_child(S.spacer(2))
-		col.add_child(S.label(t("here").to_upper(), 11, Color(accent, 0.95), 700, 2))
+		col.add_child(S.label(t("here").to_upper(), 13, Color(accent, 0.95), 700, 2))
 		var where:= str(here_step.get("title", ""))
 		if not str((g.get("position", {}) as Dictionary).get("fork", "")).is_empty(): where = t("choice_ahead")
 		elif where.is_empty(): where = _ending_text(g)
@@ -681,7 +682,7 @@ func _menu_card(i: int) -> Dictionary:
 		hint = S.panel(Color(S.NIGHT, 0.7), 99, 10, 5, Color(accent, 0.5))
 		var open_row:= S.hbox(6)
 		hint.add_child(open_row)
-		open_row.add_child(S.label(t("open"), 12, accent.lightened(0.35), 700))
+		open_row.add_child(S.label(t("open"), 13, accent.lightened(0.35), 700))
 		open_row.add_child(G.make("arrow_right", 13, accent.lightened(0.35)))
 		hint.position = Vector2(16, card_rect.end.y - 44)
 		hint.modulate.a = 0.0
@@ -1310,12 +1311,12 @@ func _step_row(lane: Dictionary, pr: Dictionary) -> void:
 			eye.add_theme_constant_override("h_separation", 8)
 			eye.mouse_filter = Control.MOUSE_FILTER_IGNORE
 			pv.add_child(eye)
-			eye.add_child(S.label(t("here").to_upper(), 11, c.lightened(0.4), 700, 2))
+			eye.add_child(S.label(t("here").to_upper(), 13 if phone else 11, c.lightened(0.4), 700, 2))
 			if status == "locked":
-				eye.add_child(_tier_pill(tier, 11))
+				eye.add_child(_tier_pill(tier, 13 if phone else 11))
 			else:
-				eye.add_child(S.label("·", 11, S.FAINT))
-				eye.add_child(S.label((t("waiting") if status == "waiting" else t("in_progress")).to_upper(), 11, S.FAINT, 700, 2))
+				eye.add_child(S.label("·", 13 if phone else 11, S.FAINT))
+				eye.add_child(S.label((t("waiting") if status == "waiting" else t("in_progress")).to_upper(), 13 if phone else 11, S.FAINT, 700, 2))
 			pv.add_child(_title_line(S.wrap(S.label(str(s.get("title", "")), 22 if phone else 18, S.INK, 700), 2), s))
 			if status == "locked":
 				pv.add_child(S.wrap(S.label(t("reserved_here"), 13, S.DIM, 600), 2))
@@ -1341,7 +1342,7 @@ func _step_row(lane: Dictionary, pr: Dictionary) -> void:
 			meta.add_theme_constant_override("v_separation", 4)
 			meta.mouse_filter = Control.MOUSE_FILTER_IGNORE
 			v.add_child(meta)
-			if locked: meta.add_child(_tier_pill(tier, 11 if not phone else 12))
+			if locked: meta.add_child(_tier_pill(tier, 13 if phone else 11))
 			if str(s.get("status", "")) == "skipped":
 				var tag:= S.panel(Color(1, 1, 1, 0.06), 99, 8, 2)
 				tag.add_child(S.label(t("skipped"), 11, S.FAINT, 700))
