@@ -19,6 +19,11 @@ const DIM:= Color("bdb0c7")
 const AMBER:= Color("efbc7a")
 const GOOD:= Color("72d9b5")
 const BAD:= Color("f093a5")
+const DESKTOP_DESIGN_HEIGHT:= 950.0
+const DESKTOP_DESIGN_WIDTH:= 960.0
+const PHONE_UI_SCALE:= 1.90
+const UI_SCALE_MIN:= 1.0
+const UI_SCALE_MAX:= 2.1
 
 var engine: Variant
 var compact:= false
@@ -39,13 +44,22 @@ var _summary: Dictionary = {}
 var _summary_shift:= ""
 var _finishing:= false
 var _last_size:= Vector2.ZERO
+var _last_ui_scale:= 0.0
+var _page_margin: MarginContainer
+var _page: VBoxContainer
+var _top: HBoxContainer
+var _icon: TextureRect
+var _rule: ColorRect
 
 func _t(key: String, fallback: String = "") -> String:
 	return PackageState.text(key, fallback)
 
 func _ready() -> void:
+	set_meta("desktop_native_layout", true)
 	_build_shell()
 	resized.connect(_on_resized)
+	_last_size = size
+	_last_ui_scale = _ui_scale()
 	refresh()
 
 func setup(value: Variant) -> void:
@@ -53,18 +67,38 @@ func setup(value: Variant) -> void:
 	refresh()
 
 func set_compact_layout(enabled: bool) -> void:
-	if compact == enabled: return
+	var changed:= compact != enabled
 	compact = enabled
-	if is_instance_valid(_header): _header.add_theme_font_size_override("font_size", _pixel(27))
-	if is_instance_valid(_streak): _streak.add_theme_font_size_override("font_size", _pixel(12))
-	refresh()
+	_last_size = size
+	_last_ui_scale = _ui_scale()
+	_apply_shell_metrics()
+	_apply_font_overrides()
+	if changed: refresh()
+
+func _apply_font_overrides() -> void:
+	if is_instance_valid(_header): _header.add_theme_font_size_override("font_size", _font_size(27))
+	if is_instance_valid(_streak): _streak.add_theme_font_size_override("font_size", _font_size(12))
+
+func _apply_shell_metrics() -> void:
+	if is_instance_valid(_page_margin): _add_margins(_page_margin, _design(24))
+	if is_instance_valid(_page): _page.add_theme_constant_override("separation", _pixel(14))
+	if is_instance_valid(_top): _top.add_theme_constant_override("separation", _pixel(12))
+	if is_instance_valid(_icon): _icon.custom_minimum_size = Vector2(_pixel(48), _pixel(48))
+	if is_instance_valid(_rule): _rule.custom_minimum_size.y = maxf(1.0, float(_design(1)))
+	if is_instance_valid(_content): _content.add_theme_constant_override("separation", _pixel(12))
 
 func _on_resized() -> void:
-	if _last_size != Vector2.ZERO and (_last_size.x < 930.0) != (size.x < 930.0):
-		_last_size = size
-		refresh()
-	else:
-		_last_size = size
+	if size.x <= 0.0 or size.y <= 0.0: return
+	var current_scale:= _ui_scale()
+	var unmeasured:= _last_size == Vector2.ZERO
+	var breakpoint_changed:= not unmeasured and (_last_size.x < 930.0) != (size.x < 930.0)
+	var scale_changed:= absf(_last_ui_scale - current_scale) > 0.001
+	_last_size = size
+	if not unmeasured and not breakpoint_changed and not scale_changed: return
+	_last_ui_scale = current_scale
+	_apply_shell_metrics()
+	_apply_font_overrides()
+	refresh()
 
 func _device() -> String:
 	if get_tree() != null:
@@ -78,44 +112,44 @@ func _build_shell() -> void:
 	background.color = BG
 	background.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	add_child(background)
-	var margin:= MarginContainer.new()
-	margin.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-	_add_margins(margin, 24)
-	add_child(margin)
-	var page:= VBoxContainer.new()
-	page.name = "PackagePage"
-	page.add_theme_constant_override("separation", _pixel(14))
-	margin.add_child(page)
-	var top:= HBoxContainer.new()
-	top.add_theme_constant_override("separation", _pixel(12))
-	page.add_child(top)
+	_page_margin = MarginContainer.new()
+	_page_margin.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	_add_margins(_page_margin, _design(24))
+	add_child(_page_margin)
+	_page = VBoxContainer.new()
+	_page.name = "PackagePage"
+	_page.add_theme_constant_override("separation", _pixel(14))
+	_page_margin.add_child(_page)
+	_top = HBoxContainer.new()
+	_top.add_theme_constant_override("separation", _pixel(12))
+	_page.add_child(_top)
 	var titles:= VBoxContainer.new()
 	titles.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	top.add_child(titles)
-	var icon:= TextureRect.new()
-	icon.texture = load("res://assets/ui/icons/package_inspector.svg") as Texture2D
-	icon.custom_minimum_size = Vector2(_pixel(48), _pixel(48))
-	icon.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
-	icon.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
-	icon.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	titles.add_child(icon)
-	_header = _label(_t("packages.title", "Lobby Parcels"), 27, TEXT, true)
+	_top.add_child(titles)
+	_icon = TextureRect.new()
+	_icon.texture = load("res://assets/ui/icons/package_inspector.svg") as Texture2D
+	_icon.custom_minimum_size = Vector2(_pixel(48), _pixel(48))
+	_icon.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	_icon.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+	_icon.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	titles.add_child(_icon)
+	_header = _label(_t("packages.title", "Lobby Parcels"), _raw_font(27), TEXT, true)
 	_header.name = "PackagesTitle"
 	titles.add_child(_header)
-	_streak = _label("", 12, AMBER)
+	_streak = _label("", _raw_font(12), AMBER)
 	_streak.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
 	_streak.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	_streak.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	top.add_child(_streak)
-	var rule:= ColorRect.new()
-	rule.color = BORDER
-	rule.custom_minimum_size.y = 1
-	page.add_child(rule)
+	_top.add_child(_streak)
+	_rule = ColorRect.new()
+	_rule.color = BORDER
+	_rule.custom_minimum_size.y = maxf(1.0, float(_design(1)))
+	_page.add_child(_rule)
 	_content = VBoxContainer.new()
 	_content.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	_content.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	_content.add_theme_constant_override("separation", _pixel(12))
-	page.add_child(_content)
+	_page.add_child(_content)
 
 func refresh() -> void:
 	if _content == null: return
@@ -154,9 +188,9 @@ func _show_hub() -> void:
 	_clear_content()
 	var intro:= UiKit.row(_content, _pixel(10), true)
 	var words:= UiKit.column(intro, _pixel(5), true, true)
-	words.add_child(_label(_t("packages.welcome_title", "Every parcel tells two stories."), 22, TEXT, true))
-	words.add_child(_label(_t("packages.welcome_body", "Inspect the evidence. Choose the right room. Report anything you can't trust."), 14, DIM))
-	var shifts_label:= _label(_t("packages.shift.heading", "YOUR SHIFTS"), 12, AMBER, true)
+	words.add_child(_label(_t("packages.welcome_title", "Every parcel tells two stories."), _raw_font(22), TEXT, true))
+	words.add_child(_label(_t("packages.welcome_body", "Inspect the evidence. Choose the right room. Report anything you can't trust."), _raw_font(14), DIM))
+	var shifts_label:= _label(_t("packages.shift.heading", "YOUR SHIFTS"), _raw_font(12 if compact else 16), AMBER, true)
 	_content.add_child(shifts_label)
 	var scroll:= _scroll(_content)
 	var list:= VBoxContainer.new()
@@ -175,7 +209,7 @@ func _show_hub() -> void:
 		title_box.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		row.add_child(title_box)
 		title_box.add_child(_label(_t(str(definition.title_key)), _font_size(19), TEXT if unlocked else DIM, true))
-		title_box.add_child(_label(_t(str(definition.description_key)), _font_size(13), DIM))
+		title_box.add_child(_label(_t(str(definition.description_key)), _body_font(), DIM))
 		var best:= PackageState.best_for(_device(), shift_id)
 		var status:= _t("packages.shift.unplayed", "Not played yet")
 		if active_id == shift_id:
@@ -224,13 +258,13 @@ func _show_play(animate: bool = true) -> void:
 	_clear_content()
 	var progress_row:= HBoxContainer.new()
 	_content.add_child(progress_row)
-	_progress = _label(_t("packages.progress", "Package {current}/{total}").replace("{current}", str(int(view.index) + 1)).replace("{total}", str(view.count)), 18, TEXT, true)
+	_progress = _label(_t("packages.progress", "Package {current}/{total}").replace("{current}", str(int(view.index) + 1)).replace("{total}", str(view.count)), _raw_font(18), TEXT, true)
 	_progress.name = "PackageProgress"
 	progress_row.add_child(_progress)
 	var space:= Control.new()
 	space.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	progress_row.add_child(space)
-	progress_row.add_child(_label(_t("packages.six_parcels", "Six decisions · no timer"), 12, DIM))
+	progress_row.add_child(_label(_t("packages.six_parcels", "Six decisions · no timer"), _raw_font(12), DIM))
 	var scroll:= _scroll(_content)
 	var stacked: bool = compact or (size.x > 0.0 and size.x < 930.0)
 	var columns: Container = VBoxContainer.new() if stacked else HBoxContainer.new()
@@ -268,21 +302,24 @@ func _build_parcel(parent: Container, view: Dictionary) -> void:
 	_card.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	_card.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	_card.compact = compact
+	if not compact:
+		_card.ui_scale = _ui_scale()
+		_card.font_scale = _ui_scale()
 	_card.set_package(entry)
 	_card.flipped = bool(_flips.get(str(entry.id), false))
 	_card.flipped_changed.connect(func(value: bool): _flips[str(entry.id)] = value)
 	card_panel.add_child(_card)
 	if not str(entry.tutorial_key).is_empty():
 		var tutorial:= _panel(parent, Color("2d2731"), Color("6f5273"), _pixel(8))
-		var heading:= _label(_t("packages.tutorial.heading", "LOBBY GUIDE"), _font_size(11), AMBER, true)
+		var heading:= _label(_t("packages.tutorial.heading", "LOBBY GUIDE"), _section_font(11), AMBER, true)
 		tutorial.add_child(heading)
-		tutorial.add_child(_label(_t(str(entry.tutorial_key)), _font_size(13), TEXT))
+		tutorial.add_child(_label(_t(str(entry.tutorial_key)), _body_font(), TEXT))
 	var flip:= _button(_t("packages.card.flip", "Flip parcel"), Color("443249"), func(): _card.flip_side(), "FlipParcel", false)
 	parent.add_child(flip)
 
 func _build_tools(parent: Container, view: Dictionary) -> void:
 	var panel:= _panel(parent, PANEL, BORDER, _pixel(10))
-	panel.add_child(_label(_t("packages.tool.heading", "INSPECT"), _font_size(12), AMBER, true))
+	panel.add_child(_label(_t("packages.tool.heading", "INSPECT"), _section_font(12), AMBER, true))
 	var grid:= GridContainer.new()
 	grid.columns = 1 if _is_phone() else 3
 	grid.add_theme_constant_override("h_separation", _pixel(12))
@@ -292,6 +329,9 @@ func _build_tools(parent: Container, view: Dictionary) -> void:
 		var used: bool = view.used_tools.has(id)
 		var text:= ("✓ " if used else "") + _t("packages.tool." + id, id.capitalize())
 		var button:= _button(text, Color("34594f") if used else Color("393047"), func(): _use_tool(id), "Tool_" + id, false)
+		if not compact:
+			button.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+			button.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		button.tooltip_text = _t("packages.tool." + id + "_hint", "Inspect")
 		grid.add_child(button)
 		_tools[id] = button
@@ -308,7 +348,7 @@ func _use_tool(tool_id: String) -> void:
 
 func _add_tool_results(parent: Container, view: Dictionary) -> void:
 	var result:= _panel(parent, INSET, Color("354941"), _pixel(9))
-	result.add_child(_label(_t("packages.evidence.heading", "EVIDENCE"), _font_size(11), GOOD, true))
+	result.add_child(_label(_t("packages.evidence.heading", "EVIDENCE"), _section_font(11), GOOD, true))
 	var results: Dictionary = view.tool_results
 	if results.has("scan"):
 		var data: Dictionary = results.scan
@@ -325,21 +365,21 @@ func _add_tool_results(parent: Container, view: Dictionary) -> void:
 		_fact(result, _t("packages.weight.difference", "Difference"), "%+.2f kg" % float(data.difference), within)
 	if results.has("wrap"):
 		var data: Dictionary = results.wrap
-		result.add_child(_label(_t(str(data.condition_key)), _font_size(13), TEXT))
+		result.add_child(_label(_t(str(data.condition_key)), _body_font(), TEXT))
 		var seal:= _t("packages.wrap.seal_intact", "Seal appears untouched")
 		if bool(data.tampered): seal = _t("packages.wrap.seal_breached", "Evidence of re-taping")
 		_fact(result, _t("packages.wrap.seal", "Seal check"), seal, not bool(data.tampered))
 
 func _fact(parent: Container, title: String, value: String, good: Variant = null) -> void:
-	var label:= _label(title, _font_size(10), DIM)
+	var label:= _label(title, _font_size(10 if compact else 12), DIM)
 	parent.add_child(label)
 	var color:= TEXT
 	if good is bool: color = GOOD if good else AMBER
-	parent.add_child(_label(value, _font_size(13), color))
+	parent.add_child(_label(value, _body_font(), color))
 
 func _build_destination(parent: Container, view: Dictionary) -> void:
 	var panel:= _panel(parent, PANEL, BORDER, _pixel(10))
-	panel.add_child(_label(_t("packages.destination.heading", "DESTINATION"), _font_size(12), AMBER, true))
+	panel.add_child(_label(_t("packages.destination.heading", "DESTINATION"), _section_font(12), AMBER, true))
 	var grid:= GridContainer.new()
 	grid.columns = 5 if not compact else 2
 	grid.add_theme_constant_override("h_separation", _pixel(7))
@@ -353,7 +393,7 @@ func _build_destination(parent: Container, view: Dictionary) -> void:
 		button.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		grid.add_child(button)
 		_rooms[room] = button
-	_destination_caption = _label(_t("packages.destination.hint", "Choose a room to send safely. A report needs no destination."), _font_size(11), DIM)
+	_destination_caption = _label(_t("packages.destination.hint", "Choose a room to send safely. A report needs no destination."), _font_size(11 if compact else 12), DIM)
 	panel.add_child(_destination_caption)
 	_update_destinations(str(view.selected_room))
 
@@ -406,10 +446,9 @@ func _show_result(animate: bool = true) -> void:
 	var narrow: bool = compact or size.x < 930.0
 	var columns: Container = VBoxContainer.new() if narrow else HBoxContainer.new()
 	columns.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	if narrow:
-		var scroll:= _scroll(_content)
-		scroll.add_child(columns)
-	else: _content.add_child(columns)
+	# Native desktop layout has no shell shrink, so short windows must scroll here too.
+	var scroll:= _scroll(_content)
+	scroll.add_child(columns)
 	var left:= VBoxContainer.new()
 	left.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	columns.add_child(left)
@@ -419,6 +458,11 @@ func _show_result(animate: bool = true) -> void:
 	_card = CardScript.new()
 	_card.name = "ResultPackageCard"
 	_card.custom_minimum_size = Vector2(_pixel(220), _pixel(245))
+	if not compact:
+		_card.custom_minimum_size = Vector2(_pixel(360), _pixel(420))
+		_card.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
+		_card.ui_scale = _ui_scale()
+		_card.font_scale = _ui_scale()
 	_card.set_package(entry)
 	_card.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	left.add_child(_card)
@@ -430,13 +474,13 @@ func _show_result(animate: bool = true) -> void:
 	_outcome(outcomes, _t("packages.result.destination", "Destination"), bool(result.route_ok), bool(result.route_ignored))
 	_outcome(outcomes, _t("packages.result.safety", "Safety decision"), bool(result.security_ok), false)
 	var explanation:= _panel(right, INSET, BORDER, _pixel(12))
-	explanation.add_child(_label(_t("packages.result.reason_heading", "Why the answer makes sense"), _font_size(12), AMBER, true))
-	explanation.add_child(_label(_t(str(result.reason_key)), _font_size(13), TEXT))
+	explanation.add_child(_label(_t("packages.result.reason_heading", "Why the answer makes sense"), _section_font(12), AMBER, true))
+	explanation.add_child(_label(_t(str(result.reason_key)), _body_font(), TEXT))
 	var comment_key:= str(result.get("comment_key", ""))
 	if not comment_key.is_empty():
 		var resident:= _resident_by_id(str(result.get("comment_resident_id", "")))
-		explanation.add_child(_label(_t("packages.result.comment", "{name} says").replace("{name}", _resident_name(resident)), _font_size(12), AMBER, true))
-		explanation.add_child(_label("“" + _t(comment_key) + "”", _font_size(13), DIM))
+		explanation.add_child(_label(_t("packages.result.comment", "{name} says").replace("{name}", _resident_name(resident)), _section_font(12), AMBER, true))
+		explanation.add_child(_label("“" + _t(comment_key) + "”", _body_font(), DIM))
 	var next_text:= _t("packages.action.next", "Next parcel")
 	if int(view.index) == int(view.count) - 1: next_text = _t("packages.action.finish", "Finish shift")
 	var next:= _button(next_text, AMBER, _next_step, "NextPackage")
@@ -450,12 +494,12 @@ func _outcome(parent: Container, title: String, correct: bool, ignored: bool) ->
 	var row:= HBoxContainer.new()
 	row.add_theme_constant_override("separation", _pixel(8))
 	parent.add_child(row)
-	var title_label:= _label(title, _font_size(13), DIM)
+	var title_label:= _label(title, _body_font(), DIM)
 	title_label.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	row.add_child(title_label)
 	var status:= _t("packages.result.correct", "Correct") if correct else _t("packages.result.wrong", "Wrong")
 	if ignored: status = _t("packages.result.no_room", "Not needed")
-	row.add_child(_label(status, _font_size(13), GOOD if correct else BAD, true))
+	row.add_child(_label(status, _body_font(), GOOD if correct else BAD, true))
 
 func _next_step() -> void:
 	if _finishing: return
@@ -506,7 +550,7 @@ func _show_summary() -> void:
 	hero_container.custom_minimum_size.x = 0 if narrow else _pixel(310)
 	hero_container.size_flags_horizontal = Control.SIZE_EXPAND_FILL if narrow else Control.SIZE_FILL
 	hero.add_child(_label(_t("packages.shift.complete_body", "Your desk is clear."), _font_size(18), TEXT, true))
-	hero.add_child(_label(str(_summary.grade), 82 if compact else 64, AMBER, true))
+	hero.add_child(_label(str(_summary.grade), _raw_font(82 if compact else 64), AMBER, true))
 	hero.add_child(_label(str(int(_summary.accuracy)) + "%", _font_size(22), TEXT, true))
 	var details:= VBoxContainer.new()
 	details.add_theme_constant_override("separation", _pixel(12))
@@ -518,7 +562,7 @@ func _show_summary() -> void:
 	_fact(details, _t("packages.summary.safety", "Correct safety calls"), "%d / %d" % [int(_summary.security_correct), int(_summary.package_count)])
 	var bonus:= _t("packages.summary.reward", "One-time shift bonus · €{amount}")
 	details.add_child(_label(bonus.replace("{amount}", "%.2f" % float(_summary.bonus)), _font_size(15), GOOD, true))
-	details.add_child(_label(_t("packages.summary.replay_hint", "Celebrate the result, then replay to improve your grade. A repeat shift never pays twice."), _font_size(12), DIM))
+	details.add_child(_label(_t("packages.summary.replay_hint", "Celebrate the result, then replay to improve your grade. A repeat shift never pays twice."), _body_font(), DIM))
 	var buttons:= HBoxContainer.new()
 	buttons.add_theme_constant_override("separation", _pixel(10))
 	details.add_child(buttons)
@@ -539,11 +583,36 @@ func _resident_name(resident: Dictionary) -> String:
 func _is_phone() -> bool:
 	return compact or size.x < 730.0
 
+func _ui_scale() -> float:
+	if compact: return PHONE_UI_SCALE
+	if size.x <= 0.0 or size.y <= 0.0: return UI_SCALE_MIN
+	var by_height:= size.y / DESKTOP_DESIGN_HEIGHT
+	var by_width:= size.x / DESKTOP_DESIGN_WIDTH
+	return clampf(minf(by_height, by_width), UI_SCALE_MIN, UI_SCALE_MAX)
+
 func _font_size(base: int) -> int:
-	return _pixel(base)
+	return int(round(float(base) * _ui_scale()))
+
+# Desktop floors from the legibility audit (body >= 13, section heading >= 16).
+# Phone compact keeps its 1.90x design sizes unchanged.
+func _body_font() -> int:
+	return _font_size(13 if compact else 14)
+
+func _section_font(phone_base: int) -> int:
+	return _font_size(phone_base if compact else 16)
 
 func _pixel(value: int) -> int:
-	return int(round(value * (1.90 if compact else 1.0)))
+	return int(round(float(value) * _ui_scale()))
+
+# Raw literals: phone keeps them untouched (as before), desktop scales them with the pane.
+func _raw_font(base: int) -> int:
+	if compact: return base
+	return int(round(float(base) * _ui_scale()))
+
+# Literal shell sizes: phone stays at the old raw value, desktop scales with the pane.
+func _design(value: int) -> int:
+	if compact or value <= 0: return value
+	return int(round(float(value) * _ui_scale()))
 
 func _clear_content() -> void:
 	UiKit.clear(_content)
@@ -582,8 +651,8 @@ func _style(color: Color, border: Color, radius: int = 12, border_width: int = 1
 	var style:= StyleBoxFlat.new()
 	style.bg_color = color
 	style.border_color = border
-	style.set_border_width_all(border_width)
-	style.set_corner_radius_all(radius)
+	style.set_border_width_all(_design(border_width))
+	style.set_corner_radius_all(_design(radius))
 	style.content_margin_left = _pixel(10)
 	style.content_margin_right = _pixel(10)
 	style.content_margin_top = _pixel(10)
@@ -611,7 +680,7 @@ func _button(value: String, color: Color, callback: Callable, tag: String, empha
 	button.custom_minimum_size = Vector2(0, _pixel(46))
 	button.mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND
 	button.focus_mode = Control.FOCUS_ALL
-	button.add_theme_font_size_override("font_size", _font_size(13 if compact else 12))
+	button.add_theme_font_size_override("font_size", _font_size(13 if compact else 14))
 	button.add_theme_constant_override("outline_size", 0)
 	_style_button(button, color, emphasis)
 	button.pressed.connect(callback)
