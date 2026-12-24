@@ -14,6 +14,7 @@ const THEM:= Color("0f1d16")
 const HER:= Color("14301f")
 
 var ui_scale:= 1.0
+var native_design:= false
 
 var target_profile:= ""
 
@@ -48,6 +49,12 @@ func _s(value: float) -> float:
 func _i(value: int) -> int:
 	return int(round(float(value) * ui_scale))
 
+# Desktop native: caption 12/13 -> 14, body 15 -> 16. Phone memakai px aslinya.
+const NATIVE_FONT:= {12: 14, 13: 14, 15: 16}
+
+func _font(value: int) -> int:
+	return _i(int(NATIVE_FONT.get(value, value)) if native_design else value)
+
 func mono() -> SystemFont:
 	var font:= SystemFont.new()
 	font.font_names = PackedStringArray(["Menlo", "Consolas", "DejaVu Sans Mono", "monospace"])
@@ -57,7 +64,7 @@ func line(parent: Node, text: String, size: int, color: Color) -> Label:
 	var label:= Label.new()
 	label.text = text
 	label.add_theme_font_override("font", mono())
-	label.add_theme_font_size_override("font_size", _i(size))
+	label.add_theme_font_size_override("font_size", _font(size))
 	label.add_theme_color_override("font_color", color)
 	parent.add_child(label)
 	return label
@@ -119,7 +126,7 @@ func thought(parent: Node, entry: Dictionary) -> Control:
 		var chain: Array[Font] = [emoji]
 		italic.fallbacks = chain
 	label.add_theme_font_override("font", italic)
-	label.add_theme_font_size_override("font_size", _i(15))
+	label.add_theme_font_size_override("font_size", _font(15))
 	label.add_theme_color_override("font_color", Color(PHOSPHOR_DIM, 0.95).lightened(0.25))
 	label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
@@ -154,7 +161,7 @@ func photo(parent: Node, entry: Dictionary) -> Control:
 	var who:= Label.new()
 	who.text = sender_name(entry).to_upper()
 	who.add_theme_font_override("font", mono())
-	who.add_theme_font_size_override("font_size", _i(12))
+	who.add_theme_font_size_override("font_size", _font(12))
 	who.add_theme_color_override("font_color", PHOSPHOR if mine else PHOSPHOR_DIM)
 	column.add_child(who)
 	var picture:= TextureRect.new()
@@ -216,7 +223,7 @@ func bubble(parent: Node, entry: Dictionary) -> Control:
 	var who:= Label.new()
 	who.text = sender_name(entry).to_upper()
 	who.add_theme_font_override("font", mono())
-	who.add_theme_font_size_override("font_size", _i(12))
+	who.add_theme_font_size_override("font_size", _font(12))
 	who.add_theme_color_override("font_color", PHOSPHOR if mine else PHOSPHOR_DIM)
 	column.add_child(who)
 	var text:= Label.new()
@@ -225,7 +232,7 @@ func bubble(parent: Node, entry: Dictionary) -> Control:
 	if text.text.length() > 38:
 		text.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 		text.custom_minimum_size = Vector2(_s(340.0), 0.0)
-	text.add_theme_font_size_override("font_size", _i(17))
+	text.add_theme_font_size_override("font_size", _font(17))
 	text.add_theme_color_override("font_color", Color("d8f5e4"))
 	column.add_child(text)
 	if not mine:
@@ -310,14 +317,14 @@ func contact(parent: Node, entry: Dictionary) -> Control:
 	var who:= Label.new()
 	who.text = sender_name(entry).to_upper()
 	who.add_theme_font_override("font", mono())
-	who.add_theme_font_size_override("font_size", _i(12))
+	who.add_theme_font_size_override("font_size", _font(12))
 	who.add_theme_color_override("font_color", PHOSPHOR if mine else PHOSPHOR_DIM)
 	column.add_child(who)
 	line(column, "📇 " + _t("ghostlink.contact_card", "contact card"), 12, PHOSPHOR_DIM)
 	var name_label:= Label.new()
 	name_label.name = "ContactName"
 	name_label.text = body(entry)
-	name_label.add_theme_font_size_override("font_size", _i(17))
+	name_label.add_theme_font_size_override("font_size", _font(17))
 	name_label.add_theme_color_override("font_color", Color("d8f5e4"))
 	column.add_child(name_label)
 	line(column, "+33 6 •• •• •• ••", 13, PHOSPHOR_DIM)

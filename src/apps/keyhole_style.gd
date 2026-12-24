@@ -141,7 +141,12 @@ static func apply_icon(button: Button, name: String, px: int, color: Color) -> v
 	if tex == null or button == null:
 		return
 	button.icon = tex
-	button.expand_icon = true
-	button.add_theme_constant_override("icon_max_width", px)
+	# expand_icon=true collapses the icon to zero width on content-sized buttons
+	# (Hint): Godot lets the icon expand instead of honouring icon_max_width.
+	# icon_max_width hanya mengecilkan ikon; kalau px lebih besar dari ukuran
+	# asli SVG, Button memakai ukuran asli (bukan px). Samakan batasnya agar
+	# lebar minimum tombol = px + teks tanpa selisih.
+	button.expand_icon = false
+	button.add_theme_constant_override("icon_max_width", mini(px, tex.get_width()))
 	for state in ["icon_normal_color", "icon_hover_color", "icon_pressed_color", "icon_focus_color", "icon_disabled_color"]:
 		button.add_theme_color_override(state, color)

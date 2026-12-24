@@ -42,8 +42,30 @@ var _battery_label: Label
 var _content_box: VBoxContainer
 var _puzzle: KeyholePuzzle
 var _scale_step:= 0
+var _width_step:= -1
 var _battery:= 68
 var _icon_tex: Texture2D
+
+func _init() -> void:
+	# Desktop native: root stretch off, 1 px physical = 1 px UI (pola PR #29).
+	set_meta("desktop_native_layout", true)
+
+# Ukuran desain desktop native (root stretch mati => design px == physical px).
+# Tiap pasangan: px desain phone -> floor desktop native (judul 26, heading 20,
+# body/tombol 16, caption 14, badge 13). Phone tetap memakai px aslinya.
+func _fs(phone_px: int, native_px: int) -> int:
+	return _i(float(native_px if not phone_layout else phone_px))
+
+# Isi feed memakai callable sendiri supaya teks bubble ikut floor native
+# (caption 12/13 -> 14, body 15 -> 16).
+func _fi(value: float) -> int:
+	var px:= value
+	if not phone_layout:
+		match int(round(value)):
+			12: px = 14.0
+			13: px = 14.0
+			15: px = 16.0
+	return _i(px)
 
 func setup(value: StoryEngine) -> void:
 	engine = value
@@ -90,10 +112,33 @@ func _ui_scale() -> float:
 
 func _on_resized() -> void:
 	var step:= roundi(_ui_scale() * 10.0)
-	if not _built or step == _scale_step: return
+	var wstep:= int(round(size.x / 40.0))
+	if not _built or (step == _scale_step and wstep == _width_step): return
 	_scale_step = step
+	_width_step = wstep
 	if _phase == "puzzle": return
 	call_deferred("_rebuild")
+
+# Desktop native: dua kolom hanya kalau sisi desain cukup lebar; di bawah itu
+# tumpuk satu kolom supaya lebar minimum kartu tidak melewati host.
+func _is_narrow() -> bool:
+	if phone_layout: return true
+	var u:= maxf(_ui_scale(), 0.1)
+	return size.x > 0.0 and size.x / u < 900.0
+
+# Lebar maksimum gelembung dalam satuan desain (dikali _s() oleh feed).
+# Dikurangi dari lebar host supaya rantai min-width (margin, padding panel,
+# inset, avatar, padding bubble) muat tanpa overflow horizontal.
+func _bubble_max() -> float:
+	if phone_layout:
+		return 300.0
+	var u:= maxf(_ui_scale(), 0.1)
+	var w_design:= size.x / u
+	if w_design <= 0.0:
+		return 560.0
+	if _is_narrow():
+		return clampf(w_design - 214.0, 160.0, 560.0)
+	return clampf(w_design - 594.0, 160.0, 560.0)
 
 func _s(value: float) -> float:
 	return value * _ui_scale()
@@ -215,6 +260,7 @@ func refresh() -> void:
 func _rebuild() -> void:
 	if not _built or _margin == null: return
 	_scale_step = roundi(_ui_scale() * 10.0)
+	_width_step = int(round(size.x / 40.0))
 	var pad:= _i(20)
 	_margin.add_theme_constant_override("margin_left", pad)
 	_margin.add_theme_constant_override("margin_right", pad)
@@ -225,11 +271,26 @@ func _rebuild() -> void:
 		child.queue_free()
 	_pick_default_selected()
 	_mark_read(_selected_packet())
-	var narrow:= phone_layout or (size.x > 0.0 and size.x / maxf(_ui_scale(), 0.1) < 760.0)
+	var narrow:= _is_narrow()
 	if narrow:
 		var col:= VBoxContainer.new()
 		col.add_theme_constant_override("separation", _i(14))
-		_margin.add_child(col)
+		col.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		# Host sempit desktop (< 900 px, mis. 504x527): satu kolom dan seluruh
+		# halaman digulir vertikal supaya panel pesan tidak terjepit ke sisa
+		# tinggi setelah header, kartu status, dan tab paket. Phone tetap
+		# seperti semula (kanvas 1080x2144 sudah memuat semuanya).
+		if phone_layout:
+			_margin.add_child(col)
+		else:
+			var page_scroll:= ScrollContainer.new()
+			page_scroll.name = "NarrowScroll"
+			page_scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+			page_scroll.vertical_scroll_mode = ScrollContainer.SCROLL_MODE_AUTO
+			page_scroll.size_flags_vertical = Control.SIZE_EXPAND_FILL
+			page_scroll.add_theme_stylebox_override("panel", StyleBoxEmpty.new())
+			_margin.add_child(page_scroll)
+			page_scroll.add_child(col)
 		_root = col
 		_build_top_header(col)
 		_build_status_card(col)
@@ -241,12 +302,23 @@ func _rebuild() -> void:
 		_margin.add_child(row)
 		_root = row
 		var sidebar:= PanelContainer.new()
-		sidebar.custom_minimum_size.x = _s(302.0)
+		sidebar.custom_minimum_size.x = _s(350.0)
+		sidebar.size_flags_vertical = Control.SIZE_EXPAND_FILL
 		sidebar.add_theme_stylebox_override("panel", _box(PANEL, _i(24), _i(18), _i(18), BORDER, 2))
 		row.add_child(sidebar)
+		# Sidebar bisa digulir vertikal: di host pendek (964x555) daftar paket,
+		# kartu aktivitas dan kartu Lucia tidak lagi mendorong panel keluar layar.
+		var side_scroll:= ScrollContainer.new()
+		side_scroll.name = "SidebarScroll"
+		side_scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+		side_scroll.vertical_scroll_mode = ScrollContainer.SCROLL_MODE_AUTO
+		side_scroll.size_flags_vertical = Control.SIZE_EXPAND_FILL
+		side_scroll.add_theme_stylebox_override("panel", StyleBoxEmpty.new())
+		sidebar.add_child(side_scroll)
 		var side_col:= VBoxContainer.new()
-		side_col.add_theme_constant_override("separation", _i(14))
-		sidebar.add_child(side_col)
+		side_col.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		side_col.add_theme_constant_override("separation", _i(12))
+		side_scroll.add_child(side_col)
 		_build_top_header(side_col)
 		_build_status_card(side_col)
 		_build_packet_list(side_col)
@@ -289,7 +361,7 @@ func _build_top_header(parent: BoxContainer) -> void:
 	row.add_child(col)
 	var title:= Label.new()
 	title.text = _t("keyhole.title", "KEYHOLE")
-	title.add_theme_font_size_override("font_size", _i(25))
+	title.add_theme_font_size_override("font_size", _fs(25, 26))
 	title.add_theme_color_override("font_color", TEXT)
 	col.add_child(title)
 	var sub_row:= HBoxContainer.new()
@@ -304,7 +376,7 @@ func _build_top_header(parent: BoxContainer) -> void:
 	sub_row.add_child(dot)
 	var sub:= Label.new()
 	sub.text = _t("keyhole.subtitle", "Mirror · Lucia's phone")
-	sub.add_theme_font_size_override("font_size", _i(11))
+	sub.add_theme_font_size_override("font_size", _fs(11, 14))
 	sub.add_theme_color_override("font_color", MUTED)
 	sub_row.add_child(sub)
 	var spring:= Control.new()
@@ -318,7 +390,7 @@ func _build_top_header(parent: BoxContainer) -> void:
 	_battery_label = Label.new()
 	_battery_label.text = "%d%%" % _battery
 	_battery_label.add_theme_font_override("font", KeyholeStyle.mono("medium"))
-	_battery_label.add_theme_font_size_override("font_size", _i(10))
+	_battery_label.add_theme_font_size_override("font_size", _fs(10, 14))
 	_battery_label.add_theme_color_override("font_color", MUTED)
 	battery_row.add_child(_battery_label)
 
@@ -334,15 +406,25 @@ func _build_status_card(parent: BoxContainer) -> void:
 	col.add_child(top)
 	top.add_child(KeyholeStyle.icon_rect("eye", _s(14.0), MUTED))
 	_suspicion_label = Label.new()
-	_suspicion_label.add_theme_font_size_override("font_size", _i(13))
+	_suspicion_label.add_theme_font_size_override("font_size", _fs(13, 16))
 	top.add_child(_suspicion_label)
 	var spring:= Control.new()
 	spring.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	top.add_child(spring)
+	# Desktop: pill status di baris sendiri karena teks terpanjang (fr 265 px
+	# @14) tidak muat di samping label kecurigaan pada sidebar 350 px. Phone
+	# tetap satu baris seperti semula supaya tata letaknya tidak bergeser.
 	_status_pill = PanelContainer.new()
-	top.add_child(_status_pill)
+	if phone_layout:
+		top.add_child(_status_pill)
+	else:
+		var pill_row:= HBoxContainer.new()
+		pill_row.alignment = BoxContainer.ALIGNMENT_END
+		col.add_child(pill_row)
+		_status_pill.size_flags_horizontal = Control.SIZE_SHRINK_END
+		pill_row.add_child(_status_pill)
 	_status_label = Label.new()
-	_status_label.add_theme_font_size_override("font_size", _i(10))
+	_status_label.add_theme_font_size_override("font_size", _fs(10, 13))
 	_status_pill.add_child(_status_label)
 	_suspicion_bar = ProgressBar.new()
 	_suspicion_bar.min_value = 0
@@ -402,7 +484,7 @@ func _build_packet_tabs(parent: BoxContainer) -> void:
 func _build_packet_list(parent: BoxContainer) -> void:
 	var label:= Label.new()
 	label.text = _t("keyhole.packets", "PACKETS")
-	label.add_theme_font_size_override("font_size", _i(11))
+	label.add_theme_font_size_override("font_size", _fs(11, 14))
 	label.add_theme_color_override("font_color", AMBER)
 	parent.add_child(label)
 	for packet in _packets:
@@ -414,7 +496,7 @@ func _build_packet_list(parent: BoxContainer) -> void:
 	if _packets.is_empty():
 		var empty:= Label.new()
 		empty.text = _t("keyhole.no_packets", "Nothing here yet.")
-		empty.add_theme_font_size_override("font_size", _i(11))
+		empty.add_theme_font_size_override("font_size", _fs(11, 14))
 		empty.add_theme_color_override("font_color", MUTED)
 		parent.add_child(empty)
 
@@ -427,7 +509,7 @@ func _build_activity_card(parent: BoxContainer) -> void:
 	card.add_child(col)
 	var head:= Label.new()
 	head.text = _t("keyhole.mirror_activity", "AKTIVITAS MIRROR")
-	head.add_theme_font_size_override("font_size", _i(10))
+	head.add_theme_font_size_override("font_size", _fs(10, 14))
 	head.add_theme_color_override("font_color", AMBER)
 	col.add_child(head)
 	var activity_rows:= [
@@ -440,7 +522,7 @@ func _build_activity_card(parent: BoxContainer) -> void:
 		col.add_child(row)
 		var k:= Label.new()
 		k.text = pair[0]
-		k.add_theme_font_size_override("font_size", _i(11))
+		k.add_theme_font_size_override("font_size", _fs(11, 14))
 		k.add_theme_color_override("font_color", MUTED)
 		row.add_child(k)
 		var spring:= Control.new()
@@ -448,7 +530,7 @@ func _build_activity_card(parent: BoxContainer) -> void:
 		row.add_child(spring)
 		var v:= Label.new()
 		v.text = pair[1]
-		v.add_theme_font_size_override("font_size", _i(11))
+		v.add_theme_font_size_override("font_size", _fs(11, 14))
 		v.add_theme_color_override("font_color", Color("d8cff2"))
 		row.add_child(v)
 
@@ -464,11 +546,15 @@ func _packet_button(packet: Dictionary, compact_tab: bool) -> Button:
 	button.add_theme_stylebox_override("normal", _box(bg, _i(18), _i(12), _i(10), border_color, 2 if selected else 1))
 	button.add_theme_stylebox_override("hover", _box(Color("453173"), _i(18), _i(12), _i(10), AMBER_DIM))
 	button.add_theme_stylebox_override("pressed", _box(Color("241842"), _i(18), _i(12), _i(10), AMBER))
-	button.custom_minimum_size.y = _s(62.0 if compact_tab else 84.0)
+	button.custom_minimum_size.y = _s(62.0 if compact_tab else 76.0)
+	# Desktop sempit (504 px): tiga tab berbagi ~149 px; rapatkan inset & tile
+	# agar judul "Messages" (97 px @20) tidak terpotong (butuh >= 97 px).
+	var tight:= compact_tab and not phone_layout and _is_narrow()
+	var edge:= _i(8) if tight else _i(10)
 	var col:= VBoxContainer.new()
 	col.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-	col.offset_left = _i(10)
-	col.offset_right = - _i(10)
+	col.offset_left = edge
+	col.offset_right = - edge
 	col.offset_top = _i(6)
 	col.offset_bottom = - _i(6)
 	col.mouse_filter = Control.MOUSE_FILTER_IGNORE
@@ -476,12 +562,12 @@ func _packet_button(packet: Dictionary, compact_tab: bool) -> Button:
 	col.alignment = BoxContainer.ALIGNMENT_CENTER
 	button.add_child(col)
 	var top_row:= HBoxContainer.new()
-	top_row.add_theme_constant_override("separation", _i(6))
+	top_row.add_theme_constant_override("separation", _i(4) if tight else _i(6))
 	top_row.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	col.add_child(top_row)
 	var icon_name:= str(KeyholeStyle.PACKET_ICONS.get(str(packet.get("app", "")), "key-round"))
 	var tile:= PanelContainer.new()
-	var tile_px:= 30.0 if compact_tab else 40.0
+	var tile_px:= 26.0 if tight else (30.0 if compact_tab else 40.0)
 	tile.custom_minimum_size = Vector2(_s(tile_px), _s(tile_px))
 	tile.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	tile.mouse_filter = Control.MOUSE_FILTER_IGNORE
@@ -499,7 +585,7 @@ func _packet_button(packet: Dictionary, compact_tab: bool) -> Button:
 	top_row.add_child(text_col)
 	var title:= Label.new()
 	title.text = str(packet.get("title", id))
-	title.add_theme_font_size_override("font_size", _i(15))
+	title.add_theme_font_size_override("font_size", _fs(15, 20))
 	title.add_theme_color_override("font_color", TEXT)
 	title.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	title.clip_text = true
@@ -510,7 +596,7 @@ func _packet_button(packet: Dictionary, compact_tab: bool) -> Button:
 		sub.text = str(packet.get("subtitle", ""))
 		sub.clip_text = true
 		sub.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
-		sub.add_theme_font_size_override("font_size", _i(11))
+		sub.add_theme_font_size_override("font_size", _fs(11, 14))
 		sub.add_theme_color_override("font_color", Color("e6dcff") if selected else MUTED)
 		sub.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		text_col.add_child(sub)
@@ -525,7 +611,7 @@ func _packet_button(packet: Dictionary, compact_tab: bool) -> Button:
 		button.add_child(badge_wrap)
 		var badge:= Label.new()
 		badge.text = str(state["label"])
-		badge.add_theme_font_size_override("font_size", _i(9))
+		badge.add_theme_font_size_override("font_size", _fs(9, 13))
 		badge.add_theme_color_override("font_color", state["color"])
 		badge.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 		badge.mouse_filter = Control.MOUSE_FILTER_IGNORE
@@ -533,7 +619,7 @@ func _packet_button(packet: Dictionary, compact_tab: bool) -> Button:
 	else:
 		var sub:= Label.new()
 		sub.text = str(state["label"])
-		sub.add_theme_font_size_override("font_size", _i(9))
+		sub.add_theme_font_size_override("font_size", _fs(9, 13))
 		sub.add_theme_color_override("font_color", state["color"])
 		sub.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		text_col.add_child(sub)
@@ -578,12 +664,12 @@ func _build_side_tip(parent: BoxContainer) -> void:
 	head.add_child(who)
 	var name_label:= Label.new()
 	name_label.text = _t("keyhole.name_lucia", "Lucia")
-	name_label.add_theme_font_size_override("font_size", _i(16))
+	name_label.add_theme_font_size_override("font_size", _fs(16, 20))
 	name_label.add_theme_color_override("font_color", TEXT)
 	who.add_child(name_label)
 	var where:= Label.new()
 	where.text = _t("keyhole.unit_active", "Unit 412 · mirror aktif")
-	where.add_theme_font_size_override("font_size", _i(11))
+	where.add_theme_font_size_override("font_size", _fs(11, 14))
 	where.add_theme_color_override("font_color", MUTED)
 	who.add_child(where)
 	var line:= ColorRect.new()
@@ -595,13 +681,13 @@ func _build_side_tip(parent: BoxContainer) -> void:
 		if _is_read(packet): read_count += 1
 	var stats:= Label.new()
 	stats.text = _t("keyhole.packets_read", "Paket terbaca  %d / %d") % [read_count, _packets.size()]
-	stats.add_theme_font_size_override("font_size", _i(12))
+	stats.add_theme_font_size_override("font_size", _fs(12, 14))
 	stats.add_theme_color_override("font_color", Color("d8cff2"))
 	col.add_child(stats)
 	var tip:= Label.new()
 	tip.text = _t("keyhole.tap_open", "Unlocked packets open instantly.")
 	tip.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	tip.add_theme_font_size_override("font_size", _i(11))
+	tip.add_theme_font_size_override("font_size", _fs(11, 14))
 	tip.add_theme_color_override("font_color", MUTED)
 	col.add_child(tip)
 
@@ -621,7 +707,7 @@ func _build_content_panel(parent: BoxContainer, narrow: bool) -> void:
 	panel.add_child(outer)
 	var packet:= _selected_packet()
 	if packet.is_empty():
-		outer.add_child(_empty_state(_t("keyhole.empty_content", "Select a packet to read."), "", "", false))
+		outer.add_child(_scroll_wrap(_empty_state(_t("keyhole.empty_content", "Select a packet to read."), "", "", false)))
 		return
 	var state:= _packet_state(packet)
 	var head:= HBoxContainer.new()
@@ -643,12 +729,12 @@ func _build_content_panel(parent: BoxContainer, narrow: bool) -> void:
 	head.add_child(titles)
 	var title:= Label.new()
 	title.text = str(packet.get("title", ""))
-	title.add_theme_font_size_override("font_size", _i(24))
+	title.add_theme_font_size_override("font_size", _fs(24, 26))
 	title.add_theme_color_override("font_color", TEXT)
 	titles.add_child(title)
 	var subtitle:= Label.new()
 	subtitle.text = str(packet.get("subtitle", ""))
-	subtitle.add_theme_font_size_override("font_size", _i(13))
+	subtitle.add_theme_font_size_override("font_size", _fs(13, 16))
 	subtitle.add_theme_color_override("font_color", MUTED)
 	titles.add_child(subtitle)
 	var head_spring:= Control.new()
@@ -660,7 +746,7 @@ func _build_content_panel(parent: BoxContainer, narrow: bool) -> void:
 	head.add_child(badge_wrap)
 	var badge:= Label.new()
 	badge.text = str(state["label"])
-	badge.add_theme_font_size_override("font_size", _i(10))
+	badge.add_theme_font_size_override("font_size", _fs(10, 13))
 	badge.add_theme_color_override("font_color", state["color"])
 	badge_wrap.add_child(badge)
 	# Banner gelap dibuang: tidak terbaca dan memakan ruang isi.
@@ -669,7 +755,7 @@ func _build_content_panel(parent: BoxContainer, narrow: bool) -> void:
 	line.custom_minimum_size.y = 2
 	outer.add_child(line)
 	if not _is_available(packet):
-		outer.add_child(_empty_state(_t("keyhole.locked_title", "Nothing here yet"), _t("keyhole.locked_until", "Nothing has reached this app yet."), "", false))
+		outer.add_child(_scroll_wrap(_empty_state(_t("keyhole.locked_title", "Nothing here yet"), _t("keyhole.locked_until", "Nothing has reached this app yet."), "", false)))
 		return
 	if not _is_unlocked(packet):
 		var body:= _empty_state(
@@ -678,7 +764,7 @@ func _build_content_panel(parent: BoxContainer, narrow: bool) -> void:
 			str(packet.get("subtitle", "")),
 			true
 		)
-		outer.add_child(body)
+		outer.add_child(_scroll_wrap(body))
 		return
 	# Flag read ditandai lebih awal di _rebuild() lewat engine.raise_flag agar
 	# badge status & penghitung "Paket terbaca" ikut terbarui dalam build yang sama.
@@ -691,6 +777,10 @@ func _state_sync_button(parent: VBoxContainer, packet: Dictionary) -> void:
 func _mount_entries(outer: VBoxContainer, packet: Dictionary) -> void:
 	var inset:= PanelContainer.new()
 	inset.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	# Desktop sempit: beri tinggi minimum agar daftar pesan tetap terbaca
+	# (halaman yang menggulir), bukan menyusut jadi garis tipis.
+	if not phone_layout and _is_narrow():
+		inset.custom_minimum_size.y = _s(300.0)
 	inset.add_theme_stylebox_override("panel", _box(Color("1d1436"), _i(20), _i(18), _i(16), BORDER_SOFT))
 	outer.add_child(inset)
 	var scroll:= ScrollContainer.new()
@@ -704,8 +794,8 @@ func _mount_entries(outer: VBoxContainer, packet: Dictionary) -> void:
 	scroll.add_child(content_box)
 	for entry in packet.get("entries", []):
 		if entry is Dictionary:
-			KeyholeFeedScript.render(content_box, entry, Callable(self, "_s"), Callable(self, "_i"))
-	KeyholeFeedScript.render(content_box, {"type": "divider", "label": _t("keyhole.pack_end", "— akhir paket —")}, Callable(self, "_s"), Callable(self, "_i"))
+			KeyholeFeedScript.render(content_box, entry, Callable(self, "_s"), Callable(self, "_fi"), _bubble_max())
+	KeyholeFeedScript.render(content_box, {"type": "divider", "label": _t("keyhole.pack_end", "— akhir paket —")}, Callable(self, "_s"), Callable(self, "_fi"), _bubble_max())
 	var composer:= PanelContainer.new()
 	composer.add_theme_stylebox_override("panel", _box(Color("241842"), _i(22), _i(16), _i(11), BORDER))
 	outer.add_child(composer)
@@ -715,8 +805,12 @@ func _mount_entries(outer: VBoxContainer, packet: Dictionary) -> void:
 	crow.add_child(KeyholeStyle.icon_rect("lock-keyhole", _s(16.0), AMBER))
 	var ctext:= Label.new()
 	ctext.text = _t("keyhole.readonly_note", "Mirror hanya-baca — tidak bisa membalas dari sini")
-	ctext.add_theme_font_size_override("font_size", _i(12))
+	ctext.add_theme_font_size_override("font_size", _fs(12, 16))
 	ctext.add_theme_color_override("font_color", MUTED)
+	# Desktop native sempit (504 px): catatan bisa melewati baris composer.
+	if not phone_layout:
+		ctext.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		ctext.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	crow.add_child(ctext)
 
 func _empty_state(title: String, desc: String, detail: String, with_sync: bool) -> Control:
@@ -733,7 +827,7 @@ func _empty_state(title: String, desc: String, detail: String, with_sync: bool) 
 	var t:= Label.new()
 	t.text = title
 	t.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	t.add_theme_font_size_override("font_size", _i(17))
+	t.add_theme_font_size_override("font_size", _fs(17, 20))
 	t.add_theme_color_override("font_color", TEXT)
 	col.add_child(t)
 	if not desc.is_empty():
@@ -741,7 +835,7 @@ func _empty_state(title: String, desc: String, detail: String, with_sync: bool) 
 		d.text = desc
 		d.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 		d.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-		d.add_theme_font_size_override("font_size", _i(12))
+		d.add_theme_font_size_override("font_size", _fs(12, 16))
 		d.add_theme_color_override("font_color", MUTED)
 		col.add_child(d)
 	if not detail.is_empty():
@@ -749,7 +843,7 @@ func _empty_state(title: String, desc: String, detail: String, with_sync: bool) 
 		dd.text = detail
 		dd.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 		dd.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-		dd.add_theme_font_size_override("font_size", _i(11))
+		dd.add_theme_font_size_override("font_size", _fs(11, 14))
 		dd.add_theme_color_override("font_color", AMBER_DIM)
 		col.add_child(dd)
 	if with_sync:
@@ -758,7 +852,7 @@ func _empty_state(title: String, desc: String, detail: String, with_sync: bool) 
 		sync.focus_mode = Control.FOCUS_NONE
 		sync.custom_minimum_size = Vector2(_s(160.0), _s(46.0))
 		sync.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
-		sync.add_theme_font_size_override("font_size", _i(14))
+		sync.add_theme_font_size_override("font_size", _fs(14, 16))
 		sync.add_theme_color_override("font_color", Color("f7f4ff"))
 		sync.add_theme_color_override("font_hover_color", Color("f7f4ff"))
 		sync.add_theme_stylebox_override("normal", _box(AMBER_DIM, _i(23), _i(16), _i(10)))
@@ -770,10 +864,23 @@ func _empty_state(title: String, desc: String, detail: String, with_sync: bool) 
 		var note:= Label.new()
 		note.text = _t("keyhole.sync_note", "Passcode required · Suspicion may rise")
 		note.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-		note.add_theme_font_size_override("font_size", _i(10))
+		note.add_theme_font_size_override("font_size", _fs(10, 14))
 		note.add_theme_color_override("font_color", MUTED)
 		col.add_child(note)
 	return center
+
+# Bungkus empty state dalam scroll vertikal: di host pendek (504x527) kolom
+# "New packet available" + Sync lebih tinggi dari panel; tanpa scroll teks
+# tergambar di luar jendela.
+func _scroll_wrap(content: Control) -> ScrollContainer:
+	var scroll:= ScrollContainer.new()
+	scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+	scroll.vertical_scroll_mode = ScrollContainer.SCROLL_MODE_AUTO
+	scroll.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	scroll.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	scroll.add_theme_stylebox_override("panel", StyleBoxEmpty.new())
+	scroll.add_child(content)
+	return scroll
 
 func _big_mark(size_px: float) -> Control:
 	var holder:= PanelContainer.new()
@@ -794,7 +901,7 @@ func _start_puzzle(packet: Dictionary) -> void:
 	_puzzle = KeyholePuzzleScript.new()
 	add_child(_puzzle)
 	_puzzle.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-	_puzzle.configure(packet, str(packet.get("title", "")), _ui_scale())
+	_puzzle.configure(packet, str(packet.get("title", "")), _ui_scale(), not phone_layout)
 	if _flag(_hint_flag(packet)):
 		_puzzle.mark_hint_taken(true)
 	_puzzle.solved.connect(func() -> void: _on_puzzle_solved(packet))
