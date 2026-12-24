@@ -34,6 +34,7 @@ var _url:= ""
 var _page:= "home"
 var _site:= ""
 var _query:= ""
+var _onezone_department:= ""
 var _back_stack: Array = []
 var _forward_stack: Array = []
 
@@ -259,6 +260,7 @@ func _build_status_bar() -> Control:
 	_status_label.custom_minimum_size = Vector2(0, 0)
 	_status_label.clip_text = true
 	_status_label.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
+	_status_label.mouse_filter = Control.MOUSE_FILTER_STOP
 	row.add_child(_status_label)
 
 	_status_message = _make_label("", 23, ACCENT)
@@ -314,6 +316,7 @@ func _start_loading() -> void:
 	_apply_progress()
 	_refresh_chrome()
 	_status_label.text = "%s %s" % [_text("browser.loading", "Loading"), str(_pending.get("url", ""))]
+	_status_label.tooltip_text = _status_label.text
 
 func _update_loading(delta: float) -> void:
 	if not _loading:
@@ -373,6 +376,8 @@ func _refresh_chrome() -> void:
 	_refresh_bookmark_bar(device_id)
 	if not _loading:
 		_status_label.text = "%s · %s" % [_url, _text("browser.loaded", "loaded")]
+		# B6: URL panjang di status bar dipotong elipsis (disengaja); tooltip menampilkan teks utuh.
+		_status_label.tooltip_text = _status_label.text
 
 func _refresh_bookmark_bar(device_id: String) -> void:
 	for child in _bookmark_bar.get_children():
@@ -924,21 +929,31 @@ func _render_onezone() -> void:
 
 	var departments:= UiKit.row(_page_root, 10)
 	for department in BrowserStateScript.get_departments():
+		var department_id:= str(department.get("id", ""))
 		var chip:= Button.new()
 		chip.text = _text(str(department.get("key", "")), str(department.get("label", "")))
 		chip.focus_mode = Control.FOCUS_NONE
 		chip.custom_minimum_size = Vector2(0, 58)
 		chip.add_theme_font_size_override("font_size", 23)
-		EndChatTheme.apply_control_button(chip)
-		chip.pressed.connect(_show_status.bind(_text("browser.onezone.empty_department", "This department is empty for now.")))
+		if department_id == _onezone_department:
+			EndChatTheme.apply_accent_button(chip, accent)
+		else:
+			EndChatTheme.apply_control_button(chip)
+		chip.pressed.connect(_select_onezone_department.bind(department_id))
 		departments.add_child(chip)
 
-	var items:= BrowserStateScript.get_items()
+	var items:= BrowserStateScript.get_items(_onezone_department)
 	if items.is_empty():
-		_page_root.add_child(_make_empty_card(
-			_text("browser.onezone.empty_title", "The shelves are empty"),
-			_text("browser.onezone.empty_body", "Onezone has not stocked anything yet. Come back when the story gives you something to buy.")
-		))
+		if _onezone_department.is_empty():
+			_page_root.add_child(_make_empty_card(
+				_text("browser.onezone.empty_title", "The shelves are empty"),
+				_text("browser.onezone.empty_body", "Onezone has not stocked anything yet. Come back when the story gives you something to buy.")
+			))
+		else:
+			_page_root.add_child(_make_empty_card(
+				_text("browser.onezone.empty_department", "This department is empty for now."),
+				""
+			))
 	else:
 		for item in items:
 			_page_root.add_child(_make_item_card(item))
@@ -962,6 +977,12 @@ func _render_onezone() -> void:
 			24,
 			TEXT_PRIMARY
 		))
+
+func _select_onezone_department(department_id: String) -> void:
+	# B6: filter departemen Onezone memakai BrowserStateScript.get_items(department_id).
+	# Klik chip yang sama sekali lagi mengembalikan daftar ke semua departemen.
+	_onezone_department = "" if _onezone_department == department_id else department_id
+	_render_page()
 
 func _make_item_card(item: Dictionary) -> Control:
 	var device_id:= DeviceDirectory.current_device_id()

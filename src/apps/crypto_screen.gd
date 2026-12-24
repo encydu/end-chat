@@ -65,6 +65,7 @@ const SCROLLBAR_WIDTH:= 20.0
 const DESIGN_FORM_WIDTH:= 900.0
 
 const TABLE_FONT_SCALE_MIN:= 0.90
+const TABLE_FIT_FONT_FLOOR:= 18
 
 const DESIGN_MARKET_WIDTH:= 540.0
 const MARKET_SCALE_MIN:= 0.62
@@ -453,9 +454,10 @@ func _build_market_rows() -> void:
 		name_label.clip_text = true
 		name_label.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
 		names.add_child(name_label)
+		# B6: saldo koin (mis. "515.6579 DGX") tidak boleh dipotong elipsis saat kolom nama
+		# menyempit di desktop_min; label membungkus ke baris kedua agar teks utuh.
 		var holding_label:= _make_label("", 21, TEXT_MUTED)
-		holding_label.clip_text = true
-		holding_label.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
+		holding_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 		names.add_child(holding_label)
 
 		var spark:= Control.new()
@@ -1052,13 +1054,16 @@ func _track_table_width(control: Control, design_width: float, design_font: int 
 	_table_widths.append({"node": control, "width": design_width, "font": design_font, "min_font": min_font, "fit_text": fit_text, "text_width": text_width})
 	_apply_table_entry(_table_widths[-1], _table_scale())
 
-func _apply_table_entry(entry: Dictionary, scale: float) -> void:
+func _apply_table_entry(entry: Dictionary, scale: float, width_override: float = 0.0) -> void:
 	var node: Control = entry.get("node", null)
 	if node == null or not is_instance_valid(node):
 		return
 	var width:= float(entry.get("width", 0.0))
+	var resolved_width:= width * scale
+	if width > 0.0 and width_override > resolved_width:
+		resolved_width = width_override
 	if width > 0.0:
-		_set_min_width(node, width * scale)
+		_set_min_width(node, resolved_width)
 	var font: int = int(entry.get("font", 0))
 	if font > 0:
 		# P1-15/P1-16: lantai TABLE_FONT_SCALE_MIN (0.90) + lantai per-entri
@@ -1070,8 +1075,8 @@ func _apply_table_entry(entry: Dictionary, scale: float) -> void:
 		if bool(entry.get("fit_text", false)) and text_width > 0.0 and width > 0.0:
 			# P1-15/P1-16: di kolom sempit (desktop_min) judul kolom tidak boleh terpotong elipsis;
 			# font diturunkan seperlunya, tidak di bawah lantai 18 (18 x 0.64 = 11.52 px >= target caption).
-			var avail:= maxf(width * scale - 0.5, 1.0)
-			resolved = clampi(int(floor(float(font) * avail / text_width)), 18, resolved)
+			var avail:= maxf(resolved_width - 0.5, 1.0)
+			resolved = clampi(int(floor(float(font) * avail / text_width)), TABLE_FIT_FONT_FLOOR, resolved)
 		node.add_theme_font_size_override("font_size", resolved)
 
 func _apply_table_widths() -> void:
@@ -1082,7 +1087,31 @@ func _apply_table_widths() -> void:
 		if node == null or not is_instance_valid(node):
 			_table_widths.remove_at(index)
 			continue
-		_apply_table_entry(entry, scale)
+	# B6: nilai uang/kuantitas tidak boleh terpotong elipsis di desktop_min. Bila lebar kolom
+	# hasil skala lebih sempit daripada teks pada lantai font 18, kolom dilebarkan seperlunya
+	# (header dan sel berbagi lebar desain yang sama supaya tetap sejajar); scroll horizontal
+	# panel bawah sudah tersedia bila totalnya melebihi viewport.
+	var required_by_width:= {}
+	for entry in _table_widths:
+		var node: Control = entry.get("node", null)
+		if node == null or (node.size_flags_horizontal & Control.SIZE_EXPAND) != 0:
+			continue
+		var width:= float(entry.get("width", 0.0))
+		if width <= 0.0 or not bool(entry.get("fit_text", false)):
+			continue
+		var text_width:= float(entry.get("text_width", 0.0))
+		var font: int = int(entry.get("font", 0))
+		if text_width <= 0.0 or font <= 0:
+			continue
+		var needed:= ceilf(text_width * float(TABLE_FIT_FONT_FLOOR) / float(font)) + 2.0
+		if needed > float(required_by_width.get(width, 0.0)):
+			required_by_width[width] = needed
+	for entry in _table_widths:
+		var node: Control = entry.get("node", null)
+		var width:= float(entry.get("width", 0.0))
+		var expand_column:= node != null and (node.size_flags_horizontal & Control.SIZE_EXPAND) != 0
+		var width_override:= float(required_by_width.get(width, 0.0)) if width > 0.0 and not expand_column else 0.0
+		_apply_table_entry(entry, scale, width_override)
 
 func _apply_market_metrics() -> void:
 	var scale:= _market_scale()
@@ -1093,6 +1122,7 @@ func _apply_market_metrics() -> void:
 		var row: Dictionary = _market_rows[key]
 		_set_min_width(row.get("values", null), MARKET_VALUES_WIDTH * scale)
 		_set_min_width(row.get("names", null), MARKET_NAME_MIN_WIDTH * scale)
+		_fit_market_holding(row.get("holding", null))
 		var badge: Control = row.get("badge", null)
 		if badge != null and is_instance_valid(badge):
 			var diameter:= maxf(MARKET_BADGE_WIDTH * scale, MARKET_BADGE_MIN_WIDTH)
@@ -1102,6 +1132,17 @@ func _apply_market_metrics() -> void:
 		if spark != null and is_instance_valid(spark):
 			spark.visible = show_spark
 			_set_min_width(spark, MARKET_SPARK_WIDTH * scale)
+
+func _fit_market_holding(control: Control) -> void:
+	var label:= control as Label
+	if label == null or not is_instance_valid(label):
+		return
+	var avail:= maxf(MARKET_NAME_MIN_WIDTH * _market_scale() - 2.0, 1.0)
+	var text_width:= _label_text_width(label, 21)
+	var resolved:= 21
+	if text_width > avail:
+		resolved = clampi(int(floor(21.0 * avail / text_width)), TABLE_FIT_FONT_FLOOR, 21)
+	label.add_theme_font_size_override("font_size", resolved)
 
 func _apply_metrics() -> void:
 	if not _built:
@@ -1364,6 +1405,7 @@ func _update_market_rows(device_id: String, currency: String) -> void:
 		else:
 			parts.append(CryptoStateScript.get_coin_symbol(coin_id))
 		row["holding"].text = " · ".join(parts)
+		_fit_market_holding(row["holding"])
 
 		row["spark"].queue_redraw()
 

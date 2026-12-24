@@ -88,7 +88,7 @@ func _ready() -> void:
 func refresh() -> void:
 	if _amount == null:
 		return
-	var font_size:= int(round(12.0 * unit))
+	var font_size:= int(round(13.0 * unit))
 	if service != null and service.linked:
 		_glyph.brightness = 1.0
 		style_gold(_amount, font_size, int(round(1.5 * unit)))
