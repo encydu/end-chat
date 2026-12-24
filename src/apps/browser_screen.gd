@@ -163,9 +163,13 @@ func _build_toolbar() -> Control:
 
 	var row:= UiKit.row(margin, 12)
 
-	var title:= _make_label(_text("browser.title", "Browser"), 26, TEXT_PRIMARY)
+	var title:= _make_label(_text("browser.title", "Browser"), 32, TEXT_PRIMARY)
 	title.name = "BrowserTitle"
 	title.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+	# P1-09/P1-12: judul boleh menyusut (elipsis); fs 32 = 20.48 px pada content_scale 0.64.
+	title.clip_text = true
+	title.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
+	_fit_label_width(title)
 	row.add_child(title)
 
 	_back_button = _make_round_button("‹", _text("browser.back", "Back"))
@@ -251,6 +255,10 @@ func _build_status_bar() -> Control:
 	_status_label = _make_label("", 23, TEXT_MUTED)
 	_status_label.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	_status_label.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+	# P0-07: URL sangat panjang (1375-1411 px) tidak boleh mendorong lebar minimum layar.
+	_status_label.custom_minimum_size = Vector2(0, 0)
+	_status_label.clip_text = true
+	_status_label.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
 	row.add_child(_status_label)
 
 	_status_message = _make_label("", 23, ACCENT)
@@ -1781,6 +1789,17 @@ func _make_empty_card(title: String, body: String) -> Control:
 	body_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	column.add_child(body_label)
 	return card
+
+func _fit_label_width(label: Label, minimum: float = 0.0) -> Label:
+	# P1-09/P1-12: clip_text pada Label menjatuhkan lebar minimum ke 1 px sehingga judul dapat
+	# diremuk oleh row; lebar teks nyata dipakai sebagai minimum agar judul tidak pernah kolaps.
+	if label == null:
+		return label
+	var font: Font = label.get_theme_font("font")
+	var font_size: int = label.get_theme_font_size("font_size")
+	var text_width:= font.get_string_size(label.text, HORIZONTAL_ALIGNMENT_LEFT, -1, font_size).x if font != null else 0.0
+	label.custom_minimum_size.x = maxf(minimum, ceilf(text_width))
+	return label
 
 func _make_label(text: String, font_size: int, color: Color) -> Label:
 	var label:= Label.new()

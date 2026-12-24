@@ -8,7 +8,8 @@ const TextCatalog = preload("res://src/services/text_catalog.gd")
 const UiPreferences = preload("res://src/services/ui_preferences.gd")
 const SitePreviewScene = preload("res://src/apps/site_preview.gd")
 
-const NARROW_WIDTH:= 1180.0
+# P0-08: harus di atas lebar logis terkecil app (windows min 980x640 -> host 964 -> 1506.25 logis).
+const NARROW_WIDTH:= 1560.0
 const BRIEF_RATIO:= 0.22
 const BRIEF_MIN_WIDTH:= 340.0
 const BRIEF_MAX_WIDTH:= 560.0

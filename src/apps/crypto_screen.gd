@@ -30,7 +30,7 @@ const SIDE_PANEL_RATIO:= 0.15
 const SIDE_PANEL_MIN_WIDTH:= 320.0
 const SIDE_PANEL_MAX_WIDTH:= 1050.0
 const TICKET_PANEL_RATIO:= 0.21
-const TICKET_PANEL_MIN_WIDTH:= 300.0
+const TICKET_PANEL_MIN_WIDTH:= 340.0
 const TICKET_PANEL_MAX_WIDTH:= 1050.0
 
 const CENTER_PANEL_MIN_WIDTH:= 720.0
@@ -64,7 +64,7 @@ const SCROLLBAR_WIDTH:= 20.0
 
 const DESIGN_FORM_WIDTH:= 900.0
 
-const TABLE_FONT_SCALE_MIN:= 0.76
+const TABLE_FONT_SCALE_MIN:= 0.90
 
 const DESIGN_MARKET_WIDTH:= 540.0
 const MARKET_SCALE_MIN:= 0.62
@@ -295,7 +295,7 @@ func _build_toolbar() -> Control:
 	margin.add_child(row)
 
 	var identity:= UiKit.column(row, 0, false, true)
-	identity.add_child(_make_label(_text("crypto.terminal", "Crypto"), 27, TEXT_PRIMARY))
+	identity.add_child(_make_label(_text("crypto.terminal", "Crypto"), 32, TEXT_PRIMARY))
 	_clock_label = _make_label("", 20, TEXT_MUTED)
 	identity.add_child(_clock_label)
 
@@ -316,8 +316,8 @@ func _build_toolbar() -> Control:
 
 	if not DisplayMode.is_phone():
 		_widget_button = _make_segment_button("")
-		_widget_button.custom_minimum_size.x = 210.0
-		_widget_button.add_theme_font_size_override("font_size", 20)
+		_widget_button.custom_minimum_size.x = 245.0
+		_widget_button.add_theme_font_size_override("font_size", 21)
 		_widget_button.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 		_widget_button.pressed.connect(_on_widget_pressed)
 		row.add_child(_widget_button)
@@ -383,11 +383,11 @@ func _build_market_panel() -> Control:
 
 		match filter_id:
 			"all":
-				button.custom_minimum_size.x = 52.0
+				button.custom_minimum_size.x = 100.0
 			"watchlist":
-				button.custom_minimum_size.x = 104.0
+				button.custom_minimum_size.x = 124.0
 			_:
-				button.custom_minimum_size.x = 112.0
+				button.custom_minimum_size.x = 140.0
 		button.pressed.connect(_on_market_filter_pressed.bind(filter_id))
 		filters.add_child(button)
 		_filter_buttons[filter_id] = button
@@ -724,8 +724,8 @@ func _build_ticket_panel() -> Control:
 		var row:= UiKit.row(summary, 12)
 		var caption:= _make_label(str(entry["label"]), 25, TEXT_MUTED)
 		caption.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-		caption.clip_text = true
-		caption.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
+		# P1-08: label ringkasan membungkus baris, bukan dipotong elipsis.
+		caption.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 		row.add_child(caption)
 
 		var value:= _make_label("—", 24, TEXT_PRIMARY)
@@ -1046,10 +1046,10 @@ func _set_min_height(control: Control, height: float) -> void:
 	if not is_equal_approx(control.custom_minimum_size.y, height):
 		control.custom_minimum_size.y = height
 
-func _track_table_width(control: Control, design_width: float, design_font: int = 0) -> void:
+func _track_table_width(control: Control, design_width: float, design_font: int = 0, min_font: int = 0, fit_text: bool = false, text_width: float = 0.0) -> void:
 	if control == null or (design_width <= 0.0 and design_font <= 0):
 		return
-	_table_widths.append({"node": control, "width": design_width, "font": design_font})
+	_table_widths.append({"node": control, "width": design_width, "font": design_font, "min_font": min_font, "fit_text": fit_text, "text_width": text_width})
 	_apply_table_entry(_table_widths[-1], _table_scale())
 
 func _apply_table_entry(entry: Dictionary, scale: float) -> void:
@@ -1061,7 +1061,18 @@ func _apply_table_entry(entry: Dictionary, scale: float) -> void:
 		_set_min_width(node, width * scale)
 	var font: int = int(entry.get("font", 0))
 	if font > 0:
-		node.add_theme_font_size_override("font_size", int(round(float(font) * maxf(scale, TABLE_FONT_SCALE_MIN))))
+		# P1-15/P1-16: lantai TABLE_FONT_SCALE_MIN (0.90) + lantai per-entri
+		# (judul kolom tabel tidak boleh turun di bawah 25 x 0.64 = 16 px).
+		var min_font: int = int(entry.get("min_font", 0))
+		var scaled: int = int(round(float(font) * maxf(scale, TABLE_FONT_SCALE_MIN)))
+		var resolved: int = maxi(min_font, scaled)
+		var text_width: float = float(entry.get("text_width", 0.0))
+		if bool(entry.get("fit_text", false)) and text_width > 0.0 and width > 0.0:
+			# P1-15/P1-16: di kolom sempit (desktop_min) judul kolom tidak boleh terpotong elipsis;
+			# font diturunkan seperlunya, tidak di bawah lantai 18 (18 x 0.64 = 11.52 px >= target caption).
+			var avail:= maxf(width * scale - 0.5, 1.0)
+			resolved = clampi(int(floor(float(font) * avail / text_width)), 18, resolved)
+		node.add_theme_font_size_override("font_size", resolved)
 
 func _apply_table_widths() -> void:
 	var scale:= _table_scale()
@@ -1601,6 +1612,7 @@ func _build_positions_table(device_id: String, currency: String) -> void:
 		_track_table_width(actions, 130.0)
 		row.add_child(actions)
 		var close_button:= _make_segment_button(_text("crypto.close_position", "Close"))
+		_fit_button_width(close_button)
 		close_button.pressed.connect(_close_position.bind(coin_id))
 		actions.add_child(close_button)
 
@@ -1612,6 +1624,7 @@ func _build_orders_table(device_id: String, currency: String) -> void:
 
 	var header:= UiKit.row(_bottom_content, 12)
 	var cancel_all:= _make_segment_button(_text("crypto.cancel_all", "Cancel all"))
+	_fit_button_width(cancel_all)
 	cancel_all.pressed.connect(_on_cancel_all_orders)
 	header.add_child(cancel_all)
 	var spacer:= Control.new()
@@ -1655,6 +1668,7 @@ func _build_orders_table(device_id: String, currency: String) -> void:
 		row.add_child(actions)
 		if status == "open":
 			var cancel:= _make_segment_button(_text("common.cancel", "Cancel"))
+			_fit_button_width(cancel)
 			cancel.pressed.connect(_on_cancel_order.bind(str(order.get("id", ""))))
 			actions.add_child(cancel)
 
@@ -1696,7 +1710,9 @@ func _build_history_table(device_id: String, currency: String) -> void:
 		))
 
 func _build_alerts_panel(device_id: String, currency: String) -> void:
-	var form:= UiKit.row(_bottom_content, 12)
+	# P0-01..05: HFlowContainer membungkus tombol ke baris berikutnya saat kolom tengah
+	# sempit (desktop_min), jadi tombol selebar teksnya tidak mendorong scroll horizontal.
+	var form:= UiKit.flow(_bottom_content, 12, 8)
 
 	var caption:= _make_label("%s %s" % [
 		_text("crypto.alert_on", "Alert on"),
@@ -1714,6 +1730,7 @@ func _build_alerts_panel(device_id: String, currency: String) -> void:
 	form.add_child(_alert_field)
 
 	var add_button:= _make_segment_button(_text("crypto.add_alert", "Add the alert"))
+	_fit_button_width(add_button)
 	add_button.pressed.connect(_on_add_alert)
 	form.add_child(add_button)
 
@@ -1755,6 +1772,7 @@ func _build_alerts_panel(device_id: String, currency: String) -> void:
 		_track_table_width(actions, 190.0)
 		row.add_child(actions)
 		var remove:= _make_segment_button(_text("crypto.remove", "Remove"))
+		_fit_button_width(remove)
 		remove.pressed.connect(_on_remove_alert.bind(str(alert.get("id", ""))))
 		actions.add_child(remove)
 
@@ -2084,18 +2102,27 @@ func _make_table_header(columns: Array) -> Control:
 			_table_design_width += float(column.get("width", 160.0))
 
 	for column in columns:
-		var label:= _make_label(str(column.get("text", "")), 23, TEXT_MUTED)
+		var label:= _make_label(str(column.get("text", "")), 25, TEXT_MUTED)
 		label.clip_text = true
 		label.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
+		var text_width:= _label_text_width(label, 25)
 		if bool(column.get("expand", false)):
 			label.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-			_track_table_width(label, TABLE_NAME_WIDTH, 23)
+			_track_table_width(label, TABLE_NAME_WIDTH, 25, 25, true, text_width)
 		else:
-			_track_table_width(label, float(column.get("width", 160.0)), 23)
+			_track_table_width(label, float(column.get("width", 160.0)), 25, 25, true, text_width)
 			label.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
 		label.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
 		row.add_child(label)
 	return row
+
+func _label_text_width(label: Label, font_size: int) -> float:
+	if label == null:
+		return 0.0
+	var font: Font = label.get_theme_font("font")
+	if font == null:
+		return 0.0
+	return font.get_string_size(label.text, HORIZONTAL_ALIGNMENT_LEFT, -1, font_size).x
 
 func _make_table_row() -> HBoxContainer:
 	var row:= HBoxContainer.new()
@@ -2113,7 +2140,10 @@ func _make_cell(text: String, width: float, color: Color = TEXT_SECONDARY, expan
 		label.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		_track_table_width(label, TABLE_NAME_WIDTH, 26)
 	else:
-		_track_table_width(label, width, 26)
+		# P1-15/P1-16: sel tabel yang tidak muat di kolom sempit (desktop_min/1366) diturunkan
+		# fontnya sampai lantai 18 (11.52 px >= target caption 11) daripada dipotong elipsis.
+		var text_width:= _label_text_width(label, 26)
+		_track_table_width(label, width, 26, 18, true, text_width)
 		label.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
 	return label
 
@@ -2136,12 +2166,26 @@ func _make_segment_button(label: String) -> Button:
 	var button:= Button.new()
 	button.text = label
 
-	button.clip_text = true
-	button.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
+	# P0-01..06/P1-05..07: clip_text membuat lebar minimum tombol jatuh ke padding stylebox (~24 px).
+	# Dengan clip_text = false, lebar teks + padding menjadi minimum tombol (label tidak pernah remuk).
+	button.clip_text = false
 	button.custom_minimum_size = Vector2(0, 58)
 	button.focus_mode = Control.FOCUS_NONE
 	button.add_theme_font_size_override("font_size", 22)
 	_style_segment(button, false)
+	return button
+
+func _fit_button_width(button: Button, minimum: float = 0.0) -> Button:
+	# P0-01..06: lebar minimum tombol diturunkan dari lebar teks + padding stylebox
+	# (bukan dari padding clip_text yang membuat tombol remuk jadi ~24 px).
+	if button == null:
+		return button
+	var style: StyleBox = button.get_theme_stylebox("normal")
+	var padding:= style.get_minimum_size().x if style != null else 0.0
+	var font: Font = button.get_theme_font("font")
+	var font_size: int = button.get_theme_font_size("font_size")
+	var text_width:= font.get_string_size(button.text, HORIZONTAL_ALIGNMENT_LEFT, -1, font_size).x if font != null else 0.0
+	button.custom_minimum_size.x = maxf(minimum, ceilf(text_width + padding))
 	return button
 
 func _style_segment(button: Button, active: bool) -> void:
