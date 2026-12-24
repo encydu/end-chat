@@ -157,7 +157,7 @@ func _build_topbar() -> Control:
 	row.add_child(search)
 
 	if not _compact:
-		var tagline:= UiKit.plain_label(_t("twerch.tagline", "Watch. Chat. Support."), _px(12), MUTED)
+		var tagline:= UiKit.plain_label(_t("twerch.tagline", "Watch. Chat. Support."), _px(13), MUTED)
 		row.add_child(tagline)
 	return bar
 
@@ -209,7 +209,7 @@ func _build_sidebar(streamers: Array) -> Control:
 		text.add_child(cat)
 		var count:= UiKit.row(null, _px(5), false, true)
 		count.add_child(_live_dot())
-		count.add_child(UiKit.plain_label(_compact_number(int(s.get("viewers", 0))), _px(12), MUTED))
+		count.add_child(UiKit.plain_label(_compact_number(int(s.get("viewers", 0))), _px(13), MUTED))
 		row.add_child(count)
 	return side
 
@@ -255,8 +255,10 @@ func _build_card(s: Dictionary) -> Control:
 	text.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	head.add_child(text)
 	text.add_child(UiKit.plain_label(str(s.get("name", "")), _px(14), INK))
-	var title:= UiKit.wrapped_label(_stream_title(s), _px(12), MUTED)
-	title.max_lines_visible = 2
+	var title:= UiKit.wrapped_label(_stream_title(s), _px(13), MUTED)
+	# 4 lines: the old cap of 2 silently dropped the 3rd line (fr/pt_br at the minimum
+	# window); anything longer is still trimmed with an ellipsis, never dropped silently.
+	title.max_lines_visible = 4
 	title.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
 	text.add_child(title)
 	text.add_child(UiKit.plain_label(_category(str(s.get("category", ""))), _px(11), PURPLE))
@@ -264,10 +266,10 @@ func _build_card(s: Dictionary) -> Control:
 	var foot:= UiKit.row(lines, _px(10), true, true)
 	var count:= int(s.get("followers", 0))
 	if id == "vera" and is_subscribed("vera"): count += 1
-	var followers:= UiKit.plain_label(_t("twerch.followers", "{n} followers").replace("{n}", _compact_number(count)), _px(12), MUTED)
+	var followers:= UiKit.plain_label(_t("twerch.followers", "{n} followers").replace("{n}", _compact_number(count)), _px(13), MUTED)
 	followers.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	foot.add_child(followers)
-	var subscribe:= UiKit.sized_button("", Vector2(_px(110), _px(32)), _px(12), Control.SIZE_SHRINK_END)
+	var subscribe:= UiKit.sized_button("", Vector2(_px(116), _px(32)), _px(13), Control.SIZE_SHRINK_END)
 	subscribe.name = "Subscribe_%s" % id
 	subscribe.pressed.connect( func() -> void: toggle_subscribe(id))
 	_style_subscribe(subscribe, id)

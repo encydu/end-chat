@@ -146,12 +146,31 @@ func _build() -> void:
 	JournalScript.write("live", "load %s" % _file, {"found": not _content.is_empty(), "root": _root,
 		"2e live ouvert": _engine != null and bool(_engine.flags.get(LIVE2_OPEN_FLAG, false))})
 	if _content.is_empty():
+		# The notice wraps, so it must live inside a container: a Label parented to this
+		# plain Control keeps the minimum height it measured at width 0 (one character
+		# per line), so the whole notice got clipped by clip_contents. A container
+		# re-fits the label to the real width, and the label only takes its text height.
+		var holder:= MarginContainer.new()
+		holder.name = "LiveMissing"
+		for side in ["left", "top", "right", "bottom"]:
+			holder.add_theme_constant_override("margin_" + side, 24)
+		add_child(holder)
+		var column:= VBoxContainer.new()
+		column.alignment = BoxContainer.ALIGNMENT_CENTER
+		column.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		column.size_flags_vertical = Control.SIZE_EXPAND_FILL
+		holder.add_child(column)
 		_missing = Label.new()
 		_missing.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 		_missing.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 		_missing.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+		_missing.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		_missing.text = _ui("livestream.missing", "This stream is for testers only. Launch the game with your tester key to download the content.")
-		add_child(_missing)
+		column.add_child(_missing)
+		# The wrapped label first measures at width 0 (one character per line); once the
+		# container gives it the real width its minimum height shrinks, so refit the holder
+		# at that moment or it keeps the stale height.
+		holder.minimum_size_changed.connect(func() -> void: _fit())
 		_fit()
 		return
 	_definition = _engine_definition(_content)
