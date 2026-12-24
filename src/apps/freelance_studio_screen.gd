@@ -445,6 +445,8 @@ func _build_chrome_bar() -> Control:
 	_address_label = _make_label("", 13, EndChatTheme.LABEL_TERTIARY)
 	_address_label.clip_text = true
 	_address_label.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
+	# B6 P2-02: elipsis URL pratinjau disengaja; tooltip menampilkan alamat lengkap.
+	_address_label.mouse_filter = Control.MOUSE_FILTER_STOP
 	pill_margin.add_child(_address_label)
 
 	return bar
@@ -466,7 +468,9 @@ func _build_picker_panel() -> Control:
 	_slot_row = HFlowContainer.new()
 	_slot_row.name = "StudioSlots"
 	_slot_row.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	_slot_row.add_theme_constant_override("h_separation", 12)
+	# B6: jarak 12 px membuat baris chip meluber ~1 px di desktop_default pt_br ("Rodapé");
+	# 8 px memberi ruang agar HFlowContainer membungkus rapi tanpa keluar layar.
+	_slot_row.add_theme_constant_override("h_separation", 8)
 	_slot_row.add_theme_constant_override("v_separation", 12)
 	slot_margin.add_child(_slot_row)
 
@@ -889,15 +893,19 @@ func _update_preview() -> void:
 	var job:= _current_job()
 	if job.is_empty():
 		_preview.configure({}, FreelanceDataScript.CATEGORY_ORDER[0])
-		if _address_label != null:
-			_address_label.text = "about:blank"
+		_set_address("about:blank")
 		return
 
 	var company:= str(job.get("company", ""))
 	_preview.configure(job.get("build", {}), str(job.get("category", "")))
 	_preview.company = company
-	if _address_label != null:
-		_address_label.text = "https://www.%s.com" % _slugify(company)
+	_set_address("https://www.%s.com" % _slugify(company))
+
+func _set_address(text: String) -> void:
+	if _address_label == null:
+		return
+	_address_label.text = text
+	_address_label.tooltip_text = text
 
 func _slugify(text: String) -> String:
 	var out:= ""
