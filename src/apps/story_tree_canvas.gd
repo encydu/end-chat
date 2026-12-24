@@ -32,6 +32,7 @@ const SELECTION_COLOR:= EndChatTheme.BLUE_TEXT
 const EDGE_CHOICE:= EndChatTheme.ORANGE
 const EDGE_ROUTE:= EndChatTheme.LABEL_QUATERNARY
 const EDGE_CONDITION:= EndChatTheme.PURPLE
+const EDGE_DAY:= EndChatTheme.INDIGO
 const EDGE_WIDTH:= 3.0
 
 const KIND_COLORS:= {
@@ -365,17 +366,22 @@ func _draw_edges() -> void:
 		if typeof(from_node) != TYPE_DICTIONARY or typeof(to_node) != TYPE_DICTIONARY:
 			continue
 
+		var from_x:= float(from_node.get("x", 0.0))
+		var to_x:= float(to_node.get("x", 0.0))
+		# Snake-band layout lets a branch run right-to-left; attach the curve on
+		# the side that faces the target so the arrow enters the card correctly.
+		var to_left:= to_x < from_x
 		var start:= Vector2(
-			float(from_node.get("x", 0.0)) + StoryMapData.NODE_WIDTH,
+			from_x + (0.0 if to_left else StoryMapData.NODE_WIDTH),
 			float(from_node.get("y", 0.0)) + StoryMapData.NODE_HEIGHT * 0.5
 		)
 		var end:= Vector2(
-			float(to_node.get("x", 0.0)),
+			to_x + (StoryMapData.NODE_WIDTH if to_left else 0.0),
 			float(to_node.get("y", 0.0)) + StoryMapData.NODE_HEIGHT * 0.5
 		)
 
 		var kind:= str(edge.get("kind", "route"))
-		var color:= EDGE_CHOICE if kind == "choice" else (EDGE_CONDITION if kind == "condition" else EDGE_ROUTE)
+		var color:= EDGE_CHOICE if kind == "choice" else (EDGE_CONDITION if kind == "condition" else (EDGE_DAY if kind == "day" else EDGE_ROUTE))
 		var highlighted:= selected_node_id != "" and (str(edge.get("from", "")) == selected_node_id or str(edge.get("to", "")) == selected_node_id)
 		if selected_node_id != "" and not highlighted:
 			color = Color(color.r, color.g, color.b, 0.28)
@@ -404,14 +410,15 @@ func _draw_edges() -> void:
 
 func _draw_branch(start: Vector2, end: Vector2, color: Color, width: float) -> void:
 	var control_distance:= maxf(absf(end.x - start.x) * 0.45, 50.0)
+	var travel:= 1.0 if end.x >= start.x else -1.0
 	var points:= PackedVector2Array()
 	var steps:= 18
 	for index in range(steps + 1):
 		var t:= float(index) / float(steps)
 		points.append(
 			start.bezier_interpolate(
-				start + Vector2(control_distance, 0.0),
-				end - Vector2(control_distance, 0.0),
+				start + Vector2(control_distance * travel, 0.0),
+				end - Vector2(control_distance * travel, 0.0),
 				end,
 				t
 			)
