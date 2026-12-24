@@ -53,11 +53,15 @@ func refresh(_animate:= false) -> void:
 		_render()
 
 func set_compact_layout(compact: bool) -> void:
+	set_meta("desktop_native_layout", not compact)
 	if phone_layout == compact:
 		return
 	phone_layout = compact
 	if _built:
 		_render()
+
+func _init() -> void:
+	set_meta("desktop_native_layout", true)
 
 func get_max_logical_width() -> float:
 	return 3600.0
@@ -210,7 +214,7 @@ func _audience_pill(audience: String, legend: bool = false) -> Control:
 	face.content_margin_top = _px(3)
 	face.content_margin_bottom = _px(3)
 	pill.add_theme_stylebox_override("panel", face)
-	var label:= UiKit.plain_label(_audience_label(audience), _px(12 if legend else 11), tint)
+	var label:= UiKit.plain_label(_audience_label(audience), _px(12), tint)
 	label.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	pill.add_child(label)
 	return pill
