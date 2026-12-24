@@ -16,7 +16,7 @@ const ICON_BUTTON:= Vector2(44.0, 46.0)
 const ICON_SIZE:= 30.0
 const INDICATOR_WIDTH_FOCUSED:= 17.0
 const INDICATOR_WIDTH_OPEN:= 7.0
-const BADGE_SIZE:= 15.0
+const BADGE_SIZE:= 18.0
 
 var _bar: PanelContainer
 var _row: HBoxContainer
@@ -222,7 +222,7 @@ func _make_app_button(app_id: String) -> Control:
 
 	var badge: CountBadge = CountBadgeScript.new()
 	badge.name = "Badge"
-	badge.configure(BADGE_SIZE, 9, OsTheme.CHROME_SOLID, Vector2(-1.0, 1.0))
+	badge.configure(BADGE_SIZE, OsTheme.FONT_TINY, OsTheme.CHROME_SOLID, Vector2(-1.0, 1.0))
 	holder.add_child(badge)
 
 	return holder

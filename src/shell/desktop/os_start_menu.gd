@@ -9,7 +9,7 @@ const StoryContext = preload("res://src/services/story_context.gd")
 
 const PANEL_SIZE:= Vector2(620.0, 600.0)
 const GRID_COLUMNS:= 6
-const TILE_SIZE:= Vector2(88.0, 88.0)
+const TILE_SIZE:= Vector2(91.0, 96.0)
 
 var _scrim: Control
 var _panel: PanelContainer
@@ -221,7 +221,9 @@ func _make_tile(app_id: String) -> Control:
 	icon.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	column.add_child(icon)
 
-	var label:= OsTheme.clipped_label(OsAppCatalog.desktop_title(app_id), OsTheme.FONT_SMALL, OsTheme.TEXT, HORIZONTAL_ALIGNMENT_CENTER)
+	var label:= OsTheme.label(OsAppCatalog.desktop_title(app_id), OsTheme.FONT_SMALL, OsTheme.TEXT, HORIZONTAL_ALIGNMENT_CENTER)
+	label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	label.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
 	label.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	column.add_child(label)
 	return button
@@ -265,7 +267,7 @@ func _make_recent_chip(app_id: String) -> Control:
 	icon.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	row.add_child(icon)
 
-	var label:= OsTheme.clipped_label(OsAppCatalog.desktop_title(app_id), OsTheme.FONT_TINY, OsTheme.TEXT)
+	var label:= OsTheme.clipped_label(OsAppCatalog.desktop_title(app_id), OsTheme.FONT_SMALL, OsTheme.TEXT)
 	label.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	row.add_child(label)
 	return button

@@ -82,7 +82,7 @@ func add_separator() -> void:
 	_column.add_child(wrapper)
 
 func add_heading(text: String) -> void:
-	var label:= OsTheme.label(text.to_upper(), OsTheme.FONT_SMALL - 1, OsTheme.TEXT_FAINT)
+	var label:= OsTheme.label(text.to_upper(), OsTheme.FONT_SMALL, OsTheme.TEXT_FAINT)
 	label.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	var wrapper:= MarginContainer.new()
 	wrapper.mouse_filter = Control.MOUSE_FILTER_IGNORE
