@@ -788,7 +788,9 @@ func _make_chip(text: String, tint: Color, with_dot: bool = false) -> Control:
 	if with_dot:
 		row.add_child(_make_dot(tint, 14.0))
 
-	var label:= _make_label(text, 13, tint)
+	# Caption floor for the 0.64 shell group: 14 design px -> 22 px -> 14.08 px on screen.
+	# (13 design px was 20 px -> 12.80 px, the only caption role below the 13 px target in the audit.)
+	var label:= _make_label(text, 14, tint)
 	label.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	row.add_child(label)
 
