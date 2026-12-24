@@ -314,7 +314,7 @@ func _choose_language(language: String) -> void:
 func _show_translation_note() -> void:
 	var card:= _base_card(
 		_t("onboarding.ai_note_title", "A note on language"),
-		_t("onboarding.ai_note_body", "END CHAT is written in English. The French, Spanish, Portuguese and Indonesian versions were translated with the help of an AI.\n\nIf a line reads oddly, tell us."))
+		_t("onboarding.ai_note_body", "The story in END CHAT is written in Indonesian. The interface is available in English, French, Spanish and Portuguese, translated with the help of an AI.\n\nIf a line reads oddly, tell us."))
 	var actions:= CenterContainer.new()
 	card.add_child(actions)
 	var go:= _button(_t("onboarding.ai_note_continue", "Continue"), func() -> void:
