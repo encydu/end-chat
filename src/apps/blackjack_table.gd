@@ -51,11 +51,12 @@ var _felt: GradientTexture2D
 var _rules: Label
 var _dealer_row: CardRow
 var _dealer_total: Label
-var _hands_box: HBoxContainer
+var _hands_box: BoxContainer
 var _hand_rows: Array[CardRow] = []
 var _bet_spots: Array[BetSpot] = []
 var _result_title: Label
 var _result_detail: Label
+var _page: MarginContainer
 var _middle: Control
 var _chip_row: Control
 var _action_row: Control
@@ -137,9 +138,9 @@ func _render() -> void:
 	_chip_buttons.clear()
 	_action_buttons.clear()
 
-	var page:= UiKit.pad(self, _i(16), _i(12), _i(16), _i(14))
-	page.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-	var column:= UiKit.column(page, _i(8), true)
+	_page = UiKit.pad(self, _i(16), _i(10), _i(16), _i(10))
+	_page.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	var column:= UiKit.column(_page, _i(6), true)
 
 	var dealer_head:= UiKit.row(column, _i(8), true)
 	dealer_head.add_child(UiKit.plain_label(_t("blackjack.dealer", "Dealer"), _i(13), FAINT))
@@ -157,17 +158,23 @@ func _render() -> void:
 	column.add_child(_spacer())
 
 	_middle = UiKit.column(column, _i(2), true)
-	_middle.custom_minimum_size.y = _s(58.0)
+	_middle.custom_minimum_size.y = _s(46.0)
 	_middle.alignment = BoxContainer.ALIGNMENT_CENTER
-	_rules = UiKit.plain_label(_rules_text(), _i(11), Color(GOLD, 0.62))
+	_rules = UiKit.wrapped_label(_rules_text(), _i(12), Color(GOLD, 0.62))
 	_rules.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	_rules.max_lines_visible = 2
+	_rules.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
 	_middle.add_child(_rules)
-	_result_title = UiKit.plain_label("", _i(17), INK)
+	_result_title = UiKit.wrapped_label("", _i(17), INK)
 	_result_title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	_result_title.max_lines_visible = 3
+	_result_title.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
 	_result_title.visible = false
 	_middle.add_child(_result_title)
-	_result_detail = UiKit.plain_label("", _i(12), DIM)
+	_result_detail = UiKit.wrapped_label("", _i(13), DIM)
 	_result_detail.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	_result_detail.max_lines_visible = 2
+	_result_detail.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
 	_result_detail.visible = false
 	_middle.add_child(_result_detail)
 
@@ -175,15 +182,15 @@ func _render() -> void:
 
 	column.add_child(_spacer())
 
-	_hands_box = UiKit.row(column, _i(10), true)
+	_hands_box = UiKit.column(column, _i(8), true) if stacked else UiKit.row(column, _i(10), true)
 	_hands_box.alignment = BoxContainer.ALIGNMENT_CENTER
 
 	var footer:= UiKit.column(column, _i(8), true)
 
 	_chip_row = UiKit.row(footer, _i(6), true)
-	_chip_row.add_child(UiKit.plain_label(_t("casino.chip", "Chip"), _i(12), FAINT))
+	_chip_row.add_child(UiKit.plain_label(_t("casino.chip", "Chip"), _i(13), FAINT))
 	for value in CHIPS:
-		var chip:= UiKit.sized_button(NovaCoinServiceScript.format_amount(value), Vector2(_s(58.0), _s(40.0)), _i(14))
+		var chip:= UiKit.sized_button(NovaCoinServiceScript.format_amount(value), Vector2(_s(58.0), _s(38.0)), _i(14))
 		chip.name = "Chip_%d" % value
 		chip.focus_mode = Control.FOCUS_ALL
 		chip.pressed.connect(_on_chip.bind(value))
@@ -199,7 +206,7 @@ func _render() -> void:
 	for entry in ACTIONS:
 		var action:= str(entry["action"])
 		var button:= UiKit.sized_button(_t(str(entry["key"]), str(entry["fallback"])),
-			Vector2(0.0, _s(44.0)), _i(15), Control.SIZE_EXPAND_FILL)
+			Vector2(0.0, _s(42.0)), _i(15), Control.SIZE_EXPAND_FILL)
 		button.name = "Action_" + action
 		button.focus_mode = Control.FOCUS_ALL
 		button.pressed.connect(_on_action.bind(action))
@@ -207,7 +214,7 @@ func _render() -> void:
 		_action_row.add_child(button)
 
 	var buttons:= UiKit.row(footer, _i(8), true)
-	_clear_button = UiKit.sized_button(_t("casino.clear", "Clear"), Vector2(_s(100.0), _s(42.0)), _i(14), Control.SIZE_EXPAND_FILL)
+	_clear_button = UiKit.sized_button(_t("casino.clear", "Clear"), Vector2(_s(100.0), _s(40.0)), _i(14), Control.SIZE_EXPAND_FILL)
 	_clear_button.name = "ClearBet"
 	_clear_button.focus_mode = Control.FOCUS_ALL
 	_clear_button.pressed.connect( func() -> void:
@@ -215,7 +222,7 @@ func _render() -> void:
 		_save_state()
 		_refresh_all())
 	buttons.add_child(_clear_button)
-	_deal_button = UiKit.sized_button(_t("blackjack.deal", "Deal"), Vector2(_s(180.0), _s(42.0)), _i(15), Control.SIZE_EXPAND_FILL)
+	_deal_button = UiKit.sized_button(_t("blackjack.deal", "Deal"), Vector2(_s(180.0), _s(40.0)), _i(15), Control.SIZE_EXPAND_FILL)
 	_deal_button.name = "DealButton"
 	_deal_button.focus_mode = Control.FOCUS_ALL
 	_deal_button.size_flags_stretch_ratio = 2.0
@@ -239,7 +246,7 @@ func _hand_panel(index: int, count: int) -> Control:
 	var seat:= PanelContainer.new()
 	seat.name = "Seat_%d" % index
 
-	var inner:= UiKit.pad_all(seat, _i(6))
+	var inner:= UiKit.pad_all(seat, _i(4))
 
 	var spot:= BetSpotScript.new()
 	spot.name = "BetSpot_%d" % index
@@ -252,7 +259,7 @@ func _hand_panel(index: int, count: int) -> Control:
 	_hand_rows.append(row)
 	panel.add_child(seat)
 
-	var legend:= UiKit.row(panel, _i(6), true)
+	var legend:= UiKit.row(panel, _i(2), true)
 	legend.alignment = BoxContainer.ALIGNMENT_CENTER
 	var badge:= PanelContainer.new()
 	badge.name = "HandBadge_%d" % index
@@ -262,7 +269,7 @@ func _hand_panel(index: int, count: int) -> Control:
 	total.name = "HandTotal_%d" % index
 	badge.add_child(total)
 	legend.add_child(badge)
-	var bet:= UiKit.plain_label("", _i(12), DIM)
+	var bet:= UiKit.plain_label("", _i(13), DIM)
 	bet.name = "HandBet_%d" % index
 	bet.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	legend.add_child(bet)
@@ -290,7 +297,18 @@ func _refresh_all() -> void:
 	_refresh_totals()
 	_refresh_controls()
 	_refresh_history()
+	_fit_minimum()
 	queue_redraw()
+
+func _fit_minimum() -> void:
+	# The table is mounted inside a ScrollContainer: report the height its content
+	# actually needs so short desktop windows scroll the bet controls into view
+	# instead of clipping them past the window edge.
+	if _page == null or not is_instance_valid(_page) or _page.size.x <= 1.0:
+		return
+	var need:= _page.get_combined_minimum_size().y
+	if need > 1.0 and absf(custom_minimum_size.y - need) > 0.5:
+		custom_minimum_size.y = need
 
 func _sync_hands() -> void:
 	if _hands_box == null:
@@ -433,11 +451,11 @@ func _refresh_history() -> void:
 	UiKit.clear(_history_row)
 	if casino.history.is_empty():
 		return
-	_history_row.add_child(UiKit.plain_label(_t("blackjack.last", "Last hands"), _i(11), FAINT))
+	_history_row.add_child(UiKit.plain_label(_t("blackjack.last", "Last hands"), _i(12), FAINT))
 	for entry in casino.history:
 		var row: Dictionary = entry
 		var outcome:= str(row.get("outcome", ""))
-		var pill:= UiKit.plain_label(" %d " % int(row.get("total", 0)), _i(11), Color("0b1a12"))
+		var pill:= UiKit.plain_label(" %d " % int(row.get("total", 0)), _i(12), Color("0b1a12"))
 		var box:= PanelContainer.new()
 		var style:= StyleBoxFlat.new()
 		style.bg_color = _outcome_tint(outcome, PUSH)
@@ -623,8 +641,14 @@ func _on_resized() -> void:
 	_refresh_all()
 
 func _card_height() -> float:
-	var room:= size.y if size.y > 0.0 else _s(520.0)
-	return clampf(room * 0.26, _s(74.0), _s(168.0))
+	# Short windows scroll the table, so measure the visible viewport rather than
+	# the (taller) scrolling content.
+	var room:= size.y
+	if get_parent() is ScrollContainer:
+		room = (get_parent() as ScrollContainer).size.y
+	if room <= 0.0:
+		room = _s(520.0)
+	return clampf(room * 0.23, _s(74.0), _s(168.0))
 
 func _seat_style(active: bool) -> StyleBoxFlat:
 	var style:= StyleBoxFlat.new()

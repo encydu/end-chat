@@ -90,12 +90,16 @@ var _switching:= false
 var _lobby_view: Control
 var _roulette_view: Control
 var _blackjack_view: BlackjackTable
+var _blackjack_scroll: ScrollContainer
 var _games_box: Control
 var _lobby_column: Control
 var _banner_cards: Array[Control] = []
 var _title_label: Label
 var _back_button: Button
 var _switch_tween: Tween
+
+func _init() -> void:
+	set_meta("desktop_native_layout", true)
 
 func setup(value: StoryEngine) -> void:
 	engine = value
@@ -141,6 +145,7 @@ func _notification(what: int) -> void:
 		coin.refresh()
 
 func set_compact_layout(enabled: bool) -> void:
+	set_meta("desktop_native_layout", not enabled)
 	if phone_layout == enabled:
 		return
 	phone_layout = enabled
@@ -245,7 +250,7 @@ func _build() -> void:
 	NovaCoinBadgeScript.style_gold(_balance_label, _i(18), _i(2))
 	_balance_label.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	header.add_child(_balance_label)
-	_link_button = UiKit.sized_button(_t("casino.link", "Link my NovaCoins"), Vector2(0.0, _s(34.0)), _i(13))
+	_link_button = UiKit.sized_button(_t("casino.link", "Link my NovaCoins"), Vector2(0.0, _s(34.0)), _i(14))
 	_link_button.name = "LinkButton"
 	_link_button.pressed.connect(_open_link_panel)
 	header.add_child(_link_button)
@@ -348,12 +353,17 @@ func _build() -> void:
 	_spin_button.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	actions.add_child(_spin_button)
 
+	_blackjack_scroll = UiKit.scroll(games)
+	_blackjack_scroll.name = "BlackjackScroll"
+	_blackjack_scroll.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	_blackjack_scroll.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	_blackjack_view = BlackjackTableScript.new()
 	_blackjack_view.name = "BlackjackView"
 	_blackjack_view.ui_scale = _ui()
 	_blackjack_view.stacked = _stacked
-	_blackjack_view.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-	games.add_child(_blackjack_view)
+	_blackjack_view.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	_blackjack_view.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	_blackjack_scroll.add_child(_blackjack_view)
 	_blackjack_view.setup(blackjack, coin)
 
 	_show_view(_game, false)
@@ -405,10 +415,26 @@ func _make_lobby() -> Control:
 func _fit_banners() -> void:
 	if _lobby_column == null or not is_instance_valid(_lobby_column):
 		return
+	# Fit against the games area, never against the column's own rect: sizing the
+	# banners from the column makes its minimum height feed back into the room.
 	var room:= _lobby_column.size
-	if room.x <= 1.0:
+	var pad:= _s(24.0)
+	if _games_box != null and is_instance_valid(_games_box):
+		room = _games_box.size
+		if _lobby_view != null and is_instance_valid(_lobby_view):
+			pad = float(_lobby_view.get_theme_constant("margin_left"))
+	var width:= room.x - pad * 2.0
+	if width <= 1.0:
 		return
-	var height:= minf(room.x / BANNER_RATIO, maxf(room.y * 0.45, _s(120.0)))
+	var gap:= float(_lobby_column.get_theme_constant("separation"))
+	var reserved:= gap * float(maxi(_lobby_column.get_child_count() - 1, 0))
+	for child in _lobby_column.get_children():
+		if child is CasinoBanner:
+			continue
+		reserved += child.get_combined_minimum_size().y
+	var rows:= maxi(_banner_cards.size(), 1)
+	var usable:= maxf(room.y - pad * 2.0 - reserved, _s(120.0) * float(rows))
+	var height:= minf(width / BANNER_RATIO, usable / float(rows))
 	for card in _banner_cards:
 		if is_instance_valid(card):
 			card.custom_minimum_size.y = height
@@ -416,7 +442,7 @@ func _fit_banners() -> void:
 func _view_of(id: String) -> Control:
 	match id:
 		"roulette": return _roulette_view
-		"blackjack": return _blackjack_view
+		"blackjack": return _blackjack_scroll if _blackjack_scroll != null and is_instance_valid(_blackjack_scroll) else _blackjack_view
 	return _lobby_view
 
 func _select_game(id: String) -> void:
@@ -429,7 +455,7 @@ func _show_view(id: String, animate: bool) -> void:
 	var forward:= _game == "menu"
 	_game = id
 	var next:= _view_of(id)
-	for view in [_lobby_view, _roulette_view, _blackjack_view]:
+	for view in [_lobby_view, _roulette_view, _blackjack_scroll]:
 		if view == null:
 			continue
 		view.pivot_offset = view.size * 0.5
@@ -502,7 +528,7 @@ func _make_board() -> Control:
 	for v in [1, 2, 3]:
 		groups.add_child(_make_cell("column", v, _t("casino.bet_column", "Column %d") % v, FELT))
 
-	var outside:= UiKit.grid(holder, 3 if _stacked else 6, _i(4), _i(4))
+	var outside:= UiKit.grid(holder, 3, _i(4), _i(4))
 	outside.name = "Outside"
 	for entry in OUTSIDE:
 		var kind:= str(entry["type"])
@@ -517,6 +543,8 @@ func _make_board() -> Control:
 func _make_cell(kind: String, value: int, text: String, tint: Color) -> Control:
 	var key:= kind if value < 0 else "%s:%d" % [kind, value]
 	var button:= UiKit.sized_button(text, Vector2(0.0, _s(46.0)), _i(16), Control.SIZE_EXPAND_FILL)
+	button.clip_text = true
+	button.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
 	button.name = "Cell_" + key.replace(":", "_")
 	button.set_meta("key", key)
 	button.set_meta("tint", tint)
