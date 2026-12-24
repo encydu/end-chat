@@ -134,8 +134,22 @@ if not repository.load_story("lucia_pilihan_sendiri"):
 
 ### Text
 
-Stories are written in **one language: English**. There are no `_en` / `_es` / `_pt_br`
-fields in story content any more. Write straight into `body` / `label` / `title`.
+Stories have **one source language: Bahasa Indonesia**. `TextCatalog.SOURCE_LANGUAGE`
+is `"id"` in `src/services/text_catalog.gd`. Write straight into `body` / `label` /
+`title` in Indonesian.
+
+`TextCatalog.content_field(data, field)` resolves every text field:
+
+- For locale `id` (the source language), the base `body` / `label` / `title` value is
+  returned as-is. `_id` suffix fields are not read; do not duplicate the source there.
+- For any other locale (`en`, `es`, `fr`, `pt_br`), the engine looks for the optional
+  suffix field `body_<lang>`, `label_<lang>` or `title_<lang>` (for example `body_en`).
+  If that field is present and non-empty it is used; otherwise the text falls back to
+  the Indonesian source. Translation fields are optional - do not force a translation
+  pass.
+- For `body`, `label`, and `notice` titles, `content_field()` first checks the
+  `StoryLanguage` overlay (`user://story_languages`, lookup per sender + source text).
+  It keeps working as before, independently of the UI locale.
 
 Placeholders substituted at display time:
 
@@ -345,7 +359,9 @@ The Quests app must also be opened by the story:
 ```
 
 - `routes`: route name per route flag, `{ "flag_route": { "kind": "...", "name": "..." } }`.
-- `trunk`: trunk name. Plain string or per-language object.
+- `trunk`: trunk name. Plain string or per-language object. For a per-language object,
+  `PathModel.data_text()` reads the active language and falls back to the
+  `TextCatalog.SOURCE_LANGUAGE` key (`"id"`), so include an `"id"` entry as the source.
 - `titles`: step titles shown only in the Path screen.
 - `app_flags`: flags set by an **app**, not by the story. Shape
   `{"flag": {"app": "app_id", "link": "url"}}`. The Path screen uses it to know
@@ -431,7 +447,14 @@ Tiers, from `ContentAudience.AUDIENCES`:
 | `browser_sites` | `ids` | each site id visited at least once |
 | `counter` | `counter`, `min` | cumulative counter |
 
-Achievement names and descriptions are `{"en": "..."}` only — stories are English-only.
+Achievement names and descriptions are objects keyed by language code, e.g.
+`{"en": "..."}`. `Achievements._localized()` (`src/services/achievements.gd`) reads the
+active UI language, then falls back to `"en"`, then `"fr"`; the catalogue's `languages`
+list is currently `["en"]` and every existing entry defines only `en`. Achievement text
+does not go through `content_field()`, and the story source language being Indonesian
+does not require changing it. Other keys (for example `"id"`) can be added to the same
+objects because `_localized()` reads by language code - keep `"en"` filled as the
+fallback.
 
 Two measure kinds are dead code since NovaCoin went local: `novacoin_balance` returns
 `false` unconditionally, and `novacoin_linked` reads a token that no longer exists.
@@ -788,7 +811,10 @@ Real incidents, not theory.
    branches. Put important things in a block every branch passes (e.g. the day-end block).
 8. **Unknown `kind` is silently skipped.** No warning.
 9. **Changing a step `id`** breaks saved progress for existing players.
-10. **Text in any language other than English** has no place now. Stories are one language.
+10. **Story text has one source language: Bahasa Indonesia.** Write `body` / `label` /
+    `title` in Indonesian (`TextCatalog.SOURCE_LANGUAGE = "id"`). Do not put English or
+    another language in the source fields; other locales use the optional `_<lang>`
+    suffix fields (section 3) and fall back to the Indonesian source when missing.
 11. **`route` vs `activate`**: `route` moves the block, `activate` also opens the thread.
     Wrong choice = the thread never appears in the conversation list.
 12. **`clock` with `to <= from` advances the day.** It is a feature, but easy to trigger
