@@ -805,7 +805,7 @@ func _make_thread_row(thread_id: String) -> Button:
 	preview.text = _thread_preview(thread_id)
 	preview.clip_text = true
 	preview.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
-	preview.add_theme_font_size_override("font_size", _i(12))
+	preview.add_theme_font_size_override("font_size", _i(13))
 	preview.add_theme_color_override("font_color", MUTED)
 	text_column.add_child(preview)
 
@@ -2835,8 +2835,8 @@ func _apply_responsive_layout(force:= false) -> void:
 	var tool_width:= _s(44) if _responsive_narrow else _s(96)
 
 	rewind_button.custom_minimum_size = Vector2(tool_width, tool_height)
-	speed_button.custom_minimum_size = rewind_button.custom_minimum_size
-	autosend_button.custom_minimum_size = rewind_button.custom_minimum_size
+	speed_button.custom_minimum_size = Vector2(tool_width, tool_height)
+	autosend_button.custom_minimum_size = Vector2(tool_width, tool_height)
 	back_button.custom_minimum_size = Vector2(_s(44), tool_height)
 	_style_tool_button(back_button, SURFACE, INK, "")
 	var available:= float(width) - (_sidebar_panel.custom_minimum_size.x if not _responsive_compact else 0.0)
@@ -2856,6 +2856,17 @@ func _apply_responsive_layout(force:= false) -> void:
 	_refresh_speed_button()
 	_refresh_rewind_button()
 	_refresh_autosend_button()
+	# Captions differ per locale (id "Kirim otomatis" needs ~93 px at 13 px): size each
+	# tool button to its own caption so the label is never wider than the button.
+	for button in [rewind_button, speed_button, autosend_button]:
+		button.custom_minimum_size = Vector2(_tool_button_width(button, tool_width), tool_height)
+
+func _tool_button_width(button: Button, base_width: float) -> float:
+	if not button.has_meta("caption"): return base_width
+	var caption: Label = button.get_meta("caption")
+	if caption == null or not caption.visible or caption.text.is_empty(): return base_width
+	var needed:= _s(17.0) + _i(7) + _text_width(caption.text, _i(13)) + _s(12.0)
+	return maxf(base_width, ceilf(needed))
 
 func _s(value: float) -> float:
 	return value * _ui_scale

@@ -15,6 +15,13 @@ const ACCENT:= Color("ff2e88")
 const ACCENT_SOFT:= Color(1.0, 0.18, 0.533, 0.16)
 const STROKE:= Color(1, 1, 1, 0.07)
 
+# Below this width the now-playing card and the track list stack so both keep readable
+# columns instead of squeezing the track rows into a few characters.
+const STACK_BELOW:= 640.0
+const ROW_TEXT_MIN:= 120.0
+const LIST_MIN_WIDTH:= 244.0
+const NOW_COLUMN_WIDTH:= 320.0
+
 var _scale:= 1.0
 var _compact:= false
 var _built:= false
@@ -36,6 +43,7 @@ var _repeat_icon: OsIcon
 var _volume: HSlider
 var _list: VBoxContainer
 var _list_scroll: ScrollContainer
+var _list_panel: PanelContainer
 var _empty: Control
 
 var _rows: Dictionary = {}
@@ -67,6 +75,8 @@ func _ready() -> void:
 func _notification(what: int) -> void:
 	if what == NOTIFICATION_VISIBILITY_CHANGED:
 		_update_process()
+	elif what == NOTIFICATION_RESIZED:
+		_apply_layout()
 
 func _update_process() -> void:
 	set_process(_has_track and is_visible_in_tree())
@@ -114,6 +124,37 @@ func _build() -> void:
 	_now_column = _build_now_playing()
 	_split.add_child(_now_column)
 	_split.add_child(_build_list())
+	_apply_layout()
+
+func _apply_layout() -> void:
+	if _split == null: return
+	var stacked:= _compact or size.x < STACK_BELOW
+	if stacked != (_split is VBoxContainer):
+		_reorient_split(stacked)
+	if _now_column != null:
+		_now_column.size_flags_horizontal = Control.SIZE_EXPAND_FILL if stacked else Control.SIZE_FILL
+		_now_column.custom_minimum_size = Vector2(0.0, 0.0) if stacked else Vector2(NOW_COLUMN_WIDTH * _scale, 0.0)
+	if _list_panel != null:
+		_list_panel.custom_minimum_size.x = 0.0 if stacked else LIST_MIN_WIDTH * _scale
+
+# BoxContainer reads its orientation from the concrete HBox/VBox class, so swapping
+# the two columns for rows means rebuilding the container around the same children.
+func _reorient_split(stacked: bool) -> void:
+	var board:= _split.get_parent() as Container
+	if board == null: return
+	var index:= _split.get_index()
+	var next: BoxContainer = VBoxContainer.new() if stacked else HBoxContainer.new()
+	next.add_theme_constant_override("separation", int(round(16 * _scale)))
+	next.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	for child in [_now_column, _list_panel]:
+		if child == null or child.get_parent() != _split: continue
+		_split.remove_child(child)
+		next.add_child(child)
+	board.remove_child(_split)
+	_split.queue_free()
+	board.add_child(next)
+	board.move_child(next, index)
+	_split = next
 
 func _build_header() -> Control:
 	var row:= HBoxContainer.new()
@@ -141,8 +182,6 @@ func _build_now_playing() -> VBoxContainer:
 	card.add_theme_constant_override("separation", int(round(14 * _scale)))
 	if _compact:
 		card.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	else:
-		card.custom_minimum_size = Vector2(320.0, 0.0)
 
 	var panel:= PanelContainer.new()
 	panel.add_theme_stylebox_override("panel", _panel(SURFACE, int(round(16 * _scale))))
@@ -219,6 +258,7 @@ func _build_now_playing() -> VBoxContainer:
 
 func _build_list() -> Control:
 	var panel:= PanelContainer.new()
+	_list_panel = panel
 	panel.add_theme_stylebox_override("panel", _panel(SURFACE, int(round(16 * _scale))))
 	panel.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	panel.size_flags_vertical = Control.SIZE_EXPAND_FILL
@@ -343,6 +383,7 @@ func _make_row(index: int, track: Dictionary) -> Button:
 	text.add_theme_constant_override("separation", 0)
 	text.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	text.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	text.custom_minimum_size = Vector2(ROW_TEXT_MIN * _scale, 0.0)
 	row.add_child(text)
 
 	var title:= UiKit.plain_label(str(track["title"]), int(round(13 * _scale)), INK)
@@ -351,7 +392,7 @@ func _make_row(index: int, track: Dictionary) -> Button:
 	text.add_child(title)
 
 	var artist:= str(track.get("artist", ""))
-	var caption:= UiKit.plain_label(artist if not artist.is_empty() else TextCatalog.ui_text("music.unknown_artist", "Unknown artist"), int(round(11 * _scale)), FAINT)
+	var caption:= UiKit.plain_label(artist if not artist.is_empty() else TextCatalog.ui_text("music.unknown_artist", "Unknown artist"), int(round(13 * _scale)), FAINT)
 	caption.clip_text = true
 	caption.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
 	text.add_child(caption)
@@ -360,7 +401,7 @@ func _make_row(index: int, track: Dictionary) -> Button:
 	mark.visible = false
 	row.add_child(mark)
 
-	var number:= UiKit.plain_label("%d" % (index + 1), int(round(11 * _scale)), FAINT)
+	var number:= UiKit.plain_label("%d" % (index + 1), int(round(13 * _scale)), FAINT)
 	number.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	row.add_child(number)
 
