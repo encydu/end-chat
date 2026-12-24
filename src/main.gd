@@ -409,6 +409,7 @@ func _announce_message(thread_id: String, step: Dictionary) -> void:
 	})
 
 func _build_shell() -> void:
+	UiMode.apply_root_stretch()
 	Engine.set_meta("ec_phone_mode", preferences.is_phone())
 	if preferences.is_phone():
 		shell = PhoneShell.new()
@@ -833,6 +834,8 @@ func _on_mode_changed() -> void:
 	var settings_view: Variant = app_views.get("settings")
 	if settings_view is SettingsView and is_instance_valid(settings_view) and settings_view.has_method("is_restart_pending") and bool(settings_view.call("is_restart_pending")):
 		return
+	# Mode changed: update the root stretch policy before the shell is rebuilt.
+	UiMode.apply_root_stretch()
 	_shell_to_park()
 	for app_id in NATIVE_VIEWS:
 		if app_views.has(app_id):
@@ -1011,6 +1014,8 @@ func get_phone_device_rect() -> Rect2:
 	return Rect2()
 
 func _apply_startup_display() -> void:
+	# Root stretch policy is decided here, early in _ready and before the shell is built.
+	UiMode.apply_root_stretch()
 	if preferences == null or UiMode.is_handheld(): return
 	if not preferences.display_setup_done:
 		DisplayServer.window_set_mode(DisplayServer.WINDOW_MODE_WINDOWED)
