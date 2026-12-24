@@ -260,7 +260,7 @@ func _build_current(content: VBoxContainer) -> void:
 	fit_chip.name = "FitImage"
 	fit_chip.pressed.connect(set_fill.bind(false))
 	display.add_child(fit_chip)
-	info.add_child(UiKit.wrapped_label(_t("wallpaper.fill_hint", "Fill: no black bars, the image is cropped. Whole image: the entire picture, with black bars."), 12, MUTED))
+	info.add_child(UiKit.wrapped_label(_t("wallpaper.fill_hint", "Fill: no black bars, the image is cropped. Whole image: the entire picture, with black bars."), 13, MUTED))
 	var spacer_2:= Control.new()
 	spacer_2.custom_minimum_size = Vector2(0, 6)
 	info.add_child(spacer_2)
@@ -379,7 +379,7 @@ func _tile(path: String, title: String, removable: bool = false) -> Control:
 				UiPreferences.forget_wallpaper_photo(path)
 				_refresh_shells()
 				_render())
-	var name:= UiKit.wrapped_label(title, 12, INK if chosen else MUTED)
+	var name:= UiKit.wrapped_label(title, 13, INK if chosen else MUTED)
 	name.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	name.max_lines_visible = 2
 	name.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
@@ -428,9 +428,9 @@ func _thumbnail(path: String, size: Vector2, radius: float, ring: bool = false) 
 
 func _card(parent: VBoxContainer, heading: String, count: int = -1) -> VBoxContainer:
 	var head:= UiKit.row(parent, 8, true)
-	head.add_child(_label(heading, 12, ACCENT_BRIGHT))
+	head.add_child(_label(heading, 13, ACCENT_BRIGHT))
 	if count >= 0:
-		var n:= _label(str(count), 12, MUTED)
+		var n:= _label(str(count), 13, MUTED)
 		head.add_child(n)
 	var card:= PanelContainer.new()
 	card.add_theme_stylebox_override("panel", _panel(CARD, 18.0, LINE))

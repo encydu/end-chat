@@ -301,11 +301,11 @@ func _add_hero(column: VBoxContainer) -> void:
 	var percent:= int(floor(100.0 * ratio))
 	var line:= _t("percent").replace("{p}", str(percent))
 	if secrets > 0: line += "  ·  " + _t("secrets_left").replace("{n}", str(secrets))
-	text.add_child(UiKit.wrapped_label(line, _px(12), DIM))
+	text.add_child(UiKit.wrapped_label(line, _px(13), DIM))
 
 	var recent:= AchievementsScript.unlocked_ids()
 	if not recent.is_empty():
-		var last:= UiKit.wrapped_label(_t("latest").replace("{name}", AchievementsScript.name_of(str(recent.back()))), _px(12), GOLD_SOFT)
+		var last:= UiKit.wrapped_label(_t("latest").replace("{name}", AchievementsScript.name_of(str(recent.back()))), _px(13), GOLD_SOFT)
 		last.name = "Latest"
 		last.max_lines_visible = 2
 		last.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
@@ -459,7 +459,7 @@ func _achievement_card(id: String, category_id: String) -> Control:
 		_pulses.append(badge)
 	else:
 		text.add_child(name_label)
-	var description:= UiKit.wrapped_label(_t("secret_desc") if hidden else AchievementsScript.description_of(id), _px(12), DIM if unlocked else FAINT)
+	var description:= UiKit.wrapped_label(_t("secret_desc") if hidden else AchievementsScript.description_of(id), _px(13), DIM if unlocked else FAINT)
 	description.name = "Description"
 	text.add_child(description)
 
@@ -558,7 +558,7 @@ func _tag(text: String, tint: Color, solid: bool = false) -> Control:
 	style.content_margin_top = _px(1)
 	style.content_margin_bottom = _px(1)
 	tag.add_theme_stylebox_override("panel", style)
-	var label:= UiKit.plain_label(text, _px(10), Color("2a1600") if solid else tint)
+	var label:= UiKit.plain_label(text, _px(11), Color("2a1600") if solid else tint)
 	tag.add_child(label)
 	return tag
 

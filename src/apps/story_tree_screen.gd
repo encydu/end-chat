@@ -13,10 +13,15 @@ const CONTROL_SIZE:= Vector2(TOUCH_MIN, TOUCH_MIN)
 const CONTROL_GAP:= 12.0
 const CONTROL_MARGIN:= 12.0
 const ZOOM_COLUMN_HEIGHT:= TOUCH_MIN * 3.0 + CONTROL_GAP * 2.0
+const ZOOM_ROW_WIDTH:= TOUCH_MIN * 3.0 + CONTROL_GAP * 2.0
 const ZOOM_LABEL_WIDTH:= 96.0
 const ZOOM_LABEL_HEIGHT:= 34.0
 const SHEET_MAX_HEIGHT:= 520.0
 const SHEET_RIGHT_OFFSET:= CONTROL_MARGIN + CONTROL_SIZE.x + 8.0 + ZOOM_LABEL_WIDTH + 12.0
+const SHEET_RIGHT_OFFSET_WIDE:= 24.0
+const SUMMARY_INSET:= 26.0
+const SUMMARY_TOP:= 22.0
+const SUMMARY_PAD:= 44.0
 const MESSAGE_KINDS:= ["message", "image", "link", "notice", "monologue", "vn_scene", "call"]
 const KIND_FALLBACKS:= {
 	"start": "start",
@@ -35,7 +40,11 @@ const LEGEND:= [
 @onready var canvas_host: Control = %CanvasHost
 
 var _canvas: Control
+var _summary_panel: PanelContainer
 var _summary_label: Label
+var _legend_flow: HFlowContainer
+var _zoom_column: BoxContainer
+var _zoom_vertical:= true
 var _sheet: PanelContainer
 var _sheet_title: Label
 var _sheet_subtitle: Label
@@ -60,6 +69,8 @@ func _ready() -> void:
 	_build_summary()
 	_build_zoom_controls()
 	_build_sheet()
+	canvas_host.resized.connect(_layout_overlays)
+	_layout_overlays.call_deferred()
 
 func refresh() -> void:
 	EndChatTheme.paint_screen(self, "story_tree")
@@ -68,6 +79,7 @@ func refresh() -> void:
 	_hide_sheet()
 	_refresh_summary()
 	_refresh_zoom_label()
+	_layout_overlays.call_deferred()
 
 	await get_tree().process_frame
 	if not is_inside_tree():
@@ -139,26 +151,36 @@ func _step_preview(step: Dictionary) -> String:
 	return str(step.get("body", step.get("title", ""))).strip_edges()
 
 func _build_summary() -> void:
-	var panel:= PanelContainer.new()
-	panel.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	panel.add_theme_stylebox_override("panel", _make_pill_style())
-	panel.set_anchors_preset(Control.PRESET_TOP_LEFT)
-	panel.offset_left = 26.0
-	panel.offset_top = 22.0
-	canvas_host.add_child(panel)
+	_summary_panel = PanelContainer.new()
+	_summary_panel.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_summary_panel.add_theme_stylebox_override("panel", _make_pill_style())
+	_summary_panel.set_anchors_preset(Control.PRESET_TOP_LEFT)
+	_summary_panel.offset_left = SUMMARY_INSET
+	_summary_panel.offset_top = SUMMARY_TOP
+	canvas_host.add_child(_summary_panel)
 
-	var row:= HBoxContainer.new()
-	row.add_theme_constant_override("separation", 18)
-	row.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	panel.add_child(row)
+	var column:= VBoxContainer.new()
+	column.add_theme_constant_override("separation", 8)
+	column.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_summary_panel.add_child(column)
 
 	_summary_label = Label.new()
 	_summary_label.add_theme_color_override("font_color", TEXT_PRIMARY)
 	_summary_label.add_theme_font_size_override("font_size", 25)
+	_summary_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	_summary_label.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	row.add_child(_summary_label)
+	column.add_child(_summary_label)
+
+	_legend_flow = HFlowContainer.new()
+	_legend_flow.add_theme_constant_override("h_separation", 18)
+	_legend_flow.add_theme_constant_override("v_separation", 10)
+	_legend_flow.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	column.add_child(_legend_flow)
 
 	for entry in LEGEND:
+		var item:= HBoxContainer.new()
+		item.add_theme_constant_override("separation", 18)
+		item.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		var dot:= PanelContainer.new()
 		dot.custom_minimum_size = Vector2(20, 20)
 		dot.size_flags_vertical = Control.SIZE_SHRINK_CENTER
@@ -167,14 +189,15 @@ func _build_summary() -> void:
 		style.bg_color = entry[1]
 		style.set_corner_radius_all(10)
 		dot.add_theme_stylebox_override("panel", style)
-		row.add_child(dot)
+		item.add_child(dot)
 
 		var label:= Label.new()
 		label.text = _text("story_tree.legend_%s" % str(entry[0]), str(entry[0]))
 		label.add_theme_color_override("font_color", TEXT_MUTED)
 		label.add_theme_font_size_override("font_size", 23)
 		label.mouse_filter = Control.MOUSE_FILTER_IGNORE
-		row.add_child(label)
+		item.add_child(label)
+		_legend_flow.add_child(item)
 
 func _refresh_summary() -> void:
 	var counts: Dictionary = _tree.get("counts", {})
@@ -183,22 +206,42 @@ func _refresh_summary() -> void:
 		int(counts.get("branches", 0)),
 		int(counts.get("choices", 0)),
 	]
+	_layout_overlays()
+
+func _layout_overlays() -> void:
+	_layout_summary()
+	_layout_zoom_controls()
+
+func _layout_summary() -> void:
+	if _summary_panel == null or not is_instance_valid(_summary_panel): return
+	var host:= canvas_host.size
+	if host.x < 2.0: return
+	var inner:= maxf(host.x - SUMMARY_INSET * 2.0 - SUMMARY_PAD, 120.0)
+	var font: Font = _summary_label.get_theme_font("font")
+	var font_size: int = _summary_label.get_theme_font_size("font_size")
+	var text_w:= 0.0
+	if font != null:
+		text_w = font.get_string_size(_summary_label.text, HORIZONTAL_ALIGNMENT_LEFT, -1, font_size).x
+	var legend_w:= 0.0
+	for item in _legend_flow.get_children():
+		if item is Control:
+			legend_w += (item as Control).get_combined_minimum_size().x
+	legend_w += 18.0 * float(maxi(_legend_flow.get_child_count() - 1, 0))
+	var inner_w:= clampf(maxf(text_w, legend_w) + 2.0, 140.0, inner)
+	_summary_panel.custom_minimum_size.x = inner_w + SUMMARY_PAD
 
 func _build_zoom_controls() -> void:
-	var column:= VBoxContainer.new()
-	column.name = "ZoomControls"
-	column.add_theme_constant_override("separation", int(CONTROL_GAP))
-	column.set_anchors_preset(Control.PRESET_BOTTOM_RIGHT)
-	column.offset_left = - CONTROL_SIZE.x - CONTROL_MARGIN
-	column.offset_top = - (ZOOM_COLUMN_HEIGHT + CONTROL_MARGIN)
-	column.offset_right = -CONTROL_MARGIN
-	column.offset_bottom = -CONTROL_MARGIN
-	column.z_index = 2
-	canvas_host.add_child(column)
+	_zoom_column = BoxContainer.new()
+	_zoom_column.name = "ZoomControls"
+	_zoom_column.vertical = true
+	_zoom_column.add_theme_constant_override("separation", int(CONTROL_GAP))
+	_zoom_column.set_anchors_preset(Control.PRESET_BOTTOM_RIGHT)
+	_zoom_column.z_index = 2
+	canvas_host.add_child(_zoom_column)
 
-	column.add_child(_make_round_button("+", _canvas.zoom_in))
-	column.add_child(_make_round_button("⤢", _fit_view))
-	column.add_child(_make_round_button("−", _canvas.zoom_out))
+	_zoom_column.add_child(_make_round_button("+", _canvas.zoom_in))
+	_zoom_column.add_child(_make_round_button("⤢", _fit_view))
+	_zoom_column.add_child(_make_round_button("−", _canvas.zoom_out))
 
 	_zoom_label = Label.new()
 	_zoom_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
@@ -207,12 +250,44 @@ func _build_zoom_controls() -> void:
 	_zoom_label.add_theme_font_size_override("font_size", 22)
 	_zoom_label.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_zoom_label.set_anchors_preset(Control.PRESET_BOTTOM_RIGHT)
-	_zoom_label.offset_right = - (CONTROL_MARGIN + CONTROL_SIZE.x + 8.0)
+	_zoom_label.offset_right = -CONTROL_MARGIN
 	_zoom_label.offset_left = _zoom_label.offset_right - ZOOM_LABEL_WIDTH
 	_zoom_label.offset_bottom = - (CONTROL_MARGIN + (CONTROL_SIZE.y - ZOOM_LABEL_HEIGHT) * 0.5)
 	_zoom_label.offset_top = _zoom_label.offset_bottom - ZOOM_LABEL_HEIGHT
 	_zoom_label.z_index = 2
 	canvas_host.add_child(_zoom_label)
+	_layout_zoom_controls()
+
+func _layout_zoom_controls() -> void:
+	if _zoom_column == null or not is_instance_valid(_zoom_column): return
+	var host:= canvas_host.size
+	if host.x < 2.0 or host.y < 2.0: return
+	var reserve_top:= SUMMARY_TOP
+	if _summary_panel != null and is_instance_valid(_summary_panel):
+		reserve_top = _summary_panel.position.y + _summary_panel.size.y + CONTROL_MARGIN
+	var vertical:= (host.y - reserve_top) >= ZOOM_COLUMN_HEIGHT + CONTROL_MARGIN
+	_zoom_vertical = vertical
+	_zoom_column.vertical = vertical
+	if vertical:
+		_zoom_column.offset_left = - (CONTROL_SIZE.x + CONTROL_MARGIN)
+		_zoom_column.offset_top = - (ZOOM_COLUMN_HEIGHT + CONTROL_MARGIN)
+	else:
+		_zoom_column.offset_left = - (ZOOM_ROW_WIDTH + CONTROL_MARGIN)
+		_zoom_column.offset_top = - (CONTROL_SIZE.y + CONTROL_MARGIN)
+	_zoom_column.offset_right = -CONTROL_MARGIN
+	_zoom_column.offset_bottom = -CONTROL_MARGIN
+	if _zoom_label != null and is_instance_valid(_zoom_label):
+		_zoom_label.offset_right = -CONTROL_MARGIN
+		_zoom_label.offset_left = _zoom_label.offset_right - ZOOM_LABEL_WIDTH
+		if vertical:
+			_zoom_label.offset_bottom = - (CONTROL_MARGIN + (CONTROL_SIZE.y - ZOOM_LABEL_HEIGHT) * 0.5)
+		else:
+			_zoom_label.offset_bottom = - (CONTROL_MARGIN + CONTROL_SIZE.y + 8.0)
+		_zoom_label.offset_top = _zoom_label.offset_bottom - ZOOM_LABEL_HEIGHT
+	if _sheet != null and is_instance_valid(_sheet):
+		_sheet.offset_right = - SHEET_RIGHT_OFFSET if vertical else - SHEET_RIGHT_OFFSET_WIDE
+		if _sheet.visible:
+			_resize_sheet_to_content()
 
 func _make_round_button(glyph: String, action: Callable) -> Button:
 	var button:= Button.new()

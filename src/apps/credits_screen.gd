@@ -94,13 +94,13 @@ func _add_music(column: VBoxContainer) -> void:
 
 func _add_footer(column: VBoxContainer) -> void:
 	column.add_child(_rule())
-	column.add_child(UiKit.centered_label(_t("credits.footer_godot", "Made with Godot Engine"), int(round(12 * _scale)), FAINT))
-	column.add_child(UiKit.centered_label(_t("credits.footer_emoji", "Noto Color Emoji — SIL Open Font License 1.1"), int(round(12 * _scale)), FAINT))
-	column.add_child(UiKit.centered_label(_t("credits.footer_game", "END CHAT"), int(round(12 * _scale)), FAINT))
+	column.add_child(UiKit.centered_label(_t("credits.footer_godot", "Made with Godot Engine"), int(round(13 * _scale)), FAINT))
+	column.add_child(UiKit.centered_label(_t("credits.footer_emoji", "Noto Color Emoji — SIL Open Font License 1.1"), int(round(13 * _scale)), FAINT))
+	column.add_child(UiKit.centered_label(_t("credits.footer_game", "END CHAT"), int(round(13 * _scale)), FAINT))
 
 	var version:= str(ProjectSettings.get_setting("application/config/version", ""))
 	if not version.is_empty():
-		column.add_child(UiKit.centered_label("%s %s" % [_t("credits.version", "Version"), version], int(round(12 * _scale)), FAINT))
+		column.add_child(UiKit.centered_label("%s %s" % [_t("credits.version", "Version"), version], int(round(13 * _scale)), FAINT))
 
 func _t(key: String, fallback: String) -> String:
 	return TextCatalogScript.ui_text(key, fallback)

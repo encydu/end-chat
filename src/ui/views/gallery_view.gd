@@ -241,7 +241,7 @@ func _build_loading(host: Control) -> void:
 	_loading_label = Label.new()
 	_loading_label.name = "LoadingCount"
 	_loading_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	_loading_label.add_theme_font_size_override("font_size", _i(12))
+	_loading_label.add_theme_font_size_override("font_size", _i(13))
 	_loading_label.add_theme_color_override("font_color", MUTED)
 	box.add_child(_loading_label)
 	_loading_bar = ProgressBar.new()
@@ -433,7 +433,7 @@ func _add_media_card(media_id: String, viewer_items: Array) -> void:
 	var caption:= Label.new()
 	var fresh:= unlocked and not engine.viewed_media.has(media_id)
 	caption.text = _library_of(media_id) + (("  ·  " + _t("gallery.new", "New")) if fresh else "")
-	caption.add_theme_font_size_override("font_size", _i(12))
+	caption.add_theme_font_size_override("font_size", _i(13))
 	caption.add_theme_color_override("font_color", ACCENT_BRIGHT if fresh else MUTED)
 	labels.add_child(caption)
 
@@ -609,7 +609,7 @@ func _tier_tag(media_id: String, top: bool = false) -> Control:
 		tag.offset_bottom = - _s(8)
 	var label:= Label.new()
 	label.text = ContentAudienceScript.label(audience)
-	label.add_theme_font_size_override("font_size", _i(12))
+	label.add_theme_font_size_override("font_size", _i(13))
 	label.add_theme_color_override("font_color", tint)
 	tag.add_child(label)
 	return tag
