@@ -37,6 +37,11 @@ static func stored_token() -> String:
 	# Penanda lokal: tidak ada token server lagi.
 	return "local"
 
+static func account_linked() -> bool:
+	# Akun tertaut nyata hanya bila server tersedia dan token server tersimpan.
+	var token:= stored_token()
+	return server_available() and not token.is_empty() and token != "local"
+
 static func format_amount(amount: int) -> String:
 	if amount < 0:
 		return "…"
