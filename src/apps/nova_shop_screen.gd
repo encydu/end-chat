@@ -461,7 +461,8 @@ func _tick_free_line(delta: float) -> void:
 	if shop == null:
 		return
 	var waiting:= _free_wait() > 0
-	if _free_was_waiting and not waiting and not shop.free_available and not shop.loading:
+	if _free_was_waiting and not waiting and not shop.loading:
+		# The countdown ran out: reload so the day's free pull unlocks in the HUD.
 		shop.load_catalog()
 	_free_was_waiting = waiting
 	var line: Control = _n.get("free_line")
