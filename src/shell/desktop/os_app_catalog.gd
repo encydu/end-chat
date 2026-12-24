@@ -50,21 +50,42 @@ const IMAGE_WINDOW_PREFIX:= "image-viewer:"
 
 static func is_image_window(id: String) -> bool: return id.begins_with(IMAGE_WINDOW_PREFIX)
 
+## Visibility contract: single source of truth for desktop and phone.
+## DeviceDirectory only stores which device apps are enabled; OsAppCatalog decides
+## what that state means on each surface.
+## - NEXT_UPDATE_APPS: catalog entries hidden on every surface until their update ships
+##   (story_tree stays in DeviceDirectory.DEFAULT_APP_IDS so existing saves keep it).
+## - DESKTOP_ACTIONS: desktop-only surfaces, always listed on desktop and never a phone
+##   app nor a DeviceDirectory enabled_apps entry (files / Nova Files).
+## - wallpaper is an explicit opt-in utility: catalog-visible on both surfaces, not in
+##   DeviceDirectory.DEFAULT_APP_IDS, reachable from the desktop context menu and
+##   Settings without being enabled, and listed as a tile only when a story enables it.
 const NEXT_UPDATE_APPS:= ["story_tree"]
+const DESKTOP_ACTIONS:= ["files"]
 
-static func is_app_visible(app_id: String, _is_phone: bool = false) -> bool:
+static func is_desktop_action(app_id: String) -> bool:
+	return DESKTOP_ACTIONS.has(app_id)
+
+static func is_app_visible(app_id: String, is_phone: bool = false) -> bool:
 	if not has_app(app_id): return false
-	return not NEXT_UPDATE_APPS.has(app_id)
+	if NEXT_UPDATE_APPS.has(app_id): return false
+	if is_phone and is_desktop_action(app_id): return false
+	return true
 
 static func desktop_window_ids() -> Array:
-	var ids:= visible_window_ids(false)
-	if not ids.has("files"): ids.append("files")
-	return ids
+	return visible_window_ids(false, true)
 
-static func visible_window_ids(is_phone: bool = false) -> Array:
+## Desktop/phone list of enabled catalog apps. Desktop actions are excluded here and
+## appended at the end of desktop_window_ids() only, keeping their stable desktop slot
+## and guaranteeing they never appear on phone or in device state.
+static func visible_window_ids(is_phone: bool = false, include_desktop_actions: bool = false) -> Array:
 	var device_directory: Node = Engine.get_main_loop().root.get_node_or_null("DeviceDirectory")
 	var active: Dictionary = device_directory.applications_for_current_device() if device_directory != null else {}
-	return ordered_ids().filter( func(id): return bool(active.get(id, false)) and is_app_visible(id, is_phone))
+	var ids:= ordered_ids().filter( func(id): return bool(active.get(id, false)) and is_app_visible(id, is_phone) and not is_desktop_action(id))
+	if include_desktop_actions and not is_phone:
+		for app_id in DESKTOP_ACTIONS:
+			if is_app_visible(app_id, false) and not ids.has(app_id): ids.append(app_id)
+	return ids
 
 static func desktop_title(app_id: String) -> String:
 	return DesktopOrganization.label(app_id, title(app_id))
