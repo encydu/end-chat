@@ -7,9 +7,12 @@ class_name NovaShop
 const TextCatalogScript = preload("res://src/services/text_catalog.gd")
 const NovaCoinScript = preload("res://src/services/nova_coin.gd")
 const AchievementsScript = preload("res://src/services/achievements.gd")
+const StoryContextScript = preload("res://src/services/story_context.gd")
 
 const ALL:= "all"
 const STORY_PATH:= "res://content/stories/lucia_pilihan_sendiri/media.json"
+const FREE_DAY_KEY:= "free_day"
+const SECONDS_PER_DAY:= 86400
 
 signal catalog_changed
 signal purchase_finished(ok: bool, message: String, item_id: String)
@@ -38,7 +41,18 @@ var buying:= ""
 var last_duplicate:= false
 var last_pull: Array = []
 var multi_pull: Array = [1, 5]
-var free_available:= false
+# Read-only view: the free pull is available when the current story day has not
+# consumed it yet (state stored in the shop save as "free_day"). An explicit
+# assignment is kept as an override for the UI probes that preview both states
+# (tools/probe_novashop_legibility.gd); production code never assigns it.
+var _free_override: Variant = null
+var free_available: bool:
+	get:
+		if _free_override != null:
+			return bool(_free_override)
+		return _free_available()
+	set(value):
+		_free_override = value
 var decodes:= 0
 
 var _textures: Dictionary = {}
@@ -182,6 +196,28 @@ func offers_count(count: int) -> bool:
 func offer_takes_free(offer: Dictionary) -> bool:
 	return bool(offer.get("free_ok", true))
 
+func free_day_used() -> int:
+	return int(_state.get(FREE_DAY_KEY, 0))
+
+func _free_available() -> bool:
+	return StoryContextScript.get_story_day() != free_day_used()
+
+func free_seconds_left() -> int:
+	if _free_available():
+		return 0
+	return _seconds_until_next_story_day()
+
+func _seconds_until_next_story_day() -> int:
+	var clock:= StoryContextScript.story_time()
+	if clock.is_empty():
+		var now:= Time.get_time_dict_from_system()
+		return maxi(0, SECONDS_PER_DAY - (int(now.hour) * 3600 + int(now.minute) * 60 + int(now.second)))
+	var parts:= clock.split(":")
+	if parts.size() < 2 or not parts[0].is_valid_int() or not parts[1].is_valid_int():
+		return SECONDS_PER_DAY
+	var minutes:= clampi(int(parts[0]), 0, 23) * 60 + clampi(int(parts[1]), 0, 59)
+	return maxi(0, SECONDS_PER_DAY - minutes * 60)
+
 func item(item_id: String) -> Dictionary:
 	for entry in items:
 		if str(entry.get("id", "")) == item_id:
@@ -231,15 +267,20 @@ func pull(offer_id: String, use_free:= false, count:= 1) -> void:
 	if offer.is_empty():
 		_pull_failed(TextCatalogScript.ui_text("novashop.err_refused", "Pull refused: %s") % offer_id)
 		return
-	if not offers_count(count) or (use_free and count > 1):
+	if not offers_count(count) or (use_free and count > 1) or (use_free and not offer_takes_free(offer)):
 		_pull_failed(TextCatalogScript.ui_text("novashop.err_refused", "Pull refused: %s") % ("x%d" % count))
 		return
-	var cost:= pull_cost(offer, count)
-	if coin == null or coin.balance < cost:
+	var free_pull:= use_free
+	if free_pull and not _free_available():
+		_pull_failed(TextCatalogScript.ui_text("novashop.err_free_used", "Today's free pull is already taken. Come back tomorrow!"))
+		return
+	var cost:= 0 if free_pull else pull_cost(offer, count)
+	if not free_pull and (coin == null or coin.balance < cost):
 		_pull_failed(TextCatalogScript.ui_text("novashop.err_short", "You don't have enough NovaCoins for this pull."))
 		return
 	buying = offer_id
-	coin.add(-cost)
+	if cost > 0:
+		coin.add(-cost)
 	var pool: Array = offer_items(offer)
 	var cards: Array = []
 	for i in count:
@@ -263,8 +304,11 @@ func pull(offer_id: String, use_free:= false, count:= 1) -> void:
 	balance = coin.balance if coin != null else 0
 	last_pull = cards
 	last_duplicate = bool(cards[0].get("duplicate", false)) if not cards.is_empty() else false
+	if free_pull and not cards.is_empty():
+		_state[FREE_DAY_KEY] = StoryContextScript.get_story_day()
+		_save_state()
 	for won in cards:
-		_count_pull(won, use_free)
+		_count_pull(won, free_pull)
 	catalog_changed.emit()
 	var first: Dictionary = cards[0] if not cards.is_empty() else {}
 	var message:= ""
