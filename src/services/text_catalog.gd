@@ -39,7 +39,7 @@ static func content_field(data: Dictionary, field: String, fallback: String = ""
 
 	return translated if not translated.is_empty() else source
 
-const SOURCE_LANGUAGE:= "en"
+const SOURCE_LANGUAGE:= "id"
 
 static func ui_text(key: String, fallback: String) -> String:
 	return translate(key_variants(key), fallback, UiPreferences.get_language_id())
