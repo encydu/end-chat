@@ -350,7 +350,7 @@ static func _met(measure: Dictionary, context: Dictionary, self_id: String) -> b
 		"wallet_balance":
 			return _wallet_met(measure, context.get("wallet", {}))
 		"novacoin_linked":
-			return live and not NovaCoin.stored_token().is_empty()
+			return live and NovaCoin.account_linked()
 		"novacoin_balance":
 			return false
 		"gallery_unlocked":

@@ -288,8 +288,7 @@ static func is_downloaded(device_id: String, result_id: String) -> bool:
 	return false
 
 static func install(device_id: String, result_id: String) -> Dictionary:
-	var state:= _device_state(device_id)
-	if state.is_empty():
+	if _clean(device_id).is_empty():
 		return {"ok": false, "reason": "unknown_phone"}
 
 	var result:= {}
@@ -301,9 +300,10 @@ static func install(device_id: String, result_id: String) -> Dictionary:
 		return {"ok": false, "reason": "not_an_app"}
 
 	var app_id:= str(result.get("app_id", "")).strip_edges()
-	if app_id.is_empty():
+	if app_id.is_empty() or not OsAppCatalog.has_app(app_id) or not OsAppCatalog.is_app_visible(app_id, false):
 		return {"ok": false, "reason": "not_an_app"}
 
+	var state:= _device_state(device_id)
 	var directory:= _directory()
 	if directory != null:
 		directory.set_application_enabled(device_id, app_id, true)
