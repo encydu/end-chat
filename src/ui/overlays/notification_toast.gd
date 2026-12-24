@@ -245,14 +245,14 @@ func _build_card(entry: Dictionary) -> Control:
 		body.add_theme_font_size_override("font_size", int(round(_pick(28.0, 13.0))))
 		body.add_theme_color_override("font_color", MUTED)
 		body.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-		body.max_lines_visible = 2
+		body.max_lines_visible = 2 if phone_mode else 4
 		body.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
 		body.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		column.add_child(body)
 
 	var source:= Label.new()
 	source.text = OsAppCatalog.title(app_id)
-	source.add_theme_font_size_override("font_size", int(round(_pick(23.0, 11.0))))
+	source.add_theme_font_size_override("font_size", int(round(_pick(23.0, 13.0))))
 	source.add_theme_color_override("font_color", ACCENT)
 	source.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	column.add_child(source)
@@ -312,7 +312,7 @@ func _build_achievement_card(entry: Dictionary) -> Control:
 	head.name = "Head"
 	var tally:= str(entry.get("tally", ""))
 	head.text = str(entry.get("title", "")).to_upper() + ("  ·  " + tally if not tally.is_empty() else "")
-	head.add_theme_font_size_override("font_size", int(round(_pick(22.0, 10.0))))
+	head.add_theme_font_size_override("font_size", int(round(_pick(22.0, 12.0))))
 	head.add_theme_color_override("font_color", ACHIEVEMENT_GOLD)
 	head.clip_text = true
 	head.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
@@ -325,7 +325,7 @@ func _build_achievement_card(entry: Dictionary) -> Control:
 	body.add_theme_font_size_override("font_size", int(round(_pick(30.0, 14.0))))
 	body.add_theme_color_override("font_color", INK)
 	body.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	body.max_lines_visible = 2
+	body.max_lines_visible = 2 if phone_mode else 4
 	body.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
 	body.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	column.add_child(body)

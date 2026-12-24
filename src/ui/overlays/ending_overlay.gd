@@ -265,10 +265,23 @@ func _layout() -> void:
 	measure(size)
 
 	var phone_shell:= bool(Engine.get_meta("ec_phone_mode", false))
-	var unit:= clampf(minf(size.x / 1600.0, size.y / 1000.0), 0.45, 2.0) if _wide\
-	else clampf(size.x / (560.0 if phone_shell else 800.0), 0.55, 2.2)
+	var unit: float
+	if _wide:
+		# Proportional to the window on purpose: the wide ending must fit its
+		# whole copy on one screen even on short windows (1024x640 / 1366x768),
+		# where a floored design unit would overflow vertically. With the root
+		# stretch off this gives the same physical sizes as the old stretched
+		# canvas (e.g. 0.825 at 1320x960, 0.768 at 1366x768).
+		unit = clampf(minf(size.x / 1600.0, size.y / 1000.0), 0.45, 2.0)
+	else:
+		unit = clampf(size.x / (560.0 if phone_shell else 800.0), 0.55, 2.2)
 
 	_column.alignment = BoxContainer.ALIGNMENT_CENTER if _wide else BoxContainer.ALIGNMENT_BEGIN
+	# The wide title is the widest single-line text; wrap it inside the panel
+	# instead of letting its minimum width push the whole column past the
+	# panel/window edge on narrower desktop windows (now that the root stretch
+	# is off, the panel is a smaller share of the pixels than the title).
+	_title.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART if _wide else TextServer.AUTOWRAP_OFF
 	var margin:= maxf(size.x * 0.04, 18.0)
 
 	_panel.size = _panel_rect.size
@@ -277,7 +290,11 @@ func _layout() -> void:
 	var title_size:= int(round(64.0 * unit))
 	var body_size:= int(round(23.0 * unit))
 	_column.add_theme_constant_override("separation", int(round(16.0 * unit)))
-	_eyebrow.add_theme_font_size_override("font_size", int(round(18.0 * unit)))
+	# Caption-level sizes: on desktop the root stretch is off (1 px = 1 px), so the
+	# 18 px eyebrow / 19 px close would sit at ~11.5 px physical on small windows.
+	# Phone keeps its own design sizes.
+	var rail_boost:= 2.0 if (_wide and not phone_shell) else 0.0
+	_eyebrow.add_theme_font_size_override("font_size", int(round((18.0 + rail_boost) * unit)))
 	_eyebrow.text = TextCatalog.ui_text("ending.eyebrow", "End of version %s") % _version()
 	_title.add_theme_font_size_override("font_size", title_size)
 	_body.add_theme_font_size_override("font_size", body_size)
@@ -311,7 +328,7 @@ func _layout() -> void:
 	_links.alignment = BoxContainer.ALIGNMENT_END if _wide else BoxContainer.ALIGNMENT_CENTER
 	_links.add_theme_constant_override("separation", int(round(14.0 * unit)))
 
-	_close.add_theme_font_size_override("font_size", int(round(19.0 * unit)))
+	_close.add_theme_font_size_override("font_size", int(round((19.0 + rail_boost) * unit)))
 	_close.reset_size()
 	_close_anchor = Vector2(margin, maxf(margin * 0.6, 16.0))
 	_close.position = _close_anchor

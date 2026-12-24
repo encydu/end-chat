@@ -27,6 +27,9 @@ const AUTO_PER_CHAR:= 0.028
 const AUTO_MAX:= 5.5
 const SKIP_INTERVAL:= 0.07
 const LOG_MAX:= 80
+
+const DESKTOP_UNIT_FLOOR:= 1.0
+
 const SPRITE_FADE:= 0.18
 const BACKDROP_Z:= 880
 
@@ -350,10 +353,15 @@ func _layout() -> void:
 		bottom_margin = h * 0.06
 		box_height = clampf(h * 0.21, 260.0 * _u, h * 0.34)
 	else:
-		_u = clampf(minf(w / 1600.0, h / 1000.0), 0.6, 2.4)
+		# Desktop. Root stretch is off (1 px = 1 px), so the design ratio would
+		# shrink the VN below its design size on 1320x960 / 1366x768 windows.
+		_u = clampf(minf(w / 1600.0, h / 1000.0), DESKTOP_UNIT_FLOOR, 2.4)
 		side_margin = w * 0.055
 		bottom_margin = h * 0.03
-		box_height = clampf(h * 0.28, 140.0, h * 0.45)
+		# The floor keeps the design box height, so the dialog content (3-line
+		# body + controls at unit 1.0) can never push the box past the window
+		# edge on short windows such as 1024x640.
+		box_height = clampf(h * 0.28, 280.0 * _u, h * 0.45)
 
 	_dialog.add_theme_stylebox_override("panel", _panel_style())
 	_dialog.offset_left = side_margin
