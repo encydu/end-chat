@@ -203,7 +203,10 @@ func _build_card() -> void:
 	column.add_theme_constant_override("separation", int(round(3.0 * unit)))
 	_card.add_child(column)
 
-	var head:= _label(title.to_upper() + ("  ·  " + tally if not tally.is_empty() else ""), 11.0, GOLD)
+	# Desktop root stretch is off (1 px = 1 px): the 11 px header would fall to
+	# ~8.5 px physical. Phone keeps its own design size.
+	var head_size:= 11.0 if bool(Engine.get_meta("ec_phone_mode", false)) else 12.0
+	var head:= _label(title.to_upper() + ("  ·  " + tally if not tally.is_empty() else ""), head_size, GOLD)
 	head.name = "Head"
 	column.add_child(head)
 	var name_label:= _label(body, 19.0, INK)
