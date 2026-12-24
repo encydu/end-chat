@@ -33,7 +33,7 @@ sudah ada, dan setiap tahap punya kriteria selesai yang terukur.
 - **Jangan pernah dead-end**: kalau aset hilang / overlay gagal dibuka, engine wajib
   tetap bisa lanjut (acknowledge otomatis), sama seperti `SceneOverlay` sekarang.
 - **Chat tetap inti**: VN scene hanya untuk momen kunci (pembuka, kencan, konflik, ending).
-- **Story text tetap English-only** (aturan `STORY_GUIDE`), label UI mengikuti 5 bahasa.
+- **Sumber teks cerita adalah Bahasa Indonesia** (`TextCatalog.SOURCE_LANGUAGE = "id"`, aturan `STORY_GUIDE`); locale lain memakai field ber-suffix `body_<lang>`/`label_<lang>`/`title_<lang>` bila ada dan fallback ke sumber ID. Label UI mengikuti 5 bahasa.
 
 ---
 
@@ -88,7 +88,7 @@ sudah ada, dan setiap tahap punya kriteria selesai yang terukur.
 - Substitusi `{player}` dan `{mc_surname}` dilakukan di overlay (lihat §5.3),
   sama seperti `call`/`live_scene`.
 - `who: "mc"` = pemain; `who: "narrator"` = narasi tanpa name plate.
-- Teks baris adalah `body` polos (English), TIDAK memakai `media.json` supaya
+- Teks baris adalah `body` polos (Bahasa Indonesia, sumber cerita; locale lain memakai `body_<lang>` bila diisi, fallback ke sumber ID), TIDAK memakai `media.json` supaya
   background/sprite tidak ikut ter-unlock di Gallery.
 - Setelah `vn_scene` selesai, alur lanjut ke step berikutnya di blok yang sama
   (biasanya `choice`, `effect`, `message`, atau `route`).
