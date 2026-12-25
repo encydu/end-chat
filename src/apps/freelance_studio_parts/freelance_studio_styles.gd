@@ -14,10 +14,10 @@ static func radius(design_radius: int) -> int:
 static func font_size(design_size: int) -> int:
 	return int(round(design_size * TEXT_SCALE))
 
-static func make_label(text: String, font_size: int, color: Color) -> Label:
+static func make_label(text: String, design_size: int, color: Color) -> Label:
 	var label:= Label.new()
 	label.text = text
-	label.add_theme_font_size_override("font_size", int(round(font_size * TEXT_SCALE)))
+	label.add_theme_font_size_override("font_size", font_size(design_size))
 	label.add_theme_color_override("font_color", color)
 	return label
 
@@ -37,10 +37,10 @@ static func bold_font(host) -> Font:
 	variation.variation_embolden = 0.5
 	return variation
 
-static func panel_style(color: Color, radius: int, border: Color = Color(0, 0, 0, 0)) -> StyleBoxFlat:
+static func panel_style(color: Color, design_radius: int, border: Color = Color(0, 0, 0, 0)) -> StyleBoxFlat:
 	var style:= StyleBoxFlat.new()
 	style.bg_color = color
-	style.set_corner_radius_all(int(round(radius * TEXT_SCALE)))
+	style.set_corner_radius_all(radius(design_radius))
 	if border.a > 0.0:
 		style.set_border_width_all(1)
 		style.border_color = border
@@ -49,7 +49,7 @@ static func panel_style(color: Color, radius: int, border: Color = Color(0, 0, 0
 static func segment_style(bg: Color, border: Color) -> StyleBoxFlat:
 	var style:= StyleBoxFlat.new()
 	style.bg_color = bg
-	style.set_corner_radius_all(int(round(10 * TEXT_SCALE)))
+	style.set_corner_radius_all(radius(10))
 	style.set_border_width_all(1)
 	style.border_color = border
 	style.content_margin_left = 21.7
@@ -61,7 +61,7 @@ static func segment_style(bg: Color, border: Color) -> StyleBoxFlat:
 static func button_style(bg: Color, border: Color, width: int) -> StyleBoxFlat:
 	var style:= StyleBoxFlat.new()
 	style.bg_color = bg
-	style.set_corner_radius_all(int(round(11 * TEXT_SCALE)))
+	style.set_corner_radius_all(radius(11))
 	style.content_margin_left = 34.1
 	style.content_margin_right = 34.1
 	style.content_margin_top = 15.5
@@ -74,7 +74,7 @@ static func button_style(bg: Color, border: Color, width: int) -> StyleBoxFlat:
 static func card_style(selected: bool) -> StyleBoxFlat:
 	var style:= StyleBoxFlat.new()
 	style.bg_color = Color(ACCENT, 0.14) if selected else EndChatTheme.SURFACE_RAISED
-	style.set_corner_radius_all(int(round(14 * TEXT_SCALE)))
+	style.set_corner_radius_all(radius(14))
 	style.set_border_width_all(1)
 	style.border_color = Color(ACCENT, 0.7) if selected else Color(1.0, 1.0, 1.0, 0.07)
 	return style
@@ -82,7 +82,7 @@ static func card_style(selected: bool) -> StyleBoxFlat:
 static func card_style_hover() -> StyleBoxFlat:
 	var style:= StyleBoxFlat.new()
 	style.bg_color = EndChatTheme.SURFACE_HOVER
-	style.set_corner_radius_all(int(round(14 * TEXT_SCALE)))
+	style.set_corner_radius_all(radius(14))
 	style.set_border_width_all(1)
 	style.border_color = Color(ACCENT, 0.32)
 	return style
@@ -90,7 +90,7 @@ static func card_style_hover() -> StyleBoxFlat:
 static func chrome_style() -> StyleBoxFlat:
 	var style:= StyleBoxFlat.new()
 	style.bg_color = Color(0.106, 0.11, 0.125, 1.0)
-	style.set_corner_radius_all(int(round(16 * TEXT_SCALE)))
+	style.set_corner_radius_all(radius(16))
 	style.set_border_width_all(1)
 	style.border_color = Color(1.0, 1.0, 1.0, 0.09)
 	style.shadow_color = Color(0.0, 0.0, 0.0, 0.45)
@@ -156,7 +156,7 @@ static func make_segment(text: String) -> Button:
 	button.text = text
 	button.focus_mode = Control.FOCUS_NONE
 	button.custom_minimum_size.y = 58.9
-	button.add_theme_font_size_override("font_size", int(round(14 * TEXT_SCALE)))
+	button.add_theme_font_size_override("font_size", font_size(14))
 	style_segment(button, false, ACCENT)
 	return button
 
@@ -178,7 +178,7 @@ static func make_button(text: String, tint: Color, primary: bool) -> Button:
 	button.text = text
 	button.focus_mode = Control.FOCUS_NONE
 	button.custom_minimum_size.y = 71.3
-	button.add_theme_font_size_override("font_size", int(round(16 * TEXT_SCALE)))
+	button.add_theme_font_size_override("font_size", font_size(16))
 
 	if primary:
 		button.add_theme_stylebox_override("normal", button_style(tint, tint, 0))
