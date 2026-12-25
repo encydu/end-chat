@@ -2114,6 +2114,20 @@
 		"packages.reaction.lucia_archive_good": "Buku tua memang terlihat seperti itu. Anda mengerti tanpa membuat saya membenarkan kenapa saya menyimpannya.",
 		"packages.reaction.lucia_archive_bad": "Buku tua memang seharusnya terlihat tua. Tolong jangan samakan keausan dengan alasan untuk tidak mengantarkannya.",
 		"packages.reaction.lucia_gift_good": "Saya tidak mengenal pengirim itu. Melaporkannya lebih aman daripada meninggalkannya di depan pintu saya.",
-		"packages.reaction.lucia_gift_bad": "Bungkus cantik tidak menjawab siapa pengirimnya. Jangan biarkan nama yang dikenal mengambil keputusan untuk Anda."
+		"packages.reaction.lucia_gift_bad": "Bungkus cantik tidak menjawab siapa pengirimnya. Jangan biarkan nama yang dikenal mengambil keputusan untuk Anda.",
+		"credits.title": "END CHAT",
+		"credits.subtitle": "Orang-orang yang membuat game ini",
+		"credits.development": "Pengembangan",
+		"credits.music": "Musik",
+		"credits.music_by": "Musik oleh %s",
+		"credits.music_license": "Dilisensikan di bawah CC BY-SA 3.0",
+		"credits.music_tracks": "Trek: %s",
+		"credits.footer_godot": "Dibuat dengan Godot Engine",
+		"credits.footer_emoji": "Noto Color Emoji - SIL Open Font License 1.1",
+		"credits.footer_game": "END CHAT",
+		"credits.version": "Versi",
+		"messages.age_minutes": "%s · %d menit",
+		"story_tree.condition_then": "jika",
+		"story_tree.condition_else": "selain itu"
 	}
 }
