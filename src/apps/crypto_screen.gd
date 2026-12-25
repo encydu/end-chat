@@ -9,6 +9,9 @@ const TextCatalog = preload("res://src/services/text_catalog.gd")
 const UiPreferences = preload("res://src/services/ui_preferences.gd")
 const DisplayMode = preload("res://src/services/display_mode.gd")
 const ChartScript = preload("res://src/apps/crypto_chart.gd")
+const CryptoWidgets = preload("res://src/apps/crypto_screen_parts/widgets.gd")
+const CryptoTables = preload("res://src/apps/crypto_screen_parts/tables.gd")
+const CryptoPanels = preload("res://src/apps/crypto_screen_parts/panels.gd")
 
 const TEXT_PRIMARY:= EndChatTheme.LABEL
 const TEXT_SECONDARY:= EndChatTheme.LABEL_SECONDARY
@@ -283,48 +286,7 @@ func _build() -> void:
 
 	_last_layout_mode = ""
 
-func _build_toolbar() -> Control:
-	var bar:= PanelContainer.new()
-	bar.add_theme_stylebox_override("panel", _panel_style(PANEL_BG, 0))
-	bar.custom_minimum_size = Vector2(0, 96)
-
-	var margin:= UiKit.pad(bar, 22, 10, 22, 10)
-
-	var row:= HFlowContainer.new()
-	row.add_theme_constant_override("h_separation", 20)
-	row.add_theme_constant_override("v_separation", 8)
-	margin.add_child(row)
-
-	var identity:= UiKit.column(row, 0, false, true)
-	identity.add_child(_make_label(_text("crypto.terminal", "Crypto"), 32, TEXT_PRIMARY))
-	_clock_label = _make_label("", 20, TEXT_MUTED)
-	identity.add_child(_clock_label)
-
-	row.add_child(_make_vertical_rule())
-
-	_portfolio_label = _make_label("", 27, TEXT_PRIMARY)
-	row.add_child(_make_metric(_text("crypto.portfolio", "Portfolio"), _portfolio_label, 19))
-	_cash_label = _make_label("", 27, TEXT_PRIMARY)
-	row.add_child(_make_metric(_text("crypto.cash", "Cash"), _cash_label, 19))
-	_total_label = _make_label("", 27, TEXT_PRIMARY)
-	row.add_child(_make_metric(_text("crypto.net_worth", "Total"), _total_label, 19))
-	_unrealized_label = _make_label("", 27, TEXT_PRIMARY)
-	row.add_child(_make_metric(_text("crypto.unrealized", "P/L"), _unrealized_label, 19))
-
-	var spacer:= Control.new()
-	spacer.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	row.add_child(spacer)
-
-	if not DisplayMode.is_phone():
-		_widget_button = _make_segment_button("")
-		_widget_button.custom_minimum_size.x = 245.0
-		_widget_button.add_theme_font_size_override("font_size", 21)
-		_widget_button.size_flags_vertical = Control.SIZE_SHRINK_CENTER
-		_widget_button.pressed.connect(_on_widget_pressed)
-		row.add_child(_widget_button)
-		_refresh_widget_button()
-
-	return bar
+func _build_toolbar() -> Control: return CryptoPanels.build_toolbar(self)
 
 func _on_widget_pressed() -> void:
 	UiPreferences.set_crypto_widget_shown( not UiPreferences.get_crypto_widget_shown())
@@ -349,427 +311,19 @@ func _apply_widget_preference() -> void:
 		if node.has_method("apply_widget_preference"):
 			node.call("apply_widget_preference")
 
-func _build_market_panel() -> Control:
-	var panel:= PanelContainer.new()
-	panel.custom_minimum_size = Vector2(_market_panel_width(), 0)
-	panel.add_theme_stylebox_override("panel", _panel_style(PANEL_BG, 0))
+func _build_market_panel() -> Control: return CryptoPanels.build_market_panel(self)
 
-	var column:= UiKit.column(panel, 12, false)
+func _build_market_rows() -> void: CryptoPanels.build_market_rows(self)
 
-	var header:= MarginContainer.new()
-	header.add_theme_constant_override("margin_left", 18)
-	header.add_theme_constant_override("margin_right", 18)
-	header.add_theme_constant_override("margin_top", 14)
-	column.add_child(header)
+func _build_center_panel() -> Control: return CryptoPanels.build_center_panel(self)
 
-	var header_row:= UiKit.column(header, 12, false)
-	header_row.add_child(_make_label(_text("crypto.markets", "Markets"), 26, TEXT_PRIMARY))
+func _build_chart_header() -> Control: return CryptoPanels.build_chart_header(self)
 
-	_market_search_field = LineEdit.new()
-	_market_search_field.placeholder_text = _text("crypto.search", "Search a coin")
-	_market_search_field.add_theme_font_size_override("font_size", 22)
-	EndChatTheme.apply_line_edit(_market_search_field)
-	_market_search_field.text_changed.connect(_on_market_search_changed)
-	header_row.add_child(_market_search_field)
+func _build_bottom_panel() -> Control: return CryptoPanels.build_bottom_panel(self)
 
-	var filters:= HFlowContainer.new()
-	filters.add_theme_constant_override("h_separation", 8)
-	filters.add_theme_constant_override("v_separation", 8)
-	header_row.add_child(filters)
-	_filter_buttons.clear()
-	for filter in MARKET_FILTERS:
-		var filter_id:= str(filter.get("id", ""))
-		var button:= _make_segment_button(_text(str(filter.get("key", "")), str(filter.get("label", ""))))
-		button.add_theme_font_size_override("font_size", 22)
+func _build_ticket_panel() -> Control: return CryptoPanels.build_ticket_panel(self)
 
-		match filter_id:
-			"all":
-				button.custom_minimum_size.x = 100.0
-			"watchlist":
-				button.custom_minimum_size.x = 124.0
-			_:
-				button.custom_minimum_size.x = 140.0
-		button.pressed.connect(_on_market_filter_pressed.bind(filter_id))
-		filters.add_child(button)
-		_filter_buttons[filter_id] = button
-
-	var columns_row:= MarginContainer.new()
-	columns_row.add_theme_constant_override("margin_left", 18)
-	columns_row.add_theme_constant_override("margin_right", 18)
-	column.add_child(columns_row)
-
-	var legend:= UiKit.row(columns_row, 10)
-	var legend_name:= _make_label(_text("crypto.column_market", "Market"), 20, TEXT_MUTED)
-	legend_name.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	legend.add_child(legend_name)
-
-	var legend_values:= _make_label("%s · %s" % [
-		_text("crypto.column_price", "Price"),
-		_text("crypto.column_change", "Chg."),
-	], 20, TEXT_MUTED)
-	legend_values.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
-	legend_values.custom_minimum_size = Vector2(MARKET_VALUES_WIDTH, 0)
-	_market_legend_values = legend_values
-	legend.add_child(legend_values)
-
-	column.add_child(_make_rule())
-
-	var scroll:= UiKit.scroll(column)
-	scroll.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	_market_list = UiKit.column(scroll, 0)
-
-	_build_market_rows()
-	return panel
-
-func _build_market_rows() -> void:
-	_market_rows.clear()
-	UiKit.clear(_market_list)
-
-	for raw_coin_id in CryptoStateScript.get_coin_ids():
-		var coin_id:= str(raw_coin_id)
-		var button:= Button.new()
-		button.custom_minimum_size = Vector2(0, 108)
-		button.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-		button.focus_mode = Control.FOCUS_NONE
-		button.pressed.connect(_select_coin.bind(coin_id))
-		_market_list.add_child(button)
-
-		var content:= UiKit.row(button, 12)
-		content.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-		content.offset_left = 18.0
-		content.offset_right = -18.0
-		content.mouse_filter = Control.MOUSE_FILTER_IGNORE
-
-		var badge:= _make_coin_badge(coin_id)
-		content.add_child(badge)
-
-		var names:= VBoxContainer.new()
-		names.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-		names.size_flags_vertical = Control.SIZE_SHRINK_CENTER
-		names.custom_minimum_size = Vector2(MARKET_NAME_MIN_WIDTH, 0)
-		names.add_theme_constant_override("separation", 2)
-		names.mouse_filter = Control.MOUSE_FILTER_IGNORE
-		content.add_child(names)
-		var name_label:= _make_label(CryptoStateScript.get_coin_name(coin_id), 24, TEXT_PRIMARY)
-		name_label.clip_text = true
-		name_label.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
-		names.add_child(name_label)
-		# B6: saldo koin (mis. "515.6579 DGX") tidak boleh dipotong elipsis saat kolom nama
-		# menyempit di desktop_min; label membungkus ke baris kedua agar teks utuh.
-		var holding_label:= _make_label("", 21, TEXT_MUTED)
-		holding_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-		names.add_child(holding_label)
-
-		var spark:= Control.new()
-		spark.custom_minimum_size = Vector2(MARKET_SPARK_WIDTH, 46)
-		spark.size_flags_vertical = Control.SIZE_SHRINK_CENTER
-		spark.mouse_filter = Control.MOUSE_FILTER_IGNORE
-		spark.draw.connect(_draw_sparkline.bind(spark, coin_id))
-		content.add_child(spark)
-
-		var values:= VBoxContainer.new()
-		values.size_flags_vertical = Control.SIZE_SHRINK_CENTER
-		values.custom_minimum_size = Vector2(MARKET_VALUES_WIDTH, 0)
-		values.add_theme_constant_override("separation", 2)
-		values.mouse_filter = Control.MOUSE_FILTER_IGNORE
-		content.add_child(values)
-		var price_label:= _make_label("", 24, TEXT_PRIMARY)
-		price_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
-		values.add_child(price_label)
-		var change_label:= _make_label("", 22, TEXT_MUTED)
-		change_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
-		values.add_child(change_label)
-
-		_market_rows[coin_id] = {
-			"button": button,
-			"price": price_label,
-			"change": change_label,
-			"holding": holding_label,
-			"spark": spark,
-			"values": values,
-			"names": names,
-			"badge": badge,
-		}
-
-	_apply_market_metrics()
-
-func _build_center_panel() -> Control:
-	var column:= VBoxContainer.new()
-	column.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	column.size_flags_vertical = Control.SIZE_EXPAND_FILL
-	column.add_theme_constant_override("separation", 0)
-
-	column.add_child(_build_chart_header())
-	column.add_child(_make_rule())
-
-	var chart_holder:= MarginContainer.new()
-	chart_holder.size_flags_vertical = Control.SIZE_EXPAND_FILL
-	chart_holder.add_theme_constant_override("margin_left", 22)
-	chart_holder.add_theme_constant_override("margin_right", 14)
-	chart_holder.add_theme_constant_override("margin_top", 16)
-	chart_holder.add_theme_constant_override("margin_bottom", 8)
-	column.add_child(chart_holder)
-
-	_chart = ChartScript.new()
-	_chart.custom_minimum_size = Vector2(0, _chart_height())
-	_chart.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	_chart.size_flags_vertical = Control.SIZE_EXPAND_FILL
-	chart_holder.add_child(_chart)
-
-	column.add_child(_make_rule())
-	_center_column = column
-	_bottom_panel = _build_bottom_panel()
-	column.add_child(_bottom_panel)
-	return column
-
-func _build_chart_header() -> Control:
-	var margin:= MarginContainer.new()
-	margin.add_theme_constant_override("margin_left", 24)
-	margin.add_theme_constant_override("margin_right", 24)
-	margin.add_theme_constant_override("margin_top", 16)
-	margin.add_theme_constant_override("margin_bottom", 14)
-
-	var column:= UiKit.column(margin, 14, false)
-
-	var title_row:= UiKit.flow(column, 18, 12)
-	var identity:= UiKit.column(title_row, 0, false, true)
-	_coin_name_label = _make_label("", 36, TEXT_PRIMARY)
-	identity.add_child(_coin_name_label)
-	_coin_symbol_label = _make_label("", 25, TEXT_MUTED)
-	identity.add_child(_coin_symbol_label)
-
-	var prices:= UiKit.column(title_row, 0, false, true)
-	_price_label = _make_label("", 44, TEXT_PRIMARY)
-	prices.add_child(_price_label)
-	_change_label = _make_label("", 24, UP_GREEN)
-	prices.add_child(_change_label)
-
-	var stats:= HFlowContainer.new()
-	stats.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	stats.size_flags_vertical = Control.SIZE_SHRINK_CENTER
-	stats.add_theme_constant_override("h_separation", 26)
-	stats.add_theme_constant_override("v_separation", 10)
-	title_row.add_child(stats)
-	for stat in [
-		{"id": "high", "label": _text("crypto.stat_high", "High")},
-		{"id": "low", "label": _text("crypto.stat_low", "Low")},
-	]:
-		var value_label:= _make_label("", 26, TEXT_PRIMARY)
-		stats.add_child(_make_metric(str(stat["label"]), value_label, 23))
-		_stat_labels[str(stat["id"])] = value_label
-
-	_watch_button = _make_segment_button(_text("crypto.watch", "Watch"))
-	_watch_button.custom_minimum_size.x = 104.0
-	_watch_button.add_theme_font_size_override("font_size", 22)
-	_watch_button.size_flags_vertical = Control.SIZE_SHRINK_CENTER
-	_watch_button.pressed.connect(_on_watch_pressed)
-	title_row.add_child(_watch_button)
-
-	var controls:= HFlowContainer.new()
-	controls.add_theme_constant_override("h_separation", 10)
-	controls.add_theme_constant_override("v_separation", 10)
-	column.add_child(controls)
-
-	_timeframe_buttons.clear()
-	for timeframe in CryptoStateScript.get_timeframes():
-		var timeframe_id:= str(timeframe.get("id", ""))
-		var button:= _make_segment_button(str(timeframe.get("label", timeframe_id)))
-		button.custom_minimum_size.x = 68.0
-		button.add_theme_font_size_override("font_size", 22)
-		button.pressed.connect(_select_timeframe.bind(timeframe_id))
-		controls.add_child(button)
-		_timeframe_buttons[timeframe_id] = button
-
-	var spacer:= Control.new()
-	spacer.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	controls.add_child(spacer)
-
-	return margin
-
-func _build_bottom_panel() -> Control:
-	var panel:= VBoxContainer.new()
-	panel.custom_minimum_size = Vector2(0, _bottom_panel_height())
-	panel.add_theme_constant_override("separation", 0)
-
-	var tabs_margin:= UiKit.pad(panel, 22, 12, 22, 8)
-
-	var tabs:= HFlowContainer.new()
-	tabs.add_theme_constant_override("h_separation", 8)
-	tabs.add_theme_constant_override("v_separation", 8)
-	tabs_margin.add_child(tabs)
-
-	_bottom_tab_buttons.clear()
-	for tab in BOTTOM_TABS:
-		var tab_id:= str(tab.get("id", ""))
-		var button:= _make_segment_button(_text(str(tab.get("key", "")), str(tab.get("label", ""))))
-		button.custom_minimum_size.x = maxf(84.0, float(button.text.length()) * 12.0 + 28.0)
-		button.pressed.connect(_select_bottom_tab.bind(tab_id))
-		tabs.add_child(button)
-		_bottom_tab_buttons[tab_id] = button
-
-	var scroll:= ScrollContainer.new()
-	scroll.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	scroll.size_flags_vertical = Control.SIZE_EXPAND_FILL
-
-	scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_AUTO
-	panel.add_child(scroll)
-	DragScroll.attach(scroll)
-	DragScroll.attach(scroll, Callable(), true)
-
-	var content_margin:= MarginContainer.new()
-	content_margin.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	content_margin.add_theme_constant_override("margin_left", 22)
-	content_margin.add_theme_constant_override("margin_right", 22)
-	content_margin.add_theme_constant_override("margin_bottom", 18)
-	scroll.add_child(content_margin)
-
-	_bottom_content = VBoxContainer.new()
-	_bottom_content.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	_bottom_content.add_theme_constant_override("separation", 0)
-	content_margin.add_child(_bottom_content)
-
-	return panel
-
-func _build_ticket_panel() -> Control:
-	var panel:= PanelContainer.new()
-	panel.custom_minimum_size = Vector2(_ticket_panel_width(), 0)
-	panel.add_theme_stylebox_override("panel", _panel_style(PANEL_BG, 0))
-
-	var scroll:= ScrollContainer.new()
-	scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
-	DragScroll.attach(scroll)
-	panel.add_child(scroll)
-
-	var margin:= MarginContainer.new()
-	margin.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	margin.add_theme_constant_override("margin_left", 24)
-	margin.add_theme_constant_override("margin_right", 24)
-	margin.add_theme_constant_override("margin_top", 20)
-	margin.add_theme_constant_override("margin_bottom", 20)
-	scroll.add_child(margin)
-	_ticket_content = margin
-
-	var column:= UiKit.column(margin, 16)
-
-	column.add_child(_make_label(_text("crypto.order_ticket", "Place an order"), 30, TEXT_PRIMARY))
-
-	var sides:= UiKit.row(column, 10)
-	_side_buttons.clear()
-	for side in [
-		{"id": "buy", "label": _text("crypto.buy", "Buy")},
-		{"id": "sell", "label": _text("crypto.sell", "Sell")},
-	]:
-		var button:= _make_segment_button(str(side["label"]))
-		button.custom_minimum_size = Vector2(0, 74)
-		button.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-		button.add_theme_font_size_override("font_size", 27)
-		button.pressed.connect(_select_side.bind(str(side["id"])))
-		sides.add_child(button)
-		_side_buttons[str(side["id"])] = button
-
-	var types:= UiKit.row(column, 8)
-	_type_buttons.clear()
-	for order_type in [
-		{"id": "market", "label": _text("crypto.order_market", "Market")},
-		{"id": "limit", "label": _text("crypto.order_limit", "Limit")},
-		{"id": "stop", "label": _text("crypto.order_stop", "Stop")},
-	]:
-		var button:= _make_segment_button(str(order_type["label"]))
-		button.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-		button.pressed.connect(_select_order_type.bind(str(order_type["id"])))
-		types.add_child(button)
-		_type_buttons[str(order_type["id"])] = button
-
-	_amount_caption = _make_label("", 25, TEXT_MUTED)
-	_amount_caption.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	column.add_child(_amount_caption)
-
-	_amount_field = LineEdit.new()
-
-	_amount_field.placeholder_text = _text("crypto.amount_hint", "0.00  or  25%")
-	_amount_field.add_theme_font_size_override("font_size", 30)
-	EndChatTheme.apply_line_edit(_amount_field)
-	_amount_field.text_changed.connect(_on_amount_changed)
-	_amount_field.text_submitted.connect(_on_amount_submitted)
-	column.add_child(_amount_field)
-
-	var percents:= UiKit.row(column, 8)
-	for step in PERCENT_STEPS:
-		var label:= _text("crypto.max", "Max") if float(step) >= 1.0 else "%d%%" % int(round(float(step) * 100.0))
-		var button:= _make_segment_button(label)
-		button.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-		button.pressed.connect(_apply_percent.bind(float(step)))
-		percents.add_child(button)
-
-	_trigger_row = VBoxContainer.new()
-	_trigger_row.add_theme_constant_override("separation", 8)
-	column.add_child(_trigger_row)
-	_trigger_row.add_child(_make_label(_text("crypto.trigger_price", "Trigger price"), 25, TEXT_MUTED))
-	_trigger_field = LineEdit.new()
-	_trigger_field.placeholder_text = "0"
-	_trigger_field.add_theme_font_size_override("font_size", 28)
-	EndChatTheme.apply_line_edit(_trigger_field)
-	_trigger_field.text_changed.connect(_on_trigger_changed)
-	_trigger_row.add_child(_trigger_field)
-
-	var summary_card:= PanelContainer.new()
-	summary_card.add_theme_stylebox_override("panel", _panel_style(CARD_BG, EndChatTheme.CORNER_MEDIUM, 18))
-	column.add_child(summary_card)
-
-	var summary:= UiKit.column(summary_card, 8, false)
-	for entry in [
-		{"id": "price", "label": _text("crypto.summary_price", "Price used")},
-		{"id": "quantity", "label": _text("crypto.summary_quantity", "Estimated quantity")},
-		{"id": "fee", "label": _text("crypto.summary_fee", "Fee")},
-		{"id": "total", "label": _text("crypto.summary_total", "Total")},
-	]:
-		var row:= UiKit.row(summary, 12)
-		var caption:= _make_label(str(entry["label"]), 25, TEXT_MUTED)
-		caption.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-		# P1-08: label ringkasan membungkus baris, bukan dipotong elipsis.
-		caption.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-		row.add_child(caption)
-
-		var value:= _make_label("—", 24, TEXT_PRIMARY)
-		value.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
-		value.size_flags_horizontal = Control.SIZE_SHRINK_END
-		row.add_child(value)
-		_summary_labels[str(entry["id"])] = value
-
-	_confirm_button = Button.new()
-	_confirm_button.custom_minimum_size = Vector2(0, 84)
-	_confirm_button.add_theme_font_size_override("font_size", 28)
-	_confirm_button.pressed.connect(_on_confirm_pressed)
-	EndChatTheme.apply_accent_button(_confirm_button, BUY_COLOR)
-	column.add_child(_confirm_button)
-
-	_status_label = _make_label("", 25, ACCENT)
-	_status_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	column.add_child(_status_label)
-
-	column.add_child(_make_rule())
-
-	column.add_child(_make_label(_text("crypto.your_position", "Your position"), 26, TEXT_PRIMARY))
-	_position_summary = _make_label("", 25, TEXT_MUTED)
-	_position_summary.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	column.add_child(_position_summary)
-
-	return panel
-
-func _build_status_bar() -> Control:
-	var bar:= PanelContainer.new()
-	bar.custom_minimum_size = Vector2(0, 54)
-	bar.add_theme_stylebox_override("panel", _panel_style(PANEL_BG, 0))
-
-	var margin:= MarginContainer.new()
-	margin.add_theme_constant_override("margin_left", 26)
-	margin.add_theme_constant_override("margin_right", 26)
-	bar.add_child(margin)
-
-	_status_bar_label = _make_label("", 24, TEXT_MUTED)
-	_status_bar_label.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
-	margin.add_child(_status_bar_label)
-	return bar
+func _build_status_bar() -> Control: return CryptoPanels.build_status_bar(self)
 
 func _apply_layout() -> void:
 	if not _built or _columns == null:
@@ -1618,233 +1172,15 @@ func _rebuild_bottom_panel() -> void:
 
 	_apply_table_widths()
 
-func _build_positions_table(device_id: String, currency: String) -> void:
-	var positions:= CryptoStateScript.get_positions(device_id)
-	if positions.is_empty():
-		_bottom_content.add_child(_make_empty_label(_text("crypto.empty_positions", "No open position. Buy a coin to see it here.")))
-		return
+func _build_positions_table(device_id: String, currency: String) -> void: CryptoTables.build_positions_table(self, device_id, currency)
 
-	_bottom_content.add_child(_make_table_header([
-		{"text": _text("crypto.column_market", "Market"), "expand": true},
-		{"text": _text("crypto.column_quantity", "Quantity"), "width": 200.0},
-		{"text": _text("crypto.column_value", "Value"), "width": 200.0},
-		{"text": _text("crypto.column_result", "Result"), "width": 230.0},
-		{"text": "", "width": 130.0},
-	]))
+func _build_orders_table(device_id: String, currency: String) -> void: CryptoTables.build_orders_table(self, device_id, currency)
 
-	for position in positions:
-		var coin_id:= str(position.get("coin_id", ""))
-		var profit:= float(position.get("profit", 0.0))
-		var row:= _make_table_row()
-		_bottom_content.add_child(row)
-		row.add_child(_make_cell(CryptoStateScript.get_coin_name(coin_id), 0.0, TEXT_PRIMARY, true))
-		row.add_child(_make_cell(CryptoStateScript.format_quantity(float(position.get("quantity", 0.0))), 200.0))
-		row.add_child(_make_cell(WalletStateScript.format_amount(float(position.get("value", 0.0)), currency), 200.0))
-		row.add_child(_make_cell(
-			"%s (%s%.2f%%)" % [
-				WalletStateScript.format_signed_amount(profit, currency),
-				"+" if float(position.get("profit_percent", 0.0)) >= 0.0 else "",
-				float(position.get("profit_percent", 0.0)),
-			],
-			230.0,
-			UP_GREEN if profit >= 0.0 else DOWN_RED
-		))
+func _build_history_table(device_id: String, currency: String) -> void: CryptoTables.build_history_table(self, device_id, currency)
 
-		var actions:= HBoxContainer.new()
-		_track_table_width(actions, 130.0)
-		row.add_child(actions)
-		var close_button:= _make_segment_button(_text("crypto.close_position", "Close"))
-		_fit_button_width(close_button)
-		close_button.pressed.connect(_close_position.bind(coin_id))
-		actions.add_child(close_button)
+func _build_alerts_panel(device_id: String, currency: String) -> void: CryptoTables.build_alerts_panel(self, device_id, currency)
 
-func _build_orders_table(device_id: String, currency: String) -> void:
-	var orders:= CryptoStateScript.get_orders(device_id, false)
-	if orders.is_empty():
-		_bottom_content.add_child(_make_empty_label(_text("crypto.empty_orders", "No order yet. Pick “Limit” or “Stop” in the ticket to place one.")))
-		return
-
-	var header:= UiKit.row(_bottom_content, 12)
-	var cancel_all:= _make_segment_button(_text("crypto.cancel_all", "Cancel all"))
-	_fit_button_width(cancel_all)
-	cancel_all.pressed.connect(_on_cancel_all_orders)
-	header.add_child(cancel_all)
-	var spacer:= Control.new()
-	spacer.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	header.add_child(spacer)
-
-	_bottom_content.add_child(_make_table_header([
-		{"text": _text("crypto.column_market", "Market"), "expand": true},
-		{"text": _text("crypto.column_side", "Side"), "width": 240.0},
-		{"text": _text("crypto.column_trigger", "Trigger"), "width": 220.0},
-		{"text": _text("crypto.column_size", "Size"), "width": 220.0},
-		{"text": _text("crypto.column_status", "Status"), "width": 200.0},
-		{"text": "", "width": 150.0},
-	]))
-
-	for order in orders:
-		var coin_id:= str(order.get("coin_id", ""))
-		var side:= str(order.get("side", ""))
-		var status:= str(order.get("status", "open"))
-		var row:= _make_table_row()
-		_bottom_content.add_child(row)
-		row.add_child(_make_cell(CryptoStateScript.get_coin_name(coin_id), 0.0, TEXT_PRIMARY, true))
-		row.add_child(_make_cell(
-			"%s · %s" % [
-				_text("crypto.buy", "Buy") if side == "buy" else _text("crypto.sell", "Sell"),
-				_text("crypto.order_limit", "Limit") if str(order.get("type", "")) == "limit" else _text("crypto.order_stop", "Stop"),
-			],
-			240.0,
-			UP_GREEN if side == "buy" else DOWN_RED
-		))
-		row.add_child(_make_cell(CryptoStateScript.format_price(float(order.get("trigger_price", 0.0))), 220.0))
-		row.add_child(_make_cell(
-			WalletStateScript.format_amount(float(order.get("size", 0.0)), currency) if side == "buy"\
-			else "%s %s" % [CryptoStateScript.format_quantity(float(order.get("size", 0.0))), CryptoStateScript.get_coin_symbol(coin_id)],
-			220.0
-		))
-		row.add_child(_make_cell(_order_status_label(status), 200.0, _order_status_color(status)))
-
-		var actions:= HBoxContainer.new()
-		_track_table_width(actions, 150.0)
-		row.add_child(actions)
-		if status == "open":
-			var cancel:= _make_segment_button(_text("common.cancel", "Cancel"))
-			_fit_button_width(cancel)
-			cancel.pressed.connect(_on_cancel_order.bind(str(order.get("id", ""))))
-			actions.add_child(cancel)
-
-func _build_history_table(device_id: String, currency: String) -> void:
-	var trades:= CryptoStateScript.get_trades(device_id)
-	if trades.is_empty():
-		_bottom_content.add_child(_make_empty_label(_text("crypto.empty_history", "No trade yet.")))
-		return
-
-	_bottom_content.add_child(_make_table_header([
-		{"text": _text("crypto.column_market", "Market"), "expand": true},
-		{"text": _text("crypto.column_side", "Side"), "width": 160.0},
-		{"text": _text("crypto.column_quantity", "Quantity"), "width": 220.0},
-		{"text": _text("crypto.column_value", "Value"), "width": 200.0},
-		{"text": _text("crypto.column_result", "Result"), "width": 200.0},
-	]))
-
-	for trade in trades:
-		var coin_id:= str(trade.get("coin_id", ""))
-		var side:= str(trade.get("side", ""))
-		var realized:= float(trade.get("realized", 0.0))
-		var row:= _make_table_row()
-		_bottom_content.add_child(row)
-		row.add_child(_make_cell(CryptoStateScript.get_coin_name(coin_id), 0.0, TEXT_PRIMARY, true))
-		row.add_child(_make_cell(
-			_text("crypto.buy", "Buy") if side == "buy" else _text("crypto.sell", "Sell"),
-			160.0,
-			UP_GREEN if side == "buy" else DOWN_RED
-		))
-		row.add_child(_make_cell("%s %s" % [
-			CryptoStateScript.format_quantity(float(trade.get("quantity", 0.0))),
-			CryptoStateScript.get_coin_symbol(coin_id),
-		], 220.0))
-		row.add_child(_make_cell(WalletStateScript.format_amount(float(trade.get("value", 0.0)), currency), 200.0))
-		row.add_child(_make_cell(
-			"—" if side == "buy" else WalletStateScript.format_signed_amount(realized, currency),
-			200.0,
-			TEXT_MUTED if side == "buy" else (UP_GREEN if realized >= 0.0 else DOWN_RED)
-		))
-
-func _build_alerts_panel(device_id: String, currency: String) -> void:
-	# P0-01..05: HFlowContainer membungkus tombol ke baris berikutnya saat kolom tengah
-	# sempit (desktop_min), jadi tombol selebar teksnya tidak mendorong scroll horizontal.
-	var form:= UiKit.flow(_bottom_content, 12, 8)
-
-	var caption:= _make_label("%s %s" % [
-		_text("crypto.alert_on", "Alert on"),
-		CryptoStateScript.get_coin_symbol(_selected_coin_id),
-	], 24, TEXT_PRIMARY)
-	caption.size_flags_vertical = Control.SIZE_SHRINK_CENTER
-	form.add_child(caption)
-
-	_alert_field = LineEdit.new()
-	_track_table_width(_alert_field, 280.0)
-	_alert_field.placeholder_text = CryptoStateScript.format_price(CryptoStateScript.get_price(device_id, _selected_coin_id))
-	_alert_field.add_theme_font_size_override("font_size", 24)
-	EndChatTheme.apply_line_edit(_alert_field)
-	_alert_field.text_submitted.connect(_on_alert_submitted)
-	form.add_child(_alert_field)
-
-	var add_button:= _make_segment_button(_text("crypto.add_alert", "Add the alert"))
-	_fit_button_width(add_button)
-	add_button.pressed.connect(_on_add_alert)
-	form.add_child(add_button)
-
-	var spacer:= Control.new()
-	spacer.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	form.add_child(spacer)
-
-	var alerts:= CryptoStateScript.get_alerts(device_id, false)
-	if alerts.is_empty():
-		_bottom_content.add_child(_make_empty_label(_text("crypto.empty_alerts", "No alert. The game warns you as soon as the target price is hit, even with the app closed.")))
-		return
-
-	_bottom_content.add_child(_make_table_header([
-		{"text": _text("crypto.column_market", "Market"), "expand": true},
-		{"text": _text("crypto.column_direction", "Direction"), "width": 200.0},
-		{"text": _text("crypto.column_price", "Price"), "width": 220.0},
-		{"text": _text("crypto.column_status", "Status"), "width": 220.0},
-		{"text": "", "width": 190.0},
-	]))
-
-	for alert in alerts:
-		var coin_id:= str(alert.get("coin_id", ""))
-		var triggered:= bool(alert.get("triggered", false))
-		var row:= _make_table_row()
-		_bottom_content.add_child(row)
-		row.add_child(_make_cell(CryptoStateScript.get_coin_name(coin_id), 0.0, TEXT_PRIMARY, true))
-		row.add_child(_make_cell(
-			_text("crypto.above", "Above") if str(alert.get("direction", "")) == "above" else _text("crypto.below", "Below"),
-			200.0
-		))
-		row.add_child(_make_cell(CryptoStateScript.format_price(float(alert.get("price", 0.0))), 220.0))
-		row.add_child(_make_cell(
-			_text("crypto.alert_triggered", "Triggered") if triggered else _text("crypto.alert_armed", "Armed"),
-			220.0,
-			TEXT_MUTED if triggered else EndChatTheme.YELLOW
-		))
-
-		var actions:= HBoxContainer.new()
-		_track_table_width(actions, 190.0)
-		row.add_child(actions)
-		var remove:= _make_segment_button(_text("crypto.remove", "Remove"))
-		_fit_button_width(remove)
-		remove.pressed.connect(_on_remove_alert.bind(str(alert.get("id", ""))))
-		actions.add_child(remove)
-
-func _build_news_panel(device_id: String) -> void:
-	var news:= CryptoStateScript.get_news(device_id)
-	if news.is_empty():
-		_bottom_content.add_child(_make_empty_label(_text("crypto.empty_news", "The feed is quiet. Headlines arrive on their own and push the market for a few minutes.")))
-		return
-
-	for item in news:
-		var coin_id:= str(item.get("coin_id", ""))
-		var bias:= float(item.get("bias", 0.0))
-		var row:= _make_table_row()
-		_bottom_content.add_child(row)
-
-		var badge:= _make_label(CryptoStateScript.get_coin_symbol(coin_id), 25, CryptoStateScript.get_coin_color(coin_id))
-		_track_table_width(badge, 120.0)
-		badge.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
-		row.add_child(badge)
-
-		var text:= _make_label(_news_text(item), 24, TEXT_PRIMARY)
-		text.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-		text.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
-		row.add_child(text)
-
-		row.add_child(_make_cell(
-			_text("crypto.news_bullish", "Bullish") if bias >= 0.0 else _text("crypto.news_bearish", "Bearish"),
-			200.0,
-			UP_GREEN if bias >= 0.0 else DOWN_RED
-		))
+func _build_news_panel(device_id: String) -> void: CryptoTables.build_news_panel(self, device_id)
 
 func _select_coin(coin_id: String) -> void:
 	if _selected_coin_id == coin_id:
@@ -2108,220 +1444,43 @@ func _draw_sparkline(spark: Control, coin_id: String) -> void:
 	var rising:= float(candles[candles.size() - 1].get("c", 0.0)) >= float(candles[0].get("c", 0.0))
 	spark.draw_polyline(points, UP_GREEN if rising else DOWN_RED, 1.8, true)
 
-func _news_text(item: Dictionary) -> String:
-	var pattern:= _text(str(item.get("key", "")), "")
-	if not pattern.contains("%s"):
-		return str(item.get("text", ""))
-	return pattern % CryptoStateScript.get_coin_name(str(item.get("coin_id", "")))
+func _news_text(item: Dictionary) -> String: return CryptoTables.news_text(self, item)
 
-func _make_metric(caption: String, value_label: Label, caption_size: int = 24) -> Control:
-	var column:= VBoxContainer.new()
-	column.size_flags_vertical = Control.SIZE_SHRINK_CENTER
-	column.add_theme_constant_override("separation", 2)
-	column.add_child(_make_label(caption, caption_size, TEXT_MUTED))
-	column.add_child(value_label)
-	return column
+func _make_metric(caption: String, value_label: Label, caption_size: int = 24) -> Control: return CryptoWidgets.make_metric(self, caption, value_label, caption_size)
 
-func _make_label(text: String, font_size: int, color: Color) -> Label:
-	return UiKit.plain_label(text, font_size, color)
+func _make_label(text: String, font_size: int, color: Color) -> Label: return CryptoWidgets.make_label(text, font_size, color)
 
-func _make_empty_label(text: String) -> Label:
-	var label:= _make_label(text, 24, TEXT_MUTED)
-	label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	label.custom_minimum_size = Vector2(0, 120)
-	label.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
-	return label
+func _make_empty_label(text: String) -> Label: return CryptoWidgets.make_empty_label(self, text)
 
-func _make_table_header(columns: Array) -> Control:
-	var row:= HBoxContainer.new()
-	row.custom_minimum_size = Vector2(0, 54)
-	row.add_theme_constant_override("separation", int(TABLE_SEPARATION))
+func _make_table_header(columns: Array) -> Control: return CryptoWidgets.make_table_header(self, columns)
 
-	_table_design_width = 0.0
-	_table_column_count = columns.size()
-	for column in columns:
-		if not bool(column.get("expand", false)):
-			_table_design_width += float(column.get("width", 160.0))
+func _label_text_width(label: Label, font_size: int) -> float: return CryptoWidgets.label_text_width(label, font_size)
 
-	for column in columns:
-		var label:= _make_label(str(column.get("text", "")), 25, TEXT_MUTED)
-		label.clip_text = true
-		label.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
-		var text_width:= _label_text_width(label, 25)
-		if bool(column.get("expand", false)):
-			label.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-			_track_table_width(label, TABLE_NAME_WIDTH, 25, 25, true, text_width)
-		else:
-			_track_table_width(label, float(column.get("width", 160.0)), 25, 25, true, text_width)
-			label.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
-		label.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
-		row.add_child(label)
-	return row
+func _make_table_row() -> HBoxContainer: return CryptoWidgets.make_table_row()
 
-func _label_text_width(label: Label, font_size: int) -> float:
-	if label == null:
-		return 0.0
-	var font: Font = label.get_theme_font("font")
-	if font == null:
-		return 0.0
-	return font.get_string_size(label.text, HORIZONTAL_ALIGNMENT_LEFT, -1, font_size).x
+func _make_cell(text: String, width: float, color: Color = TEXT_SECONDARY, expand: bool = false) -> Label: return CryptoWidgets.make_cell(self, text, width, color, expand)
 
-func _make_table_row() -> HBoxContainer:
-	var row:= HBoxContainer.new()
-	row.custom_minimum_size = Vector2(0, 76)
-	row.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	row.add_theme_constant_override("separation", 12)
-	return row
+func _make_coin_badge(coin_id: String) -> Control: return CryptoWidgets.make_coin_badge(coin_id)
 
-func _make_cell(text: String, width: float, color: Color = TEXT_SECONDARY, expand: bool = false) -> Label:
-	var label:= _make_label(text, 26, color)
-	label.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
-	label.clip_text = true
-	label.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
-	if expand:
-		label.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-		_track_table_width(label, TABLE_NAME_WIDTH, 26)
-	else:
-		# P1-15/P1-16: sel tabel yang tidak muat di kolom sempit (desktop_min/1366) diturunkan
-		# fontnya sampai lantai 18 (11.52 px >= target caption 11) daripada dipotong elipsis.
-		var text_width:= _label_text_width(label, 26)
-		_track_table_width(label, width, 26, 18, true, text_width)
-		label.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
-	return label
+func _make_segment_button(label: String) -> Button: return CryptoWidgets.make_segment_button(self, label)
 
-func _make_coin_badge(coin_id: String) -> Control:
-	var badge:= PanelContainer.new()
-	badge.custom_minimum_size = Vector2(62, 62)
-	badge.size_flags_vertical = Control.SIZE_SHRINK_CENTER
-	badge.mouse_filter = Control.MOUSE_FILTER_IGNORE
+func _fit_button_width(button: Button, minimum: float = 0.0) -> Button: return CryptoWidgets.fit_button_width(button, minimum)
 
-	var style:= StyleBoxFlat.new()
-	style.bg_color = CryptoStateScript.get_coin_color(coin_id)
-	style.set_corner_radius_all(31)
-	badge.add_theme_stylebox_override("panel", style)
+func _style_segment(button: Button, active: bool) -> void: CryptoWidgets.style_segment(self, button, active)
 
-	var initial:= UiKit.centered_label(CryptoStateScript.get_coin_symbol(coin_id).substr(0, 1), 30, Color(1, 1, 1, 1))
-	badge.add_child(initial)
-	return badge
+func _segment_style(background: Color, border: Color) -> StyleBoxFlat: return CryptoWidgets.segment_style(background, border)
 
-func _make_segment_button(label: String) -> Button:
-	var button:= Button.new()
-	button.text = label
+func _style_list_row(button: Button, selected: bool) -> void: CryptoWidgets.style_list_row(self, button, selected)
 
-	# P0-01..06/P1-05..07: clip_text membuat lebar minimum tombol jatuh ke padding stylebox (~24 px).
-	# Dengan clip_text = false, lebar teks + padding menjadi minimum tombol (label tidak pernah remuk).
-	button.clip_text = false
-	button.custom_minimum_size = Vector2(0, 58)
-	button.focus_mode = Control.FOCUS_NONE
-	button.add_theme_font_size_override("font_size", 22)
-	_style_segment(button, false)
-	return button
+func _panel_style(background: Color, radius: int, padding: int = 0) -> StyleBoxFlat: return CryptoWidgets.panel_style(background, radius, padding)
 
-func _fit_button_width(button: Button, minimum: float = 0.0) -> Button:
-	# P0-01..06: lebar minimum tombol diturunkan dari lebar teks + padding stylebox
-	# (bukan dari padding clip_text yang membuat tombol remuk jadi ~24 px).
-	if button == null:
-		return button
-	var style: StyleBox = button.get_theme_stylebox("normal")
-	var padding:= style.get_minimum_size().x if style != null else 0.0
-	var font: Font = button.get_theme_font("font")
-	var font_size: int = button.get_theme_font_size("font_size")
-	var text_width:= font.get_string_size(button.text, HORIZONTAL_ALIGNMENT_LEFT, -1, font_size).x if font != null else 0.0
-	button.custom_minimum_size.x = maxf(minimum, ceilf(text_width + padding))
-	return button
+func _make_rule() -> Control: return CryptoWidgets.make_rule(self)
 
-func _style_segment(button: Button, active: bool) -> void:
-	if button == null:
-		return
+func _make_vertical_rule() -> Control: return CryptoWidgets.make_vertical_rule(self)
 
-	var background:= Color(ACCENT.r, ACCENT.g, ACCENT.b, 0.22) if active else EndChatTheme.FILL
-	var border:= ACCENT if active else EndChatTheme.SEPARATOR_STRONG
-	button.add_theme_stylebox_override("normal", _segment_style(background, border))
-	button.add_theme_stylebox_override("hover", _segment_style(EndChatTheme.SURFACE_HOVER if not active else background.lightened(0.06), border))
-	button.add_theme_stylebox_override("pressed", _segment_style(EndChatTheme.SURFACE_PRESSED, border))
-	button.add_theme_stylebox_override("focus", StyleBoxEmpty.new())
-	for state in ["font_color", "font_hover_color", "font_pressed_color", "font_focus_color"]:
-		button.add_theme_color_override(state, TEXT_PRIMARY if active else TEXT_SECONDARY)
+func _order_status_label(status: String) -> String: return CryptoTables.order_status_label(self, status)
 
-func _segment_style(background: Color, border: Color) -> StyleBoxFlat:
-	var style:= StyleBoxFlat.new()
-	style.bg_color = background
-	style.border_color = border
-	style.set_border_width_all(1)
-	style.set_corner_radius_all(EndChatTheme.CORNER_SMALL)
-	style.content_margin_left = 12
-	style.content_margin_right = 12
-	style.content_margin_top = 8
-	style.content_margin_bottom = 8
-	style.anti_aliasing = true
-	return style
-
-func _style_list_row(button: Button, selected: bool) -> void:
-	var background:= Color(ACCENT.r, ACCENT.g, ACCENT.b, 0.16) if selected else Color(1, 1, 1, 0)
-	var style:= StyleBoxFlat.new()
-	style.bg_color = background
-	if selected:
-		style.border_width_left = 5
-		style.border_color = ACCENT
-	button.add_theme_stylebox_override("normal", style)
-
-	var hover:= style.duplicate()
-	hover.bg_color = background if selected else Color(1, 1, 1, 0.05)
-	button.add_theme_stylebox_override("hover", hover)
-
-	var pressed:= style.duplicate()
-	pressed.bg_color = Color(1, 1, 1, 0.08)
-	button.add_theme_stylebox_override("pressed", pressed)
-	button.add_theme_stylebox_override("focus", StyleBoxEmpty.new())
-
-func _panel_style(background: Color, radius: int, padding: int = 0) -> StyleBoxFlat:
-	var style:= StyleBoxFlat.new()
-	style.bg_color = background
-	style.set_corner_radius_all(radius)
-	if padding > 0:
-		style.set_content_margin_all(padding)
-	return style
-
-func _make_rule() -> Control:
-	var rule:= ColorRect.new()
-	rule.color = RULE
-	rule.custom_minimum_size = Vector2(0, 1)
-	rule.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	return rule
-
-func _make_vertical_rule() -> Control:
-	var rule:= ColorRect.new()
-	rule.color = RULE
-	rule.custom_minimum_size = Vector2(1, 56)
-	rule.size_flags_vertical = Control.SIZE_EXPAND_FILL
-	rule.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	return rule
-
-func _order_status_label(status: String) -> String:
-	match status:
-		"open":
-			return _text("crypto.status_open", "Pending")
-		"filled":
-			return _text("crypto.status_filled", "Filled")
-		"partially_filled":
-			return _text("crypto.status_partially_filled", "Partially filled")
-		"cancelled":
-			return _text("crypto.status_cancelled", "Cancelled")
-		_:
-			return _text("crypto.status_rejected", "Rejected")
-
-func _order_status_color(status: String) -> Color:
-	match status:
-		"open":
-			return EndChatTheme.YELLOW
-		"filled":
-			return UP_GREEN
-		"partially_filled":
-			return EndChatTheme.YELLOW
-		"cancelled":
-			return TEXT_MUTED
-		_:
-			return DOWN_RED
+func _order_status_color(status: String) -> Color: return CryptoTables.order_status_color(self, status)
 
 func _text(key: String, fallback: String) -> String:
 	return TextCatalog.ui_text(key, fallback)
