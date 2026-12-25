@@ -79,11 +79,18 @@ func _apply_width_caps() -> void:
 	var available:= maxf(size.x - 120.0, 320.0)
 	for index in range(_width_capped_rows.size() - 1, -1, -1):
 		var entry: Dictionary = _width_capped_rows[index]
-		var node: Control = entry.get("node", null)
-		if node == null or not is_instance_valid(node):
+		if not is_instance_valid(entry.get("node", null)):
 			_width_capped_rows.remove_at(index)
 			continue
+		var node: Control = entry.get("node", null)
 		node.custom_minimum_size.x = minf(float(entry.get("width", 0.0)), available)
+
+func _prune_width_capped_rows() -> void:
+	for index in range(_width_capped_rows.size() - 1, -1, -1):
+		var entry: Dictionary = _width_capped_rows[index]
+		var candidate = entry.get("node", null)
+		if not is_instance_valid(candidate) or not _page_root.is_ancestor_of(candidate):
+			_width_capped_rows.remove_at(index)
 
 func _process(delta: float) -> void:
 	if not is_visible_in_tree():
@@ -437,6 +444,7 @@ func _render_page() -> void:
 	for child in _page_root.get_children():
 		_page_root.remove_child(child)
 		child.queue_free()
+	_prune_width_capped_rows()
 
 	match _page:
 		"results":
