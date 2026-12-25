@@ -741,8 +741,10 @@ func _load_saved_state() -> void:
 		_save_state()
 		return
 	# The hand cannot be restored: refund any stake that was taken from the wallet.
-	# Clamp to the table maximum so a tampered/corrupt file cannot mint coins.
-	var cap:= casino.max_bet * maxi(casino.max_hands, 1)
+	# The table never lets the total stake of all hands exceed max_bet (deal caps
+	# the bet, split and double require _stake_total() + bet <= max_bet), so the
+	# refund is clamped to that same bound: a tampered/corrupt file cannot mint.
+	var cap:= maxi(casino.max_bet, 0)
 	var refund:= clampi(maxi(int(state.get("pending_stake", 0)), _pending_from_raw(saved_hand)), 0, cap)
 	if refund > 0 and coin != null:
 		coin.add(refund)
@@ -787,16 +789,32 @@ func _valid_restorable(raw: Dictionary) -> bool:
 	if not (hands_raw is Array) or (hands_raw as Array).is_empty():
 		return false
 	var hands: Array = hands_raw
+	# Mirror the table's own stake rules so a restore can only bring back a
+	# hand the player could really have played: at most max_hands hands, each
+	# with a positive bet, and their total at or below max_bet (deal caps the
+	# bet, split/double require _stake_total() + bet <= max_bet).
+	if hands.size() > maxi(casino.max_hands, 1):
+		return false
+	var total_bet:= 0
 	for item in hands:
 		if not (item is Dictionary):
 			return false
 		var cards: Variant = (item as Dictionary).get("cards", null)
 		if not (cards is Array) or (cards as Array).is_empty():
 			return false
-		if int((item as Dictionary).get("bet", 0)) <= 0:
+		var bet:= int((item as Dictionary).get("bet", 0))
+		if bet <= 0 or bet > casino.max_bet:
 			return false
+		total_bet += bet
+	if total_bet > casino.max_bet:
+		return false
 	var active:= int(raw.get("active", -1))
 	if active < 0 or active >= hands.size():
+		return false
+	# A real save only points at a hand that can still act; a closed active
+	# hand would restore a playing table with no available action.
+	var active_hand: Dictionary = hands[active]
+	if bool(active_hand.get("locked", false)) or _cards_total(active_hand.get("cards", []) as Array) > 21:
 		return false
 	var dealer: Variant = raw.get("dealer", null)
 	if not (dealer is Dictionary):
