@@ -2114,6 +2114,20 @@
 		"packages.reaction.lucia_archive_good": "Los libros viejos tienen ese aspecto. Lo entendiste sin pedirme que justificara guardarlos.",
 		"packages.reaction.lucia_archive_bad": "Los libros viejos deben verse así. No confundas el desgaste con una razón para no entregarlos.",
 		"packages.reaction.lucia_gift_good": "No conozco a ese remitente. Informar era más seguro que dejarlo en mi puerta.",
-		"packages.reaction.lucia_gift_bad": "Un envoltorio bonito no explica quién lo envió. No dejes que un nombre familiar decida por ti."
+		"packages.reaction.lucia_gift_bad": "Un envoltorio bonito no explica quién lo envió. No dejes que un nombre familiar decida por ti.",
+		"credits.title": "END CHAT",
+		"credits.subtitle": "Las personas que hicieron este juego",
+		"credits.development": "Desarrollo",
+		"credits.music": "Música",
+		"credits.music_by": "Música de %s",
+		"credits.music_license": "Con licencia CC BY-SA 3.0",
+		"credits.music_tracks": "Pistas: %s",
+		"credits.footer_godot": "Hecho con Godot Engine",
+		"credits.footer_emoji": "Noto Color Emoji - SIL Open Font License 1.1",
+		"credits.footer_game": "END CHAT",
+		"credits.version": "Versión",
+		"messages.age_minutes": "%s · %d min",
+		"story_tree.condition_then": "si",
+		"story_tree.condition_else": "si no"
 	}
 }

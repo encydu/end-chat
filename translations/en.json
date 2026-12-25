@@ -2114,6 +2114,20 @@
 		"packages.reaction.lucia_archive_good": "Old books look like that. You understood without making me justify keeping them.",
 		"packages.reaction.lucia_archive_bad": "Old books are supposed to look old. Please don't confuse wear with a reason not to deliver them.",
 		"packages.reaction.lucia_gift_good": "I don't know anyone using that sender. Reporting it was safer than leaving it at my door.",
-		"packages.reaction.lucia_gift_bad": "Pretty wrapping doesn't answer who sent it. Please don't let a familiar name settle the decision for you."
+		"packages.reaction.lucia_gift_bad": "Pretty wrapping doesn't answer who sent it. Please don't let a familiar name settle the decision for you.",
+		"credits.title": "END CHAT",
+		"credits.subtitle": "The people who made this game",
+		"credits.development": "Development",
+		"credits.music": "Music",
+		"credits.music_by": "Music by %s",
+		"credits.music_license": "Licensed under CC BY-SA 3.0",
+		"credits.music_tracks": "Tracks: %s",
+		"credits.footer_godot": "Made with Godot Engine",
+		"credits.footer_emoji": "Noto Color Emoji - SIL Open Font License 1.1",
+		"credits.footer_game": "END CHAT",
+		"credits.version": "Version",
+		"messages.age_minutes": "%s · %d min",
+		"story_tree.condition_then": "if",
+		"story_tree.condition_else": "otherwise"
 	}
 }
