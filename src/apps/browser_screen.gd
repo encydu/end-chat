@@ -1,5 +1,8 @@
 extends Control
 
+const BrowserSitesA = preload("res://src/apps/browser_screen_parts/browser_sites_a.gd")
+const BrowserSitesB = preload("res://src/apps/browser_screen_parts/browser_sites_b.gd")
+const BrowserSitesC = preload("res://src/apps/browser_screen_parts/browser_sites_c.gd")
 const BrowserStateScript = preload("res://src/domain/browser_state.gd")
 const SecondLineProfile = preload("res://src/domain/second_line_profile.gd")
 const WalletStateScript = preload("res://src/domain/wallet_state.gd")
@@ -472,50 +475,7 @@ func _render_page() -> void:
 	EndChatTheme.style_scroll_bars(self)
 
 func _render_lustfit() -> void:
-	var accent: Color = BrowserStateScript.SITES["lustfit.club"]["accent"]
-
-	var banner:= PanelContainer.new()
-	banner.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	banner.add_theme_stylebox_override("panel", _panel_style(Color(0.16, 0.09, 0.08, 1.0), EndChatTheme.CORNER_LARGE, 26))
-	_page_root.add_child(banner)
-	var identity:= UiKit.column(banner, 4, false)
-	identity.add_child(_make_label("LUSTFIT CLUB", 46, accent))
-	identity.add_child(_make_label(_text("browser.lustfit.tagline", "Train. Sweat. Repeat."), 24, TEXT_MUTED))
-
-	var photo_path:= "res://assets/sites/lustfit_gym.png"
-	if ResourceLoader.exists(photo_path):
-		var photo:= TextureRect.new()
-		photo.texture = load(photo_path)
-		photo.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
-		photo.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_COVERED
-		photo.custom_minimum_size = Vector2(0, 320)
-		photo.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-		_page_root.add_child(photo)
-
-	var card:= PanelContainer.new()
-	card.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	card.add_theme_stylebox_override("panel", _panel_style(CARD_BG, EndChatTheme.CORNER_LARGE, 30))
-	_page_root.add_child(card)
-	var column:= UiKit.column(card, 14, false)
-	var pitch:= _make_label(_text("browser.lustfit.pitch", "A gym built to let you progress at your own pace."), 30, TEXT_PRIMARY)
-	pitch.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	column.add_child(pitch)
-	for line in [
-		_text("browser.lustfit.item_weights", "Weight training"),
-		_text("browser.lustfit.item_cardio", "Cardio"),
-		_text("browser.lustfit.item_functional", "Functional training area"),
-		_text("browser.lustfit.item_lockers", "Locker rooms"),
-		_text("browser.lustfit.item_coaching", "Coaching"),
-		_text("browser.lustfit.item_open", "Open 7 days a week"),
-	]:
-		column.add_child(_make_label("•  " + str(line), 23, TEXT_SECONDARY))
-	column.add_child(_make_label(_text("browser.lustfit.free_visit", "First visit is free"), 24, accent))
-	column.add_child(_make_label("38 avenue des Ormes", 22, TEXT_MUTED))
-	var button:= UiKit.sized_button(_text("browser.lustfit.discover", "Discover the gym"), Vector2(320, 72), 26)
-	EndChatTheme.apply_accent_button(button, accent)
-	button.pressed.connect( func() -> void:
-		_show_status(_text("browser.lustfit.discover_status", "Come by any afternoon. The first visit is on us.")))
-	column.add_child(button)
+	BrowserSitesA._render_lustfit(self)
 
 const KITTY_URL:= "kittycoffee.fr"
 const KITTY_LOGO:= "res://assets/sites/kittycoffee_logo.png"
@@ -535,155 +495,13 @@ const KITTY_GOLD:= Color(0.8, 0.64, 0.42, 1.0)
 static var _raw_textures: Dictionary = {}
 
 func _render_kittycoffee() -> void:
-	var accent: Color = BrowserStateScript.SITES[KITTY_URL]["accent"]
-
-	var sheet:= PanelContainer.new()
-	sheet.name = "KittySheet"
-	sheet.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	sheet.add_theme_stylebox_override("panel", _panel_style(KITTY_PAPER, EndChatTheme.CORNER_LARGE, 0))
-	_page_root.add_child(sheet)
-	var page:= UiKit.column(sheet, 0, false)
-
-	var hero:= _site_image(KITTY_BANNER)
-	if hero != null:
-		var photo:= TextureRect.new()
-		photo.name = "KittyBanner"
-		photo.texture = hero
-		photo.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
-		photo.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_COVERED
-		photo.custom_minimum_size = Vector2(0, 460)
-		photo.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-		page.add_child(photo)
-	else:
-		var band:= PanelContainer.new()
-		band.add_theme_stylebox_override("panel", _panel_style(KITTY_CREAM, 0, 70))
-		var mark:= _make_label("☕  🐈  ☕", 52, accent)
-		mark.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-		band.add_child(mark)
-		page.add_child(band)
-
-	var header:= PanelContainer.new()
-	header.add_theme_stylebox_override("panel", _panel_style(KITTY_PAPER, 0, 28))
-	page.add_child(header)
-	var head_row:= UiKit.row(header, 30)
-	var logo:= _site_image(KITTY_LOGO)
-	if logo != null:
-		var picture:= TextureRect.new()
-		picture.name = "KittyLogo"
-		picture.texture = logo
-		picture.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
-		picture.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
-		picture.custom_minimum_size = Vector2(170, 170)
-		picture.size_flags_vertical = Control.SIZE_SHRINK_CENTER
-		head_row.add_child(picture)
-	else:
-		var mark:= _make_label("🐱", 88, accent)
-		mark.size_flags_vertical = Control.SIZE_SHRINK_CENTER
-		head_row.add_child(mark)
-	var identity:= UiKit.column(head_row, 8)
-	identity.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	identity.size_flags_vertical = Control.SIZE_SHRINK_CENTER
-	identity.add_child(_make_label("KittyCoffee", 58, KITTY_INK))
-	identity.add_child(_make_label(_text("browser.kittycoffee.tagline", "café · cats · all white"), 25, KITTY_SOFT))
-	var pills:= HBoxContainer.new()
-	pills.add_theme_constant_override("separation", 10)
-	identity.add_child(pills)
-	pills.add_child(_kitty_pill(_text("browser.kittycoffee.hiring_pill", "We're hiring!"), KITTY_PINK))
-	pills.add_child(_kitty_pill("📍 " + KITTY_ADDRESS, KITTY_CREAM))
-	pills.add_child(_kitty_pill("🕗 " + _text("browser.kittycoffee.hours", "8am – 7pm, 7 days a week"), KITTY_CREAM))
-
-	var about:= _kitty_card(page, KITTY_PAPER)
-	about.add_child(_make_label(_text("browser.kittycoffee.about_title", "The café"), 32, KITTY_INK))
-	var pitch:= _make_label(_text("browser.kittycoffee.pitch", "An all-white room, hanging plants, paw-shaped cushions, and a cat asleep on the windowsill. You come for the latte with the foam heart, you stay for the quiet."), 23, KITTY_SOFT)
-	pitch.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	about.add_child(pitch)
-	for line in [
-		_text("browser.kittycoffee.item_latte", "Latte art, a heart in every cup"),
-		_text("browser.kittycoffee.item_pastry", "Homemade pastries, cheesecake of the day"),
-		_text("browser.kittycoffee.item_cats", "A cat corner, with real ones"),
-		_text("browser.kittycoffee.item_plants", "Plants everywhere, light everywhere"),
-		_text("browser.kittycoffee.item_quiet", "Quiet, even on Saturdays"),
-	]:
-		about.add_child(_make_label("•  " + str(line), 22, KITTY_INK))
-
-	var menu:= _kitty_card(page, KITTY_CREAM)
-	menu.add_child(_make_label(_text("browser.kittycoffee.menu_title", "The menu"), 32, KITTY_INK))
-	for pair in [
-		[_text("browser.kittycoffee.menu_latte", "Heart latte"), "4,50 €"],
-		[_text("browser.kittycoffee.menu_cappuccino", "Cappuccino"), "4,20 €"],
-		[_text("browser.kittycoffee.menu_matcha", "Matcha latte"), "5,00 €"],
-		[_text("browser.kittycoffee.menu_chocolate", "Hot chocolate"), "4,00 €"],
-		[_text("browser.kittycoffee.menu_cheesecake", "Cheesecake of the day"), "5,50 €"],
-		[_text("browser.kittycoffee.menu_cookie", "Cat-paw cookie"), "2,50 €"],
-	]:
-		var line:= HBoxContainer.new()
-		line.add_theme_constant_override("separation", 16)
-		var item_name:= _make_label(str(pair[0]), 23, KITTY_INK)
-		item_name.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-		line.add_child(item_name)
-		var price:= _make_label(str(pair[1]), 23, KITTY_GOLD)
-		price.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
-		line.add_child(price)
-		menu.add_child(line)
-
-	var cats:= _kitty_card(page, KITTY_PAPER)
-	cats.add_child(_make_label(_text("browser.kittycoffee.cats_title", "The house cats"), 32, KITTY_INK))
-	for line in [
-		_text("browser.kittycoffee.cat_mochi", "Mochi — sleeps on the windowsill, wakes up for no one"),
-		_text("browser.kittycoffee.cat_latte", "Latte — keeps an eye on the pastry case"),
-		_text("browser.kittycoffee.cat_nuage", "Nuage — picks her lap, not the other way round"),
-	]:
-		var cat:= _make_label("🐾  " + str(line), 22, KITTY_SOFT)
-		cat.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-		cats.add_child(cat)
-
-	var info:= _kitty_card(page, KITTY_CREAM)
-	info.add_child(_make_label(_text("browser.kittycoffee.info_title", "Practical info"), 30, KITTY_INK))
-	info.add_child(_make_label("📍  " + KITTY_ADDRESS, 23, KITTY_INK))
-	info.add_child(_make_label("📞  " + KITTY_PHONE, 23, KITTY_INK))
-	info.add_child(_make_label("🕗  " + _text("browser.kittycoffee.hours", "8am – 7pm, 7 days a week"), 23, KITTY_INK))
-	info.add_child(_make_label("🚏  " + _text("browser.kittycoffee.transit", "Ten minutes from the centre, Lanternes stop"), 22, KITTY_SOFT))
-
-	var hiring:= _kitty_card(page, KITTY_PAPER)
-	hiring.add_child(_make_label(_text("browser.kittycoffee.hiring_pill", "We're hiring!"), 32, accent))
-	var body:= _make_label(_text("browser.kittycoffee.hiring_body", "Waiter or barista, beginners welcome, part-time possible. Drop by with a CV, or without one: we'll make the coffee together."), 23, KITTY_SOFT)
-	body.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	hiring.add_child(body)
-	var share:= UiKit.sized_button("", Vector2(360, 74), 26)
-	share.name = "ShareKitty"
-	EndChatTheme.apply_accent_button(share, accent)
-	if StoryContextScript.story_flag(KITTY_FLAG_SHARED):
-		share.text = _text("browser.kittycoffee.shared", "Sent to Lucia ✓")
-		share.disabled = true
-	elif StoryContextScript.story_flag(KITTY_FLAG_SEARCH):
-		share.text = _text("browser.kittycoffee.share_lina", "Share with Lucia")
-		share.pressed.connect(_share_kittycoffee)
-	else:
-		share.text = _text("browser.kittycoffee.share", "Share")
-		share.pressed.connect( func() -> void:
-			_show_status(_text("browser.kittycoffee.copied_status", "Link copied: kittycoffee.fr")))
-	hiring.add_child(share)
-
-	var foot:= _make_label("KittyCoffee · " + KITTY_ADDRESS + " · " + KITTY_PHONE, 18, KITTY_SOFT)
-	foot.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	var foot_box:= PanelContainer.new()
-	foot_box.add_theme_stylebox_override("panel", _panel_style(KITTY_CREAM, 0, 18))
-	foot_box.add_child(foot)
-	page.add_child(foot_box)
+	BrowserSitesA._render_kittycoffee(self)
 
 func _kitty_pill(text: String, background: Color) -> Control:
-	var pill:= PanelContainer.new()
-	pill.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
-	pill.add_theme_stylebox_override("panel", _panel_style(background, 18, 9))
-	pill.add_child(_make_label("  " + text + "  ", 19, KITTY_INK))
-	return pill
+	return BrowserSitesA._kitty_pill(self, text, background)
 
 func _kitty_card(parent: Control, background: Color) -> VBoxContainer:
-	var card:= PanelContainer.new()
-	card.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	card.add_theme_stylebox_override("panel", _panel_style(background, 0, 28))
-	parent.add_child(card)
-	return UiKit.column(card, 12, false)
+	return BrowserSitesA._kitty_card(self, parent, background)
 
 func _share_kittycoffee() -> void:
 	var engine:= StoryContextScript._engine()
@@ -709,49 +527,7 @@ func _site_image(path: String) -> Texture2D:
 	return texture
 
 func _render_gogole_home() -> void:
-	var spacer:= Control.new()
-	spacer.custom_minimum_size = Vector2(0, 90)
-	_page_root.add_child(spacer)
-
-	var logo:= _make_gogole_logo(96)
-	logo.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
-	_page_root.add_child(logo)
-
-	var search_row:= HBoxContainer.new()
-	search_row.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
-	search_row.add_theme_constant_override("separation", 12)
-	_page_root.add_child(search_row)
-	_register_width_capped(search_row, 1100.0)
-
-	var field:= LineEdit.new()
-	field.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	field.placeholder_text = _text("browser.gogole.search_placeholder", "Search for an app, a site, anything")
-	field.add_theme_font_size_override("font_size", 28)
-	EndChatTheme.apply_line_edit(field)
-	field.text_submitted.connect(_on_search_submitted)
-	search_row.add_child(field)
-
-	var button:= Button.new()
-	button.text = _text("browser.gogole.search", "Search")
-	button.custom_minimum_size = Vector2(200, 72)
-	button.add_theme_font_size_override("font_size", 26)
-	EndChatTheme.apply_accent_button(button, BrowserStateScript.SITES["gogole.com"]["accent"])
-	button.pressed.connect( func() -> void: _on_search_submitted(field.text))
-	search_row.add_child(button)
-
-	var hint:= _make_label(_text("browser.gogole.hint", "Downloads install straight onto this phone."), 23, TEXT_MUTED)
-	hint.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	_page_root.add_child(hint)
-
-	var section_spacer:= Control.new()
-	section_spacer.custom_minimum_size = Vector2(0, 40)
-	_page_root.add_child(section_spacer)
-
-	_page_root.add_child(_make_label(_text("browser.gogole.useful", "Useful links"), 30, TEXT_PRIMARY))
-
-	var featured:= BrowserStateScript.get_featured_results()
-	for result in featured:
-		_page_root.add_child(_make_result_card(result))
+	BrowserSitesA._render_gogole_home(self)
 
 func _on_search_submitted(text: String) -> void:
 	var clean:= text.strip_edges()
@@ -761,79 +537,10 @@ func _on_search_submitted(text: String) -> void:
 	_navigate(clean, true)
 
 func _render_gogole_results() -> void:
-	var header:= UiKit.row(_page_root, 20)
-	header.add_child(_make_gogole_logo(34))
-
-	var field:= LineEdit.new()
-	field.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	field.size_flags_vertical = Control.SIZE_SHRINK_CENTER
-	field.text = _query
-	field.add_theme_font_size_override("font_size", 26)
-	EndChatTheme.apply_line_edit(field)
-	field.text_submitted.connect(_on_search_submitted)
-	header.add_child(field)
-
-	_page_root.add_child(_make_rule())
-
-	var results:= BrowserStateScript.search(_query)
-	_page_root.add_child(_make_label(
-		_text("browser.gogole.result_count", "%d results for “%s”") % [results.size(), _query],
-		23,
-		TEXT_MUTED
-	))
-
-	if results.is_empty():
-		_page_root.add_child(_make_empty_card(
-			_text("browser.gogole.no_result_title", "Nothing found"),
-			_text("browser.gogole.no_result_body", "Try a site name, like onezone.")
-		))
-		return
-
-	for result in results:
-		_page_root.add_child(_make_result_card(result))
+	BrowserSitesA._render_gogole_results(self)
 
 func _make_result_card(result: Dictionary) -> Control:
-	var kind:= str(result.get("kind", "note"))
-	var card:= PanelContainer.new()
-	card.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	card.add_theme_stylebox_override("panel", _panel_style(CARD_BG, EndChatTheme.CORNER_MEDIUM, 22))
-
-	var row:= UiKit.row(card, 20)
-	var texts:= UiKit.column(row, 4)
-
-	texts.add_child(_make_label(str(result.get("url", "")), 21, TEXT_MUTED))
-	var title:= _make_label(str(result.get("title", "")), 28, ACCENT)
-	title.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	texts.add_child(title)
-	var snippet:= _make_label(str(result.get("snippet", "")), 23, TEXT_SECONDARY)
-	snippet.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	texts.add_child(snippet)
-
-	if kind == "app":
-		texts.add_child(_make_label("%s · %.1f ★ · %.1f MB" % [
-			str(result.get("developer", "")),
-			float(result.get("rating", 0.0)),
-			float(result.get("size_mb", 0.0)),
-		], 21, TEXT_MUTED))
-
-	var action:= VBoxContainer.new()
-	action.size_flags_vertical = Control.SIZE_SHRINK_CENTER
-	action.custom_minimum_size = Vector2(260, 0)
-	row.add_child(action)
-
-	match kind:
-		"app":
-			action.add_child(_make_download_control(result))
-		"link":
-			var open_button:= Button.new()
-			open_button.text = _text("browser.open", "Open")
-			open_button.custom_minimum_size = Vector2(0, 66)
-			open_button.add_theme_font_size_override("font_size", 24)
-			EndChatTheme.apply_control_button(open_button)
-			open_button.pressed.connect(_navigate.bind(str(result.get("url", "")), true))
-			action.add_child(open_button)
-
-	return card
+	return BrowserSitesA._make_result_card(self, result)
 
 func _make_download_control(result: Dictionary) -> Control:
 	var device_id:= DeviceDirectory.current_device_id()
@@ -894,97 +601,10 @@ func _run_download(result_id: String, result: Dictionary) -> void:
 	_refresh_chrome()
 
 func _make_gogole_logo(font_size: int) -> Control:
-	const LETTER_COLORS:= [
-		Color(0.259, 0.522, 0.957, 1.0),
-		Color(0.918, 0.263, 0.208, 1.0),
-		Color(0.984, 0.737, 0.02, 1.0),
-		Color(0.259, 0.522, 0.957, 1.0),
-		Color(0.204, 0.659, 0.325, 1.0),
-		Color(0.918, 0.263, 0.208, 1.0),
-	]
-	var row:= HBoxContainer.new()
-	row.add_theme_constant_override("separation", 0)
-	var letters:= "Gogole"
-	for index in range(letters.length()):
-		row.add_child(_make_label(letters[index], font_size, LETTER_COLORS[index % LETTER_COLORS.size()]))
-	return row
+	return BrowserSitesA._make_gogole_logo(self, font_size)
 
 func _render_onezone() -> void:
-	var device_id:= DeviceDirectory.current_device_id()
-	var accent: Color = BrowserStateScript.SITES["onezone.com"]["accent"]
-
-	var banner:= PanelContainer.new()
-	banner.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	banner.add_theme_stylebox_override("panel", _panel_style(Color(0.106, 0.129, 0.161, 1.0), EndChatTheme.CORNER_LARGE, 26))
-	_page_root.add_child(banner)
-
-	var banner_row:= UiKit.row(banner, 22)
-	var identity:= UiKit.column(banner_row, 2, true, true)
-	identity.add_child(_make_label("Onezone", 46, accent))
-	identity.add_child(_make_label(_text("browser.onezone.tagline", "Buy something for the people who matter."), 24, TEXT_MUTED))
-
-	var wallet_box:= UiKit.column(banner_row, 2, false, true)
-	var balance_caption:= _make_label(_text("browser.onezone.balance", "Your balance"), 21, TEXT_MUTED)
-	balance_caption.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
-	wallet_box.add_child(balance_caption)
-	var balance:= _make_label(
-		WalletStateScript.format_amount(WalletStateScript.get_balance(device_id), WalletStateScript.get_currency(device_id)),
-		32,
-		TEXT_PRIMARY
-	)
-	balance.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
-	wallet_box.add_child(balance)
-
-	var departments:= UiKit.row(_page_root, 10)
-	for department in BrowserStateScript.get_departments():
-		var department_id:= str(department.get("id", ""))
-		var chip:= Button.new()
-		chip.text = _text(str(department.get("key", "")), str(department.get("label", "")))
-		chip.focus_mode = Control.FOCUS_NONE
-		chip.custom_minimum_size = Vector2(0, 58)
-		chip.add_theme_font_size_override("font_size", 23)
-		if department_id == _onezone_department:
-			EndChatTheme.apply_accent_button(chip, accent)
-		else:
-			EndChatTheme.apply_control_button(chip)
-		chip.pressed.connect(_select_onezone_department.bind(department_id))
-		departments.add_child(chip)
-
-	var items:= BrowserStateScript.get_items(_onezone_department)
-	if items.is_empty():
-		if _onezone_department.is_empty():
-			_page_root.add_child(_make_empty_card(
-				_text("browser.onezone.empty_title", "The shelves are empty"),
-				_text("browser.onezone.empty_body", "Onezone has not stocked anything yet. Come back when the story gives you something to buy.")
-			))
-		else:
-			_page_root.add_child(_make_empty_card(
-				_text("browser.onezone.empty_department", "This department is empty for now."),
-				""
-			))
-	else:
-		for item in items:
-			_page_root.add_child(_make_item_card(item))
-
-	var orders:= BrowserStateScript.get_orders(device_id)
-	if orders.is_empty():
-		return
-
-	_page_root.add_child(_make_label(_text("browser.onezone.orders", "Your orders"), 30, TEXT_PRIMARY))
-	for order in orders:
-		var row:= HBoxContainer.new()
-		row.custom_minimum_size = Vector2(0, 66)
-		row.add_theme_constant_override("separation", 16)
-		_page_root.add_child(row)
-		var title:= _make_label(str(order.get("title", "")), 24, TEXT_SECONDARY)
-		title.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-		title.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
-		row.add_child(title)
-		row.add_child(_make_label(
-			WalletStateScript.format_amount(float(order.get("price", 0.0)), WalletStateScript.get_currency(device_id)),
-			24,
-			TEXT_PRIMARY
-		))
+	BrowserSitesB._render_onezone(self)
 
 func _select_onezone_department(department_id: String) -> void:
 	# B6: filter departemen Onezone memakai BrowserStateScript.get_items(department_id).
@@ -993,40 +613,7 @@ func _select_onezone_department(department_id: String) -> void:
 	_render_page()
 
 func _make_item_card(item: Dictionary) -> Control:
-	var device_id:= DeviceDirectory.current_device_id()
-	var card:= PanelContainer.new()
-	card.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	card.add_theme_stylebox_override("panel", _panel_style(CARD_BG, EndChatTheme.CORNER_MEDIUM, 22))
-
-	var row:= UiKit.row(card, 20)
-	var texts:= UiKit.column(row, 4)
-	texts.add_child(_make_label(str(item.get("title", "")), 28, TEXT_PRIMARY))
-	var description:= _make_label(str(item.get("description", "")), 23, TEXT_MUTED)
-	description.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	texts.add_child(description)
-
-	var action:= VBoxContainer.new()
-	action.size_flags_vertical = Control.SIZE_SHRINK_CENTER
-	action.custom_minimum_size = Vector2(240, 0)
-	action.add_theme_constant_override("separation", 8)
-	row.add_child(action)
-	var price:= _make_label(
-		WalletStateScript.format_amount(float(item.get("price", 0.0)), WalletStateScript.get_currency(device_id)),
-		28,
-		TEXT_PRIMARY
-	)
-	price.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
-	action.add_child(price)
-
-	var buy:= Button.new()
-	buy.text = _text("browser.onezone.buy", "Buy")
-	buy.custom_minimum_size = Vector2(0, 62)
-	buy.add_theme_font_size_override("font_size", 24)
-	EndChatTheme.apply_accent_button(buy, BrowserStateScript.SITES["onezone.com"]["accent"])
-	buy.pressed.connect(_buy_item.bind(str(item.get("id", ""))))
-	action.add_child(buy)
-
-	return card
+	return BrowserSitesB._make_item_card(self, item)
 
 func _buy_item(item_id: String) -> void:
 	var result:= BrowserStateScript.buy_item(DeviceDirectory.current_device_id(), item_id)
@@ -1037,167 +624,13 @@ func _buy_item(item_id: String) -> void:
 	_render_page()
 
 func _render_lamazone() -> void:
-	var accent: Color = BrowserStateScript.SITES["lamazone.com"]["accent"]
-
-	var banner:= PanelContainer.new()
-	banner.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	banner.add_theme_stylebox_override("panel", _panel_style(Color(0.075, 0.098, 0.129, 1.0), EndChatTheme.CORNER_LARGE, 22))
-	_page_root.add_child(banner)
-	var banner_row:= UiKit.row(banner, 26, false, true)
-	var logo:= VBoxContainer.new()
-	logo.add_theme_constant_override("separation", -16)
-	logo.size_flags_vertical = Control.SIZE_SHRINK_CENTER
-	banner_row.add_child(logo)
-	logo.add_child(_make_label("Lamazone", 40, TEXT_PRIMARY))
-	var smile:= _make_label("⌣", 30, accent)
-	smile.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	logo.add_child(smile)
-
-	var search_field:= LineEdit.new()
-	search_field.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	search_field.placeholder_text = _text("browser.lamazone.search_placeholder", "Search Lamazone")
-	search_field.add_theme_font_size_override("font_size", 24)
-	EndChatTheme.apply_line_edit(search_field)
-	search_field.text_submitted.connect( func(_query: String) -> void:
-		_show_status(_text("browser.lamazone.no_results", "No other items match.")))
-	banner_row.add_child(search_field)
-
-	var orders_hint:= _make_label(_text("browser.lamazone.orders_hint", "Returns & Orders"), 20, TEXT_MUTED)
-	orders_hint.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
-	banner_row.add_child(orders_hint)
-	banner_row.add_child(_make_label("🛒 " + _text("browser.lamazone.cart", "Cart"), 24, TEXT_PRIMARY))
-
-	_page_root.add_child(_make_label(
-		_text("browser.lamazone.breadcrumb", "Clothing › Cosplay & Costumes › Maid outfits"), 21, TEXT_MUTED))
-
-	var sheet:= PanelContainer.new()
-	sheet.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	sheet.add_theme_stylebox_override("panel", _panel_style(CARD_BG, EndChatTheme.CORNER_LARGE, 26))
-	_page_root.add_child(sheet)
-	var sheet_row:= UiKit.row(sheet, 30)
-
-	var photo:= TextureRect.new()
-	photo.texture = load("res://assets/sites/lamazone_article.png")
-	photo.custom_minimum_size = Vector2(420, 620)
-	photo.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
-	photo.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
-	photo.size_flags_vertical = Control.SIZE_SHRINK_BEGIN
-	sheet_row.add_child(photo)
-
-	var details:= UiKit.column(sheet_row, 10, true)
-	var title:= _make_label(_text("browser.lamazone.product_title",
-		"Complete French Maid Outfit — satin dress, lace apron, fishnet stockings & headpiece — Night Edition"), 29, TEXT_PRIMARY)
-	title.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	details.add_child(title)
-	details.add_child(_make_label(_text("browser.lamazone.brand", "Brand: MaidCouture"), 21, ACCENT))
-	var stars:= UiKit.row(details, 10)
-	stars.add_child(_make_label("★★★★☆", 24, EndChatTheme.YELLOW))
-	var rating:= _make_label(_text("browser.lamazone.rating", "4.3 · 1,284 ratings"), 21, TEXT_MUTED)
-	rating.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
-	stars.add_child(rating)
-	details.add_child(_make_rule())
-	details.add_child(_make_label(WalletStateScript.format_amount(167.0, "€"), 42, TEXT_PRIMARY))
-	details.add_child(_make_label(_text("browser.lamazone.delivery", "FREE delivery tomorrow before 10 pm"), 22, EndChatTheme.GREEN))
-	details.add_child(_make_rule())
-	for bullet_key in ["bullet_1", "bullet_2", "bullet_3", "bullet_4", "bullet_5"]:
-		var bullet:= _make_label("•  " + _text("browser.lamazone." + bullet_key, ""), 22, TEXT_SECONDARY)
-		bullet.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-		details.add_child(bullet)
-
-	var buy_box:= PanelContainer.new()
-	buy_box.custom_minimum_size = Vector2(300, 0)
-	buy_box.size_flags_vertical = Control.SIZE_SHRINK_BEGIN
-	buy_box.add_theme_stylebox_override("panel", _panel_style(Color(1, 1, 1, 0.04), EndChatTheme.CORNER_MEDIUM, 20))
-	sheet_row.add_child(buy_box)
-	var buy_column:= UiKit.column(buy_box, 12, false)
-	buy_column.add_child(_make_label(WalletStateScript.format_amount(167.0, "€"), 30, TEXT_PRIMARY))
-	buy_column.add_child(_make_label(_text("browser.lamazone.stock", "In stock"), 22, EndChatTheme.GREEN))
-	buy_column.add_child(_make_label(_text("browser.lamazone.quantity", "Quantity: 1"), 21, TEXT_MUTED))
-	var add_cart:= Button.new()
-	add_cart.text = _text("browser.lamazone.add_cart", "Add to cart")
-	add_cart.custom_minimum_size = Vector2(0, 58)
-	add_cart.add_theme_font_size_override("font_size", 22)
-	EndChatTheme.apply_accent_button(add_cart, Color(1.0, 0.83, 0.25, 1.0))
-	add_cart.pressed.connect(_show_status.bind(_text("browser.lamazone.added", "Added to cart.")))
-	buy_column.add_child(add_cart)
-	var buy_now:= Button.new()
-	buy_now.text = _text("browser.lamazone.buy_now", "Buy now")
-	buy_now.custom_minimum_size = Vector2(0, 58)
-	buy_now.add_theme_font_size_override("font_size", 22)
-	EndChatTheme.apply_accent_button(buy_now, accent)
-	buy_now.pressed.connect(_show_status.bind(_text("browser.lamazone.ordered", "Order reserved — settle the transfer in Messages.")))
-	buy_column.add_child(buy_now)
-	var sold_by:= _make_label(_text("browser.lamazone.sold_by", "Sold by MaidCouture — Shipped by Lamazone"), 19, TEXT_MUTED)
-	sold_by.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	buy_column.add_child(sold_by)
-
-	_page_root.add_child(_make_label(_text("browser.lamazone.reviews", "Customer reviews"), 28, TEXT_PRIMARY))
-	for review in [
-		["★★★★★", _text("browser.lamazone.review_1", "“Great quality, arrived in one day. My girlfriend refuses to take it off.”"), _text("browser.lamazone.review_1_author", "Kevin — Verified purchase")],
-		["★★★★☆", _text("browser.lamazone.review_2", "“The headpiece is fragile but the dress is gorgeous. Order one size up.”"), _text("browser.lamazone.review_2_author", "Élodie — Verified purchase")],
-	]:
-		var card:= PanelContainer.new()
-		card.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-		card.add_theme_stylebox_override("panel", _panel_style(CARD_BG, EndChatTheme.CORNER_MEDIUM, 20))
-		_page_root.add_child(card)
-		var review_column:= UiKit.column(card, 6, false)
-		review_column.add_child(_make_label(str(review[0]), 20, EndChatTheme.YELLOW))
-		var review_body:= _make_label(str(review[1]), 22, TEXT_SECONDARY)
-		review_body.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-		review_column.add_child(review_body)
-		review_column.add_child(_make_label(str(review[2]), 19, TEXT_MUTED))
+	BrowserSitesB._render_lamazone(self)
 
 func _render_doubleline() -> void:
-	var device_id:= DeviceDirectory.current_device_id()
-	var accent: Color = BrowserStateScript.SITES["doubleline.app"]["accent"]
-
-	var banner:= PanelContainer.new()
-	banner.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	banner.add_theme_stylebox_override("panel", _panel_style(Color(0.098, 0.141, 0.118, 1.0), EndChatTheme.CORNER_LARGE, 26))
-	_page_root.add_child(banner)
-
-	var identity:= UiKit.column(banner, 4, false)
-	identity.add_child(_make_label("DoubleLine", 46, accent))
-	var tagline:= _make_label(
-		_text("browser.doubleline.tagline", "One phone, two numbers. Nobody has to know about the second one."),
-		24,
-		TEXT_MUTED
-	)
-	tagline.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	identity.add_child(tagline)
-	identity.add_child(_make_label(_text("browser.doubleline.author", "Made by NieR. Version 1.0. No licence, no support, no refunds."), 21, TEXT_MUTED))
-
-	if SecondLineProfile.is_configured(device_id):
-		_render_doubleline_summary(device_id)
-		return
-
-	if SecondLineProfile.is_installed(device_id):
-		_render_doubleline_form(device_id, accent)
-		return
-
-	_render_doubleline_install(accent)
+	BrowserSitesB._render_doubleline(self)
 
 func _render_doubleline_install(accent: Color) -> void:
-	var card:= PanelContainer.new()
-	card.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	card.add_theme_stylebox_override("panel", _panel_style(CARD_BG, EndChatTheme.CORNER_LARGE, 30))
-	_page_root.add_child(card)
-
-	var column:= UiKit.column(card, 16, false)
-
-	column.add_child(_make_label(_text("browser.doubleline.install_title", "Install DoubleLine"), 32, TEXT_PRIMARY))
-	var body:= _make_label(
-		_text("browser.doubleline.install_body", "The app opens a second line on this phone. You keep your number, you get another one, and you switch between them whenever you want. Nothing is shared between the two."),
-		24,
-		TEXT_SECONDARY
-	)
-	body.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	column.add_child(body)
-
-	var button:= UiKit.sized_button(_text("browser.doubleline.install", "Install"), Vector2(300, 72), 26)
-	EndChatTheme.apply_accent_button(button, accent)
-	button.pressed.connect(_install_doubleline)
-	column.add_child(button)
+	BrowserSitesB._render_doubleline_install(self, accent)
 
 func _install_doubleline() -> void:
 	var result:= SecondLineProfile.install(DeviceDirectory.current_device_id())
@@ -1208,62 +641,10 @@ func _install_doubleline() -> void:
 	_render_page()
 
 func _render_doubleline_form(device_id: String, accent: Color) -> void:
-	var card:= PanelContainer.new()
-	card.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	card.add_theme_stylebox_override("panel", _panel_style(CARD_BG, EndChatTheme.CORNER_LARGE, 30))
-	_page_root.add_child(card)
-
-	var column:= UiKit.column(card, 14, false)
-
-	column.add_child(_make_label(_text("browser.doubleline.form_title", "Set up your second number"), 32, TEXT_PRIMARY))
-	var body:= _make_label(
-		_text("browser.doubleline.form_body", "The operator needs a name and a date of birth to open a line. The password locks the second account so nobody opens it but you."),
-		23,
-		TEXT_MUTED
-	)
-	body.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	column.add_child(body)
-
-	for field in SecondLineProfile.FIELDS:
-		var field_id:= str(field.get("id", ""))
-		var row:= UiKit.column(column, 6, false)
-		row.add_child(_make_label(_text(str(field.get("key", "")), str(field.get("label", ""))), 22, TEXT_SECONDARY))
-
-		var edit: LineEdit = _doubleline_fields.get(field_id)
-		if edit == null or not is_instance_valid(edit):
-			edit = LineEdit.new()
-			edit.add_theme_font_size_override("font_size", 26)
-			edit.secret = bool(field.get("secret", false))
-			edit.placeholder_text = _doubleline_placeholder(field_id)
-			EndChatTheme.apply_line_edit(edit)
-			edit.text_submitted.connect( func(_text: String) -> void: _submit_doubleline_form())
-			_doubleline_fields[field_id] = edit
-		elif edit.get_parent() != null:
-			edit.get_parent().remove_child(edit)
-
-		edit.custom_minimum_size = Vector2(0, 68)
-		row.add_child(edit)
-
-	if not _doubleline_error.is_empty():
-		column.add_child(_make_label(_doubleline_error, 22, EndChatTheme.RED))
-
-	var submit:= Button.new()
-	submit.text = _text("browser.doubleline.open_line", "Open the line")
-	submit.custom_minimum_size = Vector2(320, 72)
-	submit.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
-	submit.add_theme_font_size_override("font_size", 26)
-	EndChatTheme.apply_accent_button(submit, accent)
-	submit.pressed.connect(_submit_doubleline_form)
-	column.add_child(submit)
+	BrowserSitesB._render_doubleline_form(self, device_id, accent)
 
 func _doubleline_placeholder(field_id: String) -> String:
-	match field_id:
-		"birth_date":
-			return _text("browser.doubleline.birth_hint", "DD/MM/YYYY")
-		"password":
-			return _text("browser.doubleline.password_hint", "At least 4 characters")
-		_:
-			return ""
+	return BrowserSitesB._doubleline_placeholder(self, field_id)
 
 func _submit_doubleline_form() -> void:
 	var device_id:= DeviceDirectory.current_device_id()
@@ -1283,69 +664,13 @@ func _submit_doubleline_form() -> void:
 	_render_page()
 
 func _doubleline_error_label(reason: String) -> String:
-	match reason:
-		"missing_field":
-			return _text("browser.doubleline.error_missing", "Fill in every field.")
-		"weak_password":
-			return _text("browser.doubleline.error_password", "The password is too short.")
-		"bad_birth_date":
-			return _text("browser.doubleline.error_birth", "Write the date of birth as DD/MM/YYYY.")
-		"not_installed":
-			return _text("browser.doubleline.error_install", "Install DoubleLine first.")
-		_:
-			return _text("wallet.error_generic", "Operation refused.")
+	return BrowserSitesB._doubleline_error_label(self, reason)
 
 func _render_doubleline_summary(device_id: String) -> void:
-	var card:= PanelContainer.new()
-	card.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	card.add_theme_stylebox_override("panel", _panel_style(CARD_BG, EndChatTheme.CORNER_LARGE, 30))
-	_page_root.add_child(card)
-
-	var column:= UiKit.column(card, 12, false)
-
-	column.add_child(_make_label(_text("browser.doubleline.live_title", "Your second line is live"), 32, EndChatTheme.GREEN))
-	column.add_child(_make_label(SecondLineProfile.get_number(device_id), 40, TEXT_PRIMARY))
-	column.add_child(_make_label(SecondLineProfile.get_display_name(device_id), 25, TEXT_SECONDARY))
-	column.add_child(_make_label(
-		_text("browser.doubleline.born", "Date of birth: %s") % SecondLineProfile.get_field(device_id, "birth_date"),
-		22,
-		TEXT_MUTED
-	))
-
-	var hint:= _make_label(
-		_text("browser.doubleline.switch_hint", "Switch between your two numbers from the phone button at the top of the screen."),
-		23,
-		TEXT_MUTED
-	)
-	hint.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	column.add_child(hint)
+	BrowserSitesB._render_doubleline_summary(self, device_id)
 
 func _render_not_found() -> void:
-	var spacer:= Control.new()
-	spacer.custom_minimum_size = Vector2(0, 120)
-	_page_root.add_child(spacer)
-
-	var icon:= _make_label("⚠", 96, TEXT_MUTED)
-	icon.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	_page_root.add_child(icon)
-
-	var title:= _make_label(_text("browser.not_found_title", "Site not found"), 38, TEXT_PRIMARY)
-	title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	_page_root.add_child(title)
-
-	var body:= _make_label(
-		_text("browser.not_found_body", "%s does not answer. Only Onezone and Gogole exist in this game.") % _url,
-		24,
-		TEXT_MUTED
-	)
-	body.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	body.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	_page_root.add_child(body)
-
-	var button:= UiKit.sized_button(_text("browser.search_instead", "Search on Gogole instead"), Vector2(420, 68), 24, Control.SIZE_SHRINK_CENTER)
-	EndChatTheme.apply_control_button(button)
-	button.pressed.connect( func() -> void: _navigate(_url, true))
-	_page_root.add_child(button)
+	BrowserSitesB._render_not_found(self)
 
 const GHOSTLINK_ART:= "   ██████╗ ██╗\n  ██╔════╝ ██║\n  ██║  ███╗██║\n  ██║   ██║██║\n  ╚██████╔╝███████╗\n   ╚═════╝ ╚══════╝"
 
@@ -1385,74 +710,13 @@ func _ghostlink_access_granted() -> bool:
 	return false
 
 func _ghostlink_mono() -> SystemFont:
-	var font:= SystemFont.new()
-	font.font_names = PackedStringArray(["Menlo", "Consolas", "DejaVu Sans Mono", "monospace"])
-	return font
+	return BrowserSitesC._ghostlink_mono(self)
 
 func _ghostlink_label(text: String, font_size: int, color: Color) -> Label:
-	var label:= Label.new()
-	label.text = text
-	label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	label.add_theme_font_override("font", _ghostlink_mono())
-	label.add_theme_font_size_override("font_size", font_size)
-	label.add_theme_color_override("font_color", color)
-	return label
+	return BrowserSitesC._ghostlink_label(self, text, font_size, color)
 
 func _render_ghostlink() -> void:
-	if not _ghostlink_access_granted():
-		_render_not_found()
-		return
-
-	if _ghostlink_stage > 0 and not _ghostlink_running\
-	and not _ghostlink_installed():
-		_ghostlink_stage = 0
-	var night:= Color(0.024, 0.051, 0.035, 1.0)
-	var phosphor:= Color(0.325, 0.949, 0.573, 1.0)
-	var dim:= Color(0.18, 0.48, 0.31, 1.0)
-
-	var card:= PanelContainer.new()
-	card.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	card.add_theme_stylebox_override("panel", _panel_style(night, EndChatTheme.CORNER_LARGE, 40))
-	_page_root.add_child(card)
-
-	var column:= UiKit.column(card, 14, false)
-	column.alignment = BoxContainer.ALIGNMENT_CENTER
-
-	column.add_child(_ghostlink_label(GHOSTLINK_ART, 20, dim))
-	column.add_child(_ghostlink_label("GHOSTLINK", 52, phosphor))
-	column.add_child(_ghostlink_label("PRIVATE BUILD", 22, dim))
-	column.add_child(_ghostlink_label("ACCESS GRANTED", 22, phosphor))
-
-	var gap:= Control.new()
-	gap.custom_minimum_size = Vector2(0, 26)
-	column.add_child(gap)
-
-	if _ghostlink_installed():
-		column.add_child(_ghostlink_label("INSTALLATION COMPLETE", 26, phosphor))
-		column.add_child(_ghostlink_label("build already present on this device", 18, dim))
-		return
-
-	if _ghostlink_stage == 0:
-		var button:= UiKit.sized_button("[ DOWNLOAD ]", Vector2(360, 84), 28)
-		button.add_theme_font_override("font", _ghostlink_mono())
-		EndChatTheme.apply_accent_button(button, phosphor)
-		button.pressed.connect(_ghostlink_download)
-		column.add_child(button)
-		return
-
-	for index in mini(_ghostlink_stage, GHOSTLINK_LINES.size()):
-		column.add_child(_ghostlink_label("> " + str(GHOSTLINK_LINES[index]), 18, dim))
-	var bar:= ProgressBar.new()
-	bar.show_percentage = false
-	bar.custom_minimum_size = Vector2(420, 14)
-	bar.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
-	bar.max_value = float(GHOSTLINK_LINES.size())
-	bar.value = float(mini(_ghostlink_stage, GHOSTLINK_LINES.size()))
-	bar.add_theme_stylebox_override("background", _panel_style(Color(1, 1, 1, 0.06), 7))
-	bar.add_theme_stylebox_override("fill", _panel_style(phosphor, 7))
-	column.add_child(bar)
-	if _ghostlink_stage > GHOSTLINK_LINES.size():
-		column.add_child(_ghostlink_label("INSTALLATION COMPLETE", 26, phosphor))
+	BrowserSitesC._render_ghostlink(self)
 
 func _ghostlink_download() -> void:
 	if _ghostlink_running: return
@@ -1507,248 +771,25 @@ const FIVURR_SURFACE:= Color(0.114, 0.118, 0.141, 1.0)
 const FIVURR_HAIR:= Color(1.0, 1.0, 1.0, 0.07)
 
 func _render_fivurr() -> void:
-
-	if Engine.has_meta("ec_nova_hint"):
-		var hint: Callable = Engine.get_meta("ec_nova_hint")
-		if hint.is_valid(): hint.call("fivurr")
-
-	var device_id:= DeviceDirectory.current_device_id()
-	var accent: Color = BrowserStateScript.SITES["fivurr.com"]["accent"]
-	var published:= FreelanceStateScript.is_published(device_id)
-
-	_page_root.add_child(_make_fivurr_masthead(accent, published))
-	_page_root.add_child(_make_fivurr_gig_card(device_id, accent, published))
-	if published:
-		_page_root.add_child(_make_fivurr_stats(device_id, accent))
-	_page_root.add_child(_make_fivurr_how(device_id, accent))
-	_page_root.add_child(_make_fivurr_categories())
+	BrowserSitesC._render_fivurr(self)
 
 func _make_fivurr_masthead(accent: Color, published: bool) -> Control:
-	var row:= HBoxContainer.new()
-	row.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	row.add_theme_constant_override("separation", 18)
-
-	var brand:= UiKit.column(row, 1, true, true)
-	brand.add_child(_make_label("Fivurr", 40, accent))
-	var tagline:= _make_label(
-		_text("browser.fivurr.tagline", "Put your skills online and let the briefs come to you."),
-		21,
-		TEXT_MUTED
-	)
-	tagline.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	brand.add_child(tagline)
-
-	var pill:= PanelContainer.new()
-	pill.size_flags_vertical = Control.SIZE_SHRINK_CENTER
-	var tint:= accent if published else TEXT_MUTED
-	pill.add_theme_stylebox_override("panel", _panel_style(Color(tint, 0.16), 18, 0))
-	var pill_row:= UiKit.pad(pill, 18, 9, 18, 9)
-	var pill_box:= UiKit.row(pill_row, 10)
-
-	var dot:= Panel.new()
-	dot.custom_minimum_size = Vector2(10, 10)
-	dot.size_flags_vertical = Control.SIZE_SHRINK_CENTER
-	dot.add_theme_stylebox_override("panel", _panel_style(tint, 5, 0))
-	pill_box.add_child(dot)
-	pill_box.add_child(_make_label(
-		_text("browser.fivurr.status_live", "Online") if published else _text("browser.fivurr.status_off", "Offline"),
-		21,
-		tint
-	))
-	row.add_child(pill)
-
-	return row
+	return BrowserSitesC._make_fivurr_masthead(self, accent, published)
 
 func _make_fivurr_gig_card(device_id: String, accent: Color, published: bool) -> Control:
-	var card:= PanelContainer.new()
-	card.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	card.add_theme_stylebox_override("panel", _panel_style(FIVURR_SURFACE, EndChatTheme.CORNER_LARGE, 30))
-
-	var column:= UiKit.column(card, 22)
-	var seller:= UiKit.row(column, 16)
-
-	var avatar:= PanelContainer.new()
-	avatar.custom_minimum_size = Vector2(64, 64)
-	avatar.size_flags_vertical = Control.SIZE_SHRINK_CENTER
-	avatar.add_theme_stylebox_override("panel", _panel_style(Color(accent, 0.22), 32, 0))
-	seller.add_child(avatar)
-	var seller_name:= DeviceDirectory.device_display_name(device_id)
-	var initial:= _make_label(seller_name.substr(0, 1).to_upper() if not seller_name.is_empty() else "?", 27, accent)
-	initial.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	initial.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
-	avatar.add_child(initial)
-
-	var seller_text:= UiKit.column(seller, 1, true, true)
-	seller_text.add_child(_make_label(seller_name, 25, FIVURR_INK))
-
-	var meta:= UiKit.row(seller_text, 10)
-	meta.add_child(_make_label("@%s" % FreelanceStateScript.player_handle(seller_name), 20, Color(accent, 0.9)))
-	var ratings:= FreelanceStateScript.rating_count(device_id)
-	if ratings <= 0:
-		meta.add_child(_make_label(_text("browser.fivurr.seller_level", "New seller"), 20, TEXT_MUTED))
-	else:
-		var average:= FreelanceStateScript.average_stars(device_id)
-		meta.add_child(_make_label("★ %.1f" % average, 20, accent))
-		meta.add_child(_make_label(_text("browser.fivurr.reviews", "%d reviews") % ratings, 20, TEXT_MUTED))
-
-	var title:= _make_label(_text("browser.fivurr.gig_title", FreelanceStateScript.AD_TITLE), 31, FIVURR_INK)
-	title.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	column.add_child(title)
-
-	var body:= _make_label(
-		_text(
-			"browser.fivurr.gig_body",
-			"Tell me your trade, your two colours and the shape of the page. You get a site that loads before anyone loses patience."
-		),
-		22,
-		TEXT_SECONDARY
-	)
-	body.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	column.add_child(body)
-
-	var footer:= UiKit.row(column, 24)
-	var price_box:= UiKit.column(footer, 1, true, true)
-	var currency:= WalletStateScript.get_currency(device_id)
-	var band:= FreelanceStateScript.budget_range(device_id)
-	price_box.add_child(_make_label(_text("browser.fivurr.price_from", "Starting at"), 20, TEXT_MUTED))
-	var price_row:= UiKit.row(price_box, 10)
-	price_row.add_child(_make_label(
-		WalletStateScript.format_amount(FreelanceStateScript.ad_price_from(device_id), currency),
-		32,
-		FIVURR_INK
-	))
-	price_row.add_child(_make_label(
-		_text("browser.fivurr.price_up_to", "up to %s") % WalletStateScript.format_amount(float(band[1]), currency),
-		20,
-		TEXT_MUTED
-	))
-
-	var action:= Button.new()
-	action.custom_minimum_size = Vector2(280, 66)
-	action.add_theme_font_size_override("font_size", 23)
-	action.size_flags_vertical = Control.SIZE_SHRINK_CENTER
-	if published:
-		action.text = _text("browser.fivurr.pause", "Take the listing down")
-		EndChatTheme.apply_control_button(action)
-		action.pressed.connect(_on_fivurr_unpublish)
-	else:
-		action.text = _text("browser.fivurr.publish", "Publish the listing")
-		EndChatTheme.apply_accent_button(action, accent)
-		action.pressed.connect(_on_fivurr_publish)
-	footer.add_child(action)
-
-	return card
+	return BrowserSitesC._make_fivurr_gig_card(self, device_id, accent, published)
 
 func _make_fivurr_stats(device_id: String, accent: Color) -> Control:
-	var stats:= FreelanceStateScript.get_stats(device_id)
-	var currency:= WalletStateScript.get_currency(device_id)
-
-	var card:= PanelContainer.new()
-	card.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	card.add_theme_stylebox_override("panel", _panel_style(FIVURR_SURFACE, EndChatTheme.CORNER_LARGE, 24))
-
-	var row:= UiKit.row(card, 0)
-
-	var entries:= [
-		[_text("browser.fivurr.stat_open", "Open briefs"), str(int(stats.get("pending", 0)))],
-		[_text("browser.fivurr.stat_done", "Delivered"), str(int(stats.get("completed", 0)))],
-		[
-			_text("browser.fivurr.stat_earned", "Earned"),
-			WalletStateScript.format_amount(float(stats.get("earned", 0.0)), currency),
-		],
-		[
-			_text("browser.fivurr.stat_rating", "Rating"),
-			("★ %.1f" % float(stats.get("average_stars", 0.0))) if int(stats.get("ratings", 0)) > 0 else "—",
-		],
-	]
-
-	for index in range(entries.size()):
-		if index > 0:
-			var divider:= ColorRect.new()
-			divider.color = FIVURR_HAIR
-			divider.custom_minimum_size = Vector2(1, 46)
-			divider.size_flags_vertical = Control.SIZE_SHRINK_CENTER
-			row.add_child(divider)
-
-		var cell:= UiKit.column(row, 3, true, true)
-		cell.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-		var value:= _make_label(str(entries[index][1]), 29, accent)
-		value.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-		cell.add_child(value)
-		var caption:= _make_label(str(entries[index][0]), 19, TEXT_MUTED)
-		caption.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-		cell.add_child(caption)
-
-	return card
+	return BrowserSitesC._make_fivurr_stats(self, device_id, accent)
 
 func _make_fivurr_how(device_id: String, accent: Color) -> Control:
-	var card:= PanelContainer.new()
-	card.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	card.add_theme_stylebox_override("panel", _panel_style(FIVURR_SURFACE, EndChatTheme.CORNER_LARGE, 28))
-
-	var column:= UiKit.column(card, 18)
-	column.add_child(_make_label(_text("browser.fivurr.how", "How it works"), 25, FIVURR_INK))
-
-	var steps:= [
-		_text("browser.fivurr.step_1", "Publish once. One or two clients write to Mail every day."),
-		_text("browser.fivurr.step_2", "Accept a brief. One project at a time, and the offer expires after %d days.") % FreelanceStateScript.EMAIL_LIFETIME_DAYS,
-		_text("browser.fivurr.step_3", "Build it in Wixel against a %d second clock.") % int(FreelanceStateScript.BUILD_SECONDS),
-		_text("browser.fivurr.step_4", "Deliver once. No mistake pays in full, each one costs you."),
-	]
-
-	for index in range(steps.size()):
-		var line:= UiKit.row(column, 16)
-
-		var badge:= PanelContainer.new()
-		badge.custom_minimum_size = Vector2(34, 34)
-		badge.size_flags_vertical = Control.SIZE_SHRINK_CENTER
-		badge.add_theme_stylebox_override("panel", _panel_style(Color(accent, 0.18), 17, 0))
-		var number:= _make_label(str(index + 1), 20, accent)
-		number.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-		number.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
-		badge.add_child(number)
-		line.add_child(badge)
-
-		var text:= _make_label(str(steps[index]), 22, TEXT_SECONDARY)
-		text.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-		text.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-		text.size_flags_vertical = Control.SIZE_SHRINK_CENTER
-		line.add_child(text)
-
-	return card
+	return BrowserSitesC._make_fivurr_how(self, device_id, accent)
 
 func _make_fivurr_categories() -> Control:
-	var column:= UiKit.column(null, 14)
-	column.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	column.add_child(_make_label(_text("browser.fivurr.demand", "Who is hiring"), 25, FIVURR_INK))
-
-	var flow:= HFlowContainer.new()
-	flow.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	flow.add_theme_constant_override("h_separation", 10)
-	flow.add_theme_constant_override("v_separation", 10)
-	column.add_child(flow)
-
-	for category_id in FreelanceDataScript.CATEGORY_ORDER:
-		flow.add_child(_make_fivurr_category_chip(str(category_id)))
-
-	return column
+	return BrowserSitesC._make_fivurr_categories(self)
 
 func _make_fivurr_category_chip(category_id: String) -> Control:
-	var accent:= FreelanceDataScript.category_accent(category_id)
-
-	var chip:= PanelContainer.new()
-	chip.add_theme_stylebox_override("panel", _panel_style(Color(accent, 0.14), 18, 0))
-
-	var row:= UiKit.row(UiKit.pad(chip, 16, 9, 18, 9), 10)
-
-	var dot:= Panel.new()
-	dot.custom_minimum_size = Vector2(11, 11)
-	dot.size_flags_vertical = Control.SIZE_SHRINK_CENTER
-	dot.add_theme_stylebox_override("panel", _panel_style(accent, 6, 0))
-	row.add_child(dot)
-	row.add_child(_make_label(FreelanceDataScript.category_label(category_id), 21, FIVURR_INK))
-
-	return chip
+	return BrowserSitesC._make_fivurr_category_chip(self, category_id)
 
 func _on_fivurr_publish() -> void:
 	var device_id:= DeviceDirectory.current_device_id()
@@ -1765,92 +806,28 @@ func _on_fivurr_unpublish() -> void:
 	_render_page()
 
 func _make_round_button(glyph: String, tooltip: String) -> Button:
-	var button:= Button.new()
-	button.text = glyph
-	button.tooltip_text = tooltip
-	button.focus_mode = Control.FOCUS_NONE
-	button.custom_minimum_size = Vector2(66, 66)
-	button.size_flags_vertical = Control.SIZE_SHRINK_CENTER
-	button.add_theme_font_size_override("font_size", 30)
-	for state in ["font_color", "font_hover_color", "font_pressed_color"]:
-		button.add_theme_color_override(state, TEXT_SECONDARY)
-	button.add_theme_color_override("font_disabled_color", EndChatTheme.LABEL_QUATERNARY)
-	button.add_theme_stylebox_override("normal", _round_style(Color(1, 1, 1, 0)))
-	button.add_theme_stylebox_override("hover", _round_style(Color(1, 1, 1, 0.08)))
-	button.add_theme_stylebox_override("pressed", _round_style(Color(1, 1, 1, 0.12)))
-	button.add_theme_stylebox_override("disabled", _round_style(Color(1, 1, 1, 0)))
-	button.add_theme_stylebox_override("focus", StyleBoxEmpty.new())
-	return button
+	return BrowserSitesC._make_round_button(self, glyph, tooltip)
 
 func _round_style(color: Color) -> StyleBoxFlat:
-	var style:= StyleBoxFlat.new()
-	style.bg_color = color
-	style.set_corner_radius_all(33)
-	style.anti_aliasing = true
-	return style
+	return BrowserSitesC._round_style(self, color)
 
 func _style_flat_button(button: Button, active: bool) -> void:
-	var background:= Color(1, 1, 1, 0.09) if active else Color(1, 1, 1, 0)
-	button.add_theme_stylebox_override("normal", _panel_style(background, EndChatTheme.CORNER_SMALL, 0))
-	button.add_theme_stylebox_override("hover", _panel_style(Color(1, 1, 1, 0.12), EndChatTheme.CORNER_SMALL, 0))
-	button.add_theme_stylebox_override("pressed", _panel_style(Color(1, 1, 1, 0.16), EndChatTheme.CORNER_SMALL, 0))
-	button.add_theme_stylebox_override("focus", StyleBoxEmpty.new())
-	for state in ["font_color", "font_hover_color", "font_pressed_color"]:
-		button.add_theme_color_override(state, TEXT_PRIMARY if active else TEXT_SECONDARY)
+	BrowserSitesC._style_flat_button(self, button, active)
 
 func _make_empty_card(title: String, body: String) -> Control:
-	var card:= PanelContainer.new()
-	card.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	card.custom_minimum_size = Vector2(0, 240)
-	card.add_theme_stylebox_override("panel", _panel_style(CARD_BG, EndChatTheme.CORNER_LARGE, 30))
-
-	var column:= VBoxContainer.new()
-	column.alignment = BoxContainer.ALIGNMENT_CENTER
-	column.add_theme_constant_override("separation", 10)
-	card.add_child(column)
-
-	var title_label:= _make_label(title, 30, TEXT_PRIMARY)
-	title_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	column.add_child(title_label)
-
-	var body_label:= _make_label(body, 24, TEXT_MUTED)
-	body_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	body_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	column.add_child(body_label)
-	return card
+	return BrowserSitesC._make_empty_card(self, title, body)
 
 func _fit_label_width(label: Label, minimum: float = 0.0) -> Label:
-	# P1-09/P1-12: clip_text pada Label menjatuhkan lebar minimum ke 1 px sehingga judul dapat
-	# diremuk oleh row; lebar teks nyata dipakai sebagai minimum agar judul tidak pernah kolaps.
-	if label == null:
-		return label
-	var font: Font = label.get_theme_font("font")
-	var font_size: int = label.get_theme_font_size("font_size")
-	var text_width:= font.get_string_size(label.text, HORIZONTAL_ALIGNMENT_LEFT, -1, font_size).x if font != null else 0.0
-	label.custom_minimum_size.x = maxf(minimum, ceilf(text_width))
-	return label
+	return BrowserSitesC._fit_label_width(self, label, minimum)
 
 func _make_label(text: String, font_size: int, color: Color) -> Label:
-	var label:= Label.new()
-	label.text = text
-	label.add_theme_font_size_override("font_size", font_size)
-	label.add_theme_color_override("font_color", color)
-	return label
+	return BrowserSitesC._make_label(self, text, font_size, color)
 
 func _panel_style(background: Color, radius: int = 0, padding: int = 0) -> StyleBoxFlat:
-	var style:= StyleBoxFlat.new()
-	style.bg_color = background
-	style.set_corner_radius_all(radius)
-	if padding > 0:
-		style.set_content_margin_all(padding)
-	return style
+	return BrowserSitesC._panel_style(self, background, radius, padding)
 
 func _make_rule() -> Control:
-	var rule:= ColorRect.new()
-	rule.color = RULE
-	rule.custom_minimum_size = Vector2(0, 1)
-	rule.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	return rule
+	return BrowserSitesC._make_rule(self)
 
 func _text(key: String, fallback: String) -> String:
-	return TextCatalog.ui_text(key, fallback)
+	return BrowserSitesC._text(self, key, fallback)
