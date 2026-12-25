@@ -1,9 +1,12 @@
 extends Control
+class_name PathZoom
 
 const S = preload("res://src/apps/path/path_style.gd")
 const G = preload("res://src/apps/path/path_glyph.gd")
 const Canvas = preload("res://src/apps/path/path_canvas.gd")
 const TextureProviderScript = preload("res://src/services/texture_provider.gd")
+const ZoomRows = preload("res://src/apps/path/path_zoom_rows.gd")
+const ZoomShapes = preload("res://src/apps/path/path_zoom_shapes.gd")
 
 var phone:= false
 var data: Dictionary = {}
@@ -270,441 +273,76 @@ func _needs_end(items: Array) -> bool:
 	if str(last.type) == "choice" and _splits(last.seg) and str(last.seg.get("joins", "here")) in ["end", "split"]: return false
 	return true
 
-func _build_items(segs: Array, lane: int) -> Array:
-	var out: Array = []
-	for raw in segs:
-		var seg: Dictionary = raw
-		if str(seg.get("kind", "")) == "photos":
-			if int(seg.get("photos_total", 0)) <= 0: continue
-			out.append({"type": "photos", "seg": seg, "lane": lane, "row": _photos_row(seg, lane)})
-		elif str(seg.get("kind", "")) == "choice":
-			out.append(_build_choice(seg, lane))
-	return out
+func _build_items(segs: Array, lane: int) -> Array: return ZoomRows._build_items(self, segs, lane)
 
-func _build_choice(seg: Dictionary, lane: int) -> Dictionary:
-	var item:= {"type": "choice", "seg": seg, "lane": lane, "options": [], "row": _choice_row(seg, lane)}
-	if not _splits(seg): return item
-	var joins:= str(seg.get("joins", "here"))
-	var offset:= lane
-	for raw in seg.get("options", []):
-		var o: Dictionary = raw
-		var opt:= {"opt": o, "lane": offset, "color": _option_color(seg, o), "items": []}
-		opt["row"] = _option_row(seg, o, offset, _drawable(o.get("segments", [])))
-		offset += _width(o.get("segments", []))
-		(item.options as Array).append(opt)
-	for opt in item.options:
-		var o: Dictionary = opt.opt
-		if not _drawable(o.get("segments", [])): continue
-		var h:= S.hbox(6)
-		h.add_child(G.make("arrow_right", 12, Color(opt.color as Color, 0.8)))
-		h.add_child(S.wrap(S.label(_after_text(o), 12, Color((opt.color as Color).lightened(0.3), 0.85), 700), 2))
-		opt["head_row"] = _add_row(h, "after", int(opt.lane), 9.0)
-		opt["items"] = _build_items(o.get("segments", []), int(opt.lane))
-		if joins in ["end", "split"]:
-			var v:= S.vbox(2)
-			v.add_child(S.label(t("zoom_end"), 13, S.DIM, 700))
-			opt["end_row"] = _add_row(v, "end", int(opt.lane), 10.0)
-	if joins == "here":
-		var h:= S.hbox(6)
-		h.add_child(S.label(t("zoom_join"), 12, Color(color.lightened(0.3), 0.85), 700))
-		item["join_row"] = _add_row(h, "join", lane, 9.0)
-	return item
+func _build_choice(seg: Dictionary, lane: int) -> Dictionary: return ZoomRows._build_choice(self, seg, lane)
 
-func _option_color(seg: Dictionary, o: Dictionary) -> Color:
-	if str(seg.get("joins", "")) == "split" and fork_target.is_valid():
-		var tg: Dictionary = fork_target.call(str(seg.get("fork", "")), int(o.get("key", "1")) - 1)
-		if not tg.is_empty(): return S.route_color(str(tg.get("color_kind", "")))
-	return color
+func _option_color(seg: Dictionary, o: Dictionary) -> Color: return ZoomRows._option_color(self, seg, o)
 
-func _add_row(content: Control, kind: String, lane: int, anchor: float, extra: Dictionary = {}) -> Dictionary:
-	var m:= MarginContainer.new()
-	m.add_theme_constant_override("margin_left", int(_card_left()))
-	m.add_theme_constant_override("margin_right", 16 if phone else 0)
-	m.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	m.add_child(content)
-	_list.add_child(m)
-	var row:= {"row": m, "kind": kind, "lane": lane, "anchor": anchor, "card": content, "index": _rows.size()}
-	row.merge(extra, true)
-	_rows.append(row)
-	return row
+func _add_row(content: Control, kind: String, lane: int, anchor: float, extra: Dictionary = {}) -> Dictionary: return ZoomRows._add_row(self, content, kind, lane, anchor, extra)
 
-func _photos_text(opened: int, total: int, reached: bool) -> String:
-	if total <= 0: return t("zoom_no_photo")
-	if reached: return (t("zoom_photo_of_one") % opened) if total == 1 else t("photos_of") % [opened, total]
-	return t("zoom_photo_one") if total == 1 else t("photos_n") % total
+func _photos_text(opened: int, total: int, reached: bool) -> String: return ZoomRows._photos_text(self, opened, total, reached)
 
-func _photos_row(seg: Dictionary, lane: int) -> Dictionary:
-	var v:= S.vbox(8)
-	var head:= S.hbox(6)
-	head.add_child(G.make("camera", 14, S.DIM))
-	var opened:= int(seg.get("photos_unlocked", 0))
-	var total:= int(seg.get("photos_total", 0))
-	head.add_child(S.label(_photos_text(opened, total, true), 13, S.INK if opened > 0 else S.DIM, 600))
-	v.add_child(head)
-	var flow:= HFlowContainer.new()
-	flow.add_theme_constant_override("h_separation", 8)
-	flow.add_theme_constant_override("v_separation", 8)
-	flow.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	v.add_child(flow)
-	var radius:= 12.0 if phone else 10.0
-	for raw in seg.get("photos", []):
-		var ph: Dictionary = raw
-		if str(ph.get("state", "")) == "unlocked" and not str(ph.get("path", "")).is_empty():
-			var tile:= _thumb(str(ph.path), _tile, radius)
-			flow.add_child(tile)
-			var media_id:= str(ph.get("media_id", ""))
-			if not media_id.is_empty():
-				_media.append(media_id)
-				_hits.append({"kind": "photo", "media_id": media_id, "node": tile})
-		else:
-			flow.add_child(_glass_tile(_tile, radius, str(ph.get("state", "")) == "locked", int(ph.get("tier", 0))))
-	return _add_row(v, "photos", lane, 9.0)
+func _photos_row(seg: Dictionary, lane: int) -> Dictionary: return ZoomRows._photos_row(self, seg, lane)
 
-func _thumb(path: String, sz: Vector2, radius: float) -> Control:
-	var holder:= Control.new()
-	holder.custom_minimum_size = sz
-	holder.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	var acc:= accent
-	holder.draw.connect( func() -> void:
-		holder.draw_style_box(S.box(S.NIGHT_2.lerp(acc, 0.14), int(radius)), Rect2(Vector2.ZERO, sz))
-		if holder.has_meta("missing"):
-			var gl:= minf(sz.x, sz.y) * 0.34
-			G.draw_glyph(holder, "camera", Rect2((sz - Vector2(gl, gl)) * 0.5, Vector2(gl, gl)), Color(1, 1, 1, 0.35), maxf(1.2, gl / 9.0)))
-	var tr:= TextureRect.new()
-	tr.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
-	tr.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_COVERED
-	tr.size = sz
-	tr.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	S.rounded(tr, sz, radius)
-	holder.add_child(tr)
-	var edge:= Control.new()
-	edge.size = sz
-	edge.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	edge.draw.connect( func() -> void:
-		var bx: StyleBoxFlat = S.box(Color.TRANSPARENT, int(radius), Color(1, 1, 1, 0.16)).duplicate()
-		bx.draw_center = false
-		edge.draw_style_box(bx, Rect2(Vector2.ZERO, sz)))
-	holder.add_child(edge)
-	_lazy.append({"node": tr, "path": path})
-	return holder
+func _thumb(path: String, sz: Vector2, radius: float) -> Control: return ZoomRows._thumb(self, path, sz, radius)
 
-func _glass_tile(sz: Vector2, radius: float, locked: bool, tier_value: int) -> Control:
-	var c:= Control.new()
-	c.custom_minimum_size = sz
-	c.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	var acc:= accent
-	var tc:= S.tier_color(tier_value) if locked else Color(1, 1, 1)
-	c.draw.connect( func() -> void:
-		c.draw_style_box(S.box(S.NIGHT_2.lerp(acc, 0.16), int(radius), Color(1, 1, 1, 0.1)), Rect2(Vector2.ZERO, sz))
-		S.draw_glow(c, sz * Vector2(0.35, 0.3), minf(sz.x, sz.y) * 0.5, Color(acc, 0.22))
-		S.draw_glow(c, sz * Vector2(0.7, 0.75), minf(sz.x, sz.y) * 0.45, Color(Color("ff5fa2"), 0.12))
-		var gl:= minf(sz.x, sz.y) * 0.3
-		G.draw_glyph(c, "lock" if locked else "camera", Rect2((sz - Vector2(gl, gl)) * 0.5, Vector2(gl, gl)),
-			Color(tc.lightened(0.3), 0.6) if locked else Color(1, 1, 1, 0.35), maxf(1.2, gl / 9.0)))
-	return c
+func _glass_tile(sz: Vector2, radius: float, locked: bool, tier_value: int) -> Control: return ZoomRows._glass_tile(self, sz, radius, locked, tier_value)
 
-func _choice_row(seg: Dictionary, lane: int) -> Dictionary:
-	var taken:= not str(seg.get("taken", "")).is_empty()
-	var waiting:= bool(seg.get("waiting", false))
-	var missed:= bool(seg.get("missed", false))
-	var seen:= bool(seg.get("seen", false))
-	var options: Array = seg.get("options", [])
-	var bg:= Color(color, 0.09) if waiting else Color(1, 1, 1, 0.045)
-	var border:= Color(color, 0.6) if waiting else Color(1, 1, 1, 0.1)
-	var p:= S.panel(bg, 18, 14 if phone else 13, 12 if phone else 11, border)
-	var v:= S.vbox(6)
-	p.add_child(v)
-	var eyebrow:= t("zoom_unseen")
-	var ec:= S.DIM
-	if waiting:
-		eyebrow = t("here") + " · " + t("choice_ahead")
-		ec = S.CHOICE
-	elif taken:
-		eyebrow = t("your_choice")
-		ec = S.CHOICE
-	elif missed:
-		eyebrow = t("zoom_missed")
-		ec = S.FAINT
-	elif seen:
-		eyebrow = t("choice_ahead")
-	eyebrow += " · " + (t("zoom_answers_n") % options.size())
-	v.add_child(S.wrap(S.label(eyebrow.to_upper(), 11, ec, 700, 2), 2))
-	if seen and not str(seg.get("prompt", "")).is_empty():
-		v.add_child(S.wrap(S.label(str(seg.prompt), 14, S.DIM, 600), 3))
-	if missed:
-		v.add_child(S.wrap(S.label(t("zoom_missed_line"), 13, S.FAINT, 600), 3))
-	if not _splits(seg):
+func _choice_row(seg: Dictionary, lane: int) -> Dictionary: return ZoomRows._choice_row(self, seg, lane)
 
-		v.add_child(S.wrap(S.label(t("zoom_same"), 13, S.FAINT, 600), 2))
-		for o in options:
-			var line:= S.hbox(8)
-			var mark_taken:= bool((o as Dictionary).get("taken", false))
-			line.add_child(G.make("check" if mark_taken else "dot", 12, color.lightened(0.3) if mark_taken else S.FAINT))
-			line.add_child(S.wrap(S.label(_option_text(o), 14, S.INK if mark_taken else S.DIM, 600), 3))
-			v.add_child(line)
-	return _add_row(p, "choice", lane, 21.0 if phone else 19.0, {"seg": seg})
+func _option_text(o: Dictionary) -> String: return ZoomRows._option_text(self, o)
 
-func _option_text(o: Dictionary) -> String:
-	if o.has("label"): return "« %s »" % _unquoted(str(o.label))
-	return t("zoom_answer_n") % int(o.get("key", "1"))
+static func _unquoted(text: String) -> String: return ZoomRows._unquoted(text)
 
-static func _unquoted(text: String) -> String:
-	var out:= text.strip_edges()
-	var marks:= ["«", "»", "\"", "“", "”", "„"]
-	var guard:= 0
-	while out.length() > 1 and guard < 4:
-		guard += 1
-		var first:= out.substr(0, 1)
-		var last:= out.substr(out.length() - 1, 1)
-		if marks.has(first) and marks.has(last):
-			out = out.substr(1, out.length() - 2).strip_edges()
-		else:
-			break
-	return out
+func _option_row(seg: Dictionary, o: Dictionary, lane: int, has_content: bool) -> Dictionary: return ZoomRows._option_row(self, seg, o, lane, has_content)
 
-func _option_row(seg: Dictionary, o: Dictionary, lane: int, has_content: bool) -> Dictionary:
-	var taken:= bool(o.get("taken", false))
-	var reached:= bool(o.get("reached", false))
-	var choice_taken:= not str(seg.get("taken", "")).is_empty()
-	var dim:= (choice_taken and not taken) or bool(seg.get("missed", false))
-	var oc:= _option_color(seg, o)
-	var bg:= Color(oc, 0.13) if taken else (Color(1, 1, 1, 0.025) if dim else Color(1, 1, 1, 0.045))
-	var border:= Color(oc, 0.6) if taken else Color(1, 1, 1, 0.06 if dim else 0.09)
-	var p:= S.panel(bg, 14, 12, 10, border)
-	var h:= S.hbox(10)
-	p.add_child(h)
-	var mark:= Control.new()
-	mark.custom_minimum_size = Vector2(22, 22)
-	mark.size_flags_vertical = Control.SIZE_SHRINK_BEGIN
-	mark.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	mark.draw.connect( func() -> void:
-		if taken:
-			mark.draw_circle(Vector2(11, 11), 10, oc, true, -1.0, true)
-			G.draw_glyph(mark, "check", Rect2(4, 4, 14, 14), S.NIGHT, 2.0)
-		else:
-			mark.draw_arc(Vector2(11, 11), 9, 0, TAU, 32, Color(S.FAINT, 0.45 if dim else 0.7), 1.6, true))
-	h.add_child(mark)
-	var v:= S.vbox(5)
-	v.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	h.add_child(v)
-	var labelled:= o.has("label")
-	v.add_child(S.wrap(S.label(_option_text(o), (15 if phone else 14) if labelled else 14,
-		(S.INK if taken else (S.DIM if dim else S.INK)) if labelled else S.FAINT, 600), 4))
-	var meta:= HFlowContainer.new()
-	meta.add_theme_constant_override("h_separation", 8)
-	meta.add_theme_constant_override("v_separation", 4)
-	meta.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	v.add_child(meta)
-	var cam:= S.hbox(5)
-	var total:= int(o.get("photos_total", 0))
-	cam.add_child(G.make("camera", 12, S.FAINT))
-	cam.add_child(S.label(_photos_text(int(o.get("photos_unlocked", 0)), total, reached), 12, S.DIM if reached else S.FAINT, 600))
-	meta.add_child(cam)
-	if dim and choice_taken: meta.add_child(_tag(t("not_taken")))
-	var joins:= str(seg.get("joins", "here"))
-	if o.has("rejoins"):
-		meta.add_child(_tag(_rejoin_text(o.rejoins)))
-	elif bool(o.get("empty", false)) and joins == "here":
-		meta.add_child(_tag(t("zoom_straight")))
+func _drawable(segs: Array) -> bool: return ZoomRows._drawable(self, segs)
 
-	if joins == "end" and not has_content: meta.add_child(_tag(t("zoom_ends")))
-	elif joins == "split" and fork_target.is_valid():
-		var tg: Dictionary = fork_target.call(str(seg.get("fork", "")), int(o.get("key", "1")) - 1)
-		if not tg.is_empty():
-			var piece:= S.hbox(5)
-			piece.add_child(G.make("arrow_right", 12, S.FAINT))
-			piece.add_child(G.make("dot", 10, oc))
-			piece.add_child(S.label(str(tg.get("name", "")), 12, oc.lightened(0.35), 700))
-			meta.add_child(piece)
-	return _add_row(p, "option", lane, 21.0, {"opt": o, "seg": seg, "dim": dim, "taken": taken})
+func _after_text(o: Dictionary) -> String: return ZoomRows._after_text(self, o)
 
-func _drawable(segs: Array) -> bool:
-	for raw in segs:
-		var seg: Dictionary = raw
-		if str(seg.get("kind", "")) == "choice": return true
-		if str(seg.get("kind", "")) == "photos" and int(seg.get("photos_total", 0)) > 0: return true
-	return false
+func _tag(text: String) -> PanelContainer: return ZoomRows._tag(self, text)
 
-func _after_text(o: Dictionary) -> String:
-	if o.has("label"): return t("zoom_after_label") % _unquoted(str(o.label))
-	return t("zoom_after_n") % int(o.get("key", "1"))
+func _rejoin_text(rejoins: Variant) -> String: return ZoomRows._rejoin_text(self, rejoins)
 
-func _tag(text: String) -> PanelContainer:
-	var tag:= S.panel(Color(1, 1, 1, 0.06), 99, 8, 2)
-	tag.add_child(S.label(text, 11, S.FAINT, 700))
-	return tag
+func _items_all_segments() -> Array: return ZoomRows._items_all_segments(self)
 
-func _rejoin_text(rejoins: Variant) -> String:
-	if rejoins is Dictionary:
-		var target:= _find_option(_items_all_segments(), str(rejoins.get("choice", "")), str(rejoins.get("option", "")))
-		if target.has("label"): return t("zoom_rejoins_label") % _unquoted(str(target.label))
-	return t("zoom_rejoins")
+func _find_option(segs: Array, choice_id: String, key: String) -> Dictionary: return ZoomRows._find_option(self, segs, choice_id, key)
 
-func _items_all_segments() -> Array:
-	return data.get("segments", [])
+func _row_top(r: Dictionary) -> float: return ZoomShapes._row_top(self, r)
 
-func _find_option(segs: Array, choice_id: String, key: String) -> Dictionary:
-	for raw in segs:
-		var seg: Dictionary = raw
-		if str(seg.get("kind", "")) != "choice": continue
-		for o in seg.get("options", []):
-			if str(seg.get("id", "")) == choice_id and str((o as Dictionary).get("key", "")) == key: return o
-			var found:= _find_option((o as Dictionary).get("segments", []), choice_id, key)
-			if not found.is_empty(): return found
-	return {}
+func _row_bottom(r: Dictionary) -> float: return ZoomShapes._row_bottom(self, r)
 
-func _row_top(r: Dictionary) -> float:
-	return _list.position.y + (r.row as Control).position.y
+func _point(lane: int, r: Dictionary) -> Vector2: return ZoomShapes._point(self, lane, r)
 
-func _row_bottom(r: Dictionary) -> float:
-	return _row_top(r) + (r.row as Control).size.y
+func _step_done() -> bool: return ZoomShapes._step_done(self)
 
-func _point(lane: int, r: Dictionary) -> Vector2:
-	return Vector2(_list.position.x + _lane_x(lane), _row_top(r) + float(r.anchor))
+func _item_reached(it: Dictionary) -> bool: return ZoomShapes._item_reached(self, it)
 
-func _step_done() -> bool:
-	return str(step.get("status", "")) == "done"
+func _lit_from(items: Array, i: int) -> bool: return ZoomShapes._lit_from(self, items, i)
 
-func _item_reached(it: Dictionary) -> bool:
-	var seg: Dictionary = it.seg
-	if str(it.type) == "photos": return int(seg.get("photos_unlocked", 0)) > 0
-	return bool(seg.get("seen", false)) or not str(seg.get("taken", "")).is_empty() or bool(seg.get("waiting", false))
+func _merge(ends: Array) -> String: return ZoomShapes._merge(self, ends)
 
-func _lit_from(items: Array, i: int) -> bool:
-	if _step_done(): return true
-	for j in range(i, items.size()):
-		if _item_reached(items[j]): return true
-	return false
+func _style_into(incoming: String, lit_here: bool) -> String: return ZoomShapes._style_into(self, incoming, lit_here)
 
-func _merge(ends: Array) -> String:
-	if ends.is_empty(): return "ahead"
-	var all_dim:= true
-	for e in ends:
-		if str(e.style) == "lit": return "lit"
-		if str(e.style) != "dim": all_dim = false
-	return "dim" if all_dim else "ahead"
+func _path(pts: PackedVector2Array, style: String, c: Color) -> void: ZoomShapes._path(self, pts, style, c)
 
-func _style_into(incoming: String, lit_here: bool) -> String:
-	if incoming == "lit": return "lit" if lit_here else "ahead"
-	return incoming
+func _node(pos: Vector2, kind: String, c: Color) -> void: ZoomShapes._node(self, pos, kind, c)
 
-func _path(pts: PackedVector2Array, style: String, c: Color) -> void:
-	if pts.size() < 2: return
-	var p:= {"pts": pts, "cum": Canvas.measure(pts), "color": c, "start_y": pts[0].y}
-	match style:
-		"lit": p["style"] = "lit"
-		"dim":
-			p["style"] = "branch"
-			p["dim"] = true
-		_: p["style"] = "ahead"
-	_canvas.paths.append(p)
-	if style == "lit" and pts[pts.size() - 1].y > _last_lit.y: _last_lit = pts[pts.size() - 1]
-
-func _node(pos: Vector2, kind: String, c: Color) -> void:
-	_canvas.nodes.append({"pos": pos, "kind": kind, "color": c, "tier": 0})
-
-func _s_curve(a: Vector2, b: Vector2) -> PackedVector2Array:
-	var out:= PackedVector2Array()
-	var mid:= (b.y - a.y) * 0.5
-	var c1:= a + Vector2(0, mid)
-	var c2:= b - Vector2(0, mid)
-	for k in 17:
-		var tt:= k / 16.0
-		var u:= 1.0 - tt
-		out.append(a * u * u * u + c1 * 3.0 * u * u * tt + c2 * 3.0 * u * tt * tt + b * tt * tt * tt)
-	return out
+func _s_curve(a: Vector2, b: Vector2) -> PackedVector2Array: return ZoomShapes._s_curve(self, a, b)
 
 const BEND:= 40.0
 
-func _diverge(from: Vector2, to: Vector2) -> PackedVector2Array:
-	if absf(from.x - to.x) < 0.5: return PackedVector2Array([from, to])
-	var bend_end:= Vector2(to.x, minf(from.y + BEND, to.y))
-	var out:= _s_curve(from, bend_end)
-	if to.y > bend_end.y + 0.5: out.append(to)
-	return out
+func _diverge(from: Vector2, to: Vector2) -> PackedVector2Array: return ZoomShapes._diverge(self, from, to)
 
-func _converge(from: Vector2, to: Vector2) -> PackedVector2Array:
-	if absf(from.x - to.x) < 0.5: return PackedVector2Array([from, to])
-	var bend_start:= Vector2(from.x, maxf(from.y, to.y - BEND))
-	var out:= PackedVector2Array([from]) if bend_start.y > from.y + 0.5 else PackedVector2Array()
-	out.append_array(_s_curve(bend_start, to))
-	return out
+func _converge(from: Vector2, to: Vector2) -> PackedVector2Array: return ZoomShapes._converge(self, from, to)
 
 var _last_lit:= Vector2(0, -1000000000.0)
 var _waiting_at:= Vector2(-1, -1)
 
-func _geo_items(items: Array, ends: Array, lane: int) -> Array:
-	for i in items.size():
-		var it: Dictionary = items[i]
-		var seg: Dictionary = it.seg
-		var lit_here:= _lit_from(items, i)
-		var into:= _style_into(_merge(ends), lit_here)
-		var at:= _point(lane, it.row)
-		for e in ends:
-			_path(_converge(e.p, at), _style_into(str(e.style), lit_here), color)
-		if str(it.type) == "photos":
-			_node(at, "done" if into == "lit" else ("closed" if into == "dim" else "todo"), color if into != "dim" else S.GHOST)
-			ends = [{"p": at, "style": into}]
-			continue
+func _geo_items(items: Array, ends: Array, lane: int) -> Array: return ZoomShapes._geo_items(self, items, ends, lane)
 
-		var waiting:= bool(seg.get("waiting", false))
-		var missed:= bool(seg.get("missed", false))
-		if waiting: _waiting_at = at
-		else: _node(at, "fork_closed" if into == "dim" or missed else "fork", color)
-		if not _splits(seg):
-			var after:= into
-			if into == "lit" and (waiting or not _step_done() and not bool(seg.get("seen", false))): after = "ahead"
-			ends = [{"p": at, "style": after}]
-			continue
-		var taken:= not str(seg.get("taken", "")).is_empty()
-		var gathered: Array = []
-		for opt in it.options:
-			var o: Dictionary = opt.opt
-			var oc: Color = opt.color
-			var style:= "ahead"
-			if into == "dim" or missed: style = "dim"
-			elif bool(o.get("taken", false)): style = "lit" if into == "lit" else "ahead"
-			elif taken: style = "dim"
-			var op:= _point(int(opt.lane), opt.row)
-			_path(_diverge(at, op), style, oc)
-			_node(op, "done" if style == "lit" else ("closed" if style == "dim" else "todo"), oc if style != "dim" else S.GHOST)
-			var sub:= _geo_items(opt.items, [{"p": op, "style": style}], int(opt.lane))
-			var joins:= str(seg.get("joins", "here"))
-			if joins in ["end", "split"]:
-
-				var done:= _step_done()
-				if opt.has("end_row"):
-					var ep:= _point(int(opt.lane), opt.end_row)
-					for e in sub: _path(_converge(e.p, ep), _style_into(str(e.style), done), oc)
-					var est:= _style_into(_merge(sub), done)
-					_node(ep, "end", oc if est != "dim" else S.GHOST)
-				else:
-					for e in sub:
-						var cap:= (e.p as Vector2) + Vector2(0, 30)
-						_path(PackedVector2Array([e.p, cap]), _style_into(str(e.style), done), oc)
-						_node(cap, "end", oc if str(e.style) != "dim" else S.GHOST)
-			else:
-				for e in sub: gathered.append({"p": e.p, "style": e.style, "color": oc})
-		match str(seg.get("joins", "here")):
-			"here":
-				var jp:= _point(lane, it.join_row)
-				for e in gathered: _path(_converge(e.p, jp), str(e.style), e.color)
-				var st:= _merge(gathered)
-				_node(jp, "junction", color if st != "dim" else S.GHOST)
-				ends = [{"p": jp, "style": st}]
-			"parent":
-				ends = gathered
-			_:
-				ends = []
-	return ends
-
-func _start_style() -> String:
-	var status:= str(step.get("status", ""))
-	if status in ["closed", "skipped"]: return "dim"
-	if status == "done" or bool(step.get("here", false)): return "lit"
-	for it in _items:
-		if _item_reached(it): return "lit"
-	return "ahead"
+func _start_style() -> String: return ZoomShapes._start_style(self)
 
 func _geometry() -> void:
 	var hh:= _header_box.position.y + _header_box.size.y + (18.0 if phone else 22.0)
