@@ -10,6 +10,7 @@ const TextCatalog = preload("res://src/services/text_catalog.gd")
 const TextureProvider = preload("res://src/services/texture_provider.gd")
 const LiveScenePlayerScript = preload("res://src/domain/live_scene_player.gd")
 const GhostlinkFeedScript = preload("res://src/apps/ghostlink_feed.gd")
+const LiveSceneBuild = preload("res://src/ui/overlays/live_scene_build.gd")
 
 const BG:= GhostlinkFeedScript.BG
 const LINE:= GhostlinkFeedScript.LINE
@@ -253,86 +254,7 @@ func _other() -> String:
 		if str(line.get("kind", "")) == "gl" and not who.is_empty() and who != _target() and not _is_hero(who): return who
 	return ""
 
-func _build() -> void:
-	_built = true
-	_u = _scale_for(size)
-	var base: Font = get_theme_default_font()
-	if base == null: base = ThemeDB.fallback_font
-	_italic = FontVariation.new()
-	_italic.base_font = base
-
-	_italic.variation_transform = Transform2D(Vector2(1.0, 0.2), Vector2(0.0, 1.0), Vector2.ZERO)
-	_bold = FontVariation.new()
-	_bold.base_font = base
-	_bold.variation_embolden = 0.75
-	_painter = GhostlinkFeedScript.new()
-	_mono = _painter.mono()
-	var emoji: Font = UiKit.emoji_font()
-	if emoji != null:
-		var chain: Array[Font] = [emoji]
-		_italic.fallbacks = chain
-		_bold.fallbacks = chain
-		_mono.fallbacks = chain
-	_painter.ui_scale = _u * (0.95 if phone_layout else 0.85)
-	_painter.name_of = func(entry: Dictionary) -> String: return _gl_name(str(entry.get("sender", "")))
-	_painter.localize = func(entry: Dictionary, field: String) -> String: return _text(entry, field)
-
-	var backdrop:= ColorRect.new()
-	backdrop.color = Color.BLACK
-	backdrop.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-	backdrop.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	add_child(backdrop)
-
-	_image_pane = Control.new()
-	_image_pane.name = "ImagePane"
-	_image_pane.clip_contents = true
-	_image_pane.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	add_child(_image_pane)
-	_ghost = PanelContainer.new()
-	_ghost.name = "GhostLink"
-	_ghost.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	add_child(_ghost)
-	if phone_layout:
-		_image_pane.anchor_right = 1.0
-		_image_pane.anchor_bottom = 0.55
-		_ghost.anchor_top = 0.55
-		_ghost.anchor_right = 1.0
-		_ghost.anchor_bottom = 1.0
-
-		_ghost.offset_top = - _p(18.0)
-	else:
-		_image_pane.anchor_right = 0.62
-		_image_pane.anchor_bottom = 1.0
-		_ghost.anchor_left = 0.62
-		_ghost.anchor_right = 1.0
-		_ghost.anchor_bottom = 1.0
-
-	_slide_view = Control.new()
-	_slide_view.name = "Slide"
-	_slide_view.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-	_slide_view.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	_slide_view.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
-	_slide_view.draw.connect(_draw_slide)
-	_image_pane.add_child(_slide_view)
-	_build_scrims()
-	_build_top()
-	_build_subtitles()
-	_build_ghost()
-
-	_flash = ColorRect.new()
-	_flash.name = "Flash"
-	_flash.color = Color(1, 1, 1, 0)
-	_flash.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-	_flash.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	add_child(_flash)
-	_black = ColorRect.new()
-	_black.name = "Black"
-
-	_black.color = Color.BLACK
-	_black.modulate.a = 0.0
-	_black.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-	_black.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	add_child(_black)
+func _build() -> void: LiveSceneBuild.build(self)
 
 func _rebuild() -> void:
 	var black:= _black.modulate.a if _black != null else 0.0
@@ -353,30 +275,7 @@ func _rebuild() -> void:
 	_hint.visible = choice.is_empty() and not _finished_sent and not _chosen and not is_ending()
 	_black.modulate.a = black
 
-func _build_scrims() -> void:
-	for top in [true, false]:
-		var gradient:= Gradient.new()
-		gradient.set_color(0, Color(0, 0, 0, 0.0))
-		gradient.set_color(1, Color(0, 0, 0, 0.55 if top else 0.84))
-		var texture:= GradientTexture2D.new()
-		texture.gradient = gradient
-		texture.fill_from = Vector2(0, 1) if top else Vector2(0, 0)
-		texture.fill_to = Vector2(0, 0) if top else Vector2(0, 1)
-		texture.width = 4
-		texture.height = 64
-		var rect:= TextureRect.new()
-		rect.texture = texture
-		rect.stretch_mode = TextureRect.STRETCH_SCALE
-		rect.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
-		rect.mouse_filter = Control.MOUSE_FILTER_IGNORE
-		rect.anchor_right = 1.0
-		if top:
-			rect.offset_bottom = _p(76.0 if not phone_layout else 120.0) + _safe_top()
-		else:
-			rect.anchor_top = 1.0
-			rect.anchor_bottom = 1.0
-			rect.offset_top = - _p(270.0 if not phone_layout else 330.0)
-		_image_pane.add_child(rect)
+func _build_scrims() -> void: LiveSceneBuild.build_scrims(self)
 
 func _safe_inset(top: bool) -> float:
 	if not phone_layout: return 0.0
@@ -389,36 +288,7 @@ func _safe_inset(top: bool) -> float:
 func _safe_top() -> float: return _safe_inset(true)
 func _safe_bottom() -> float: return _safe_inset(false)
 
-func _build_top() -> void:
-	var top:= MarginContainer.new()
-	top.name = "Top"
-	top.anchor_right = 1.0
-	top.add_theme_constant_override("margin_left", _f(18))
-	top.add_theme_constant_override("margin_right", _f(18))
-	top.add_theme_constant_override("margin_top", _f(14 if not phone_layout else 30) + int(_safe_top()))
-	top.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	_image_pane.add_child(top)
-	var column:= VBoxContainer.new()
-	column.add_theme_constant_override("separation", _f(8))
-	column.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	top.add_child(column)
-
-	_ticks = HBoxContainer.new()
-	_ticks.name = "Ticks"
-	_ticks.add_theme_constant_override("separation", _f(4))
-	_ticks.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	column.add_child(_ticks)
-	_place = Label.new()
-	_place.name = "Place"
-	_place.add_theme_font_override("font", _bold)
-	_place.add_theme_font_size_override("font_size", _f(11))
-	_place.add_theme_color_override("font_color", Color(INK, 0.78))
-	_place.add_theme_constant_override("outline_size", _f(4))
-	_place.add_theme_color_override("font_outline_color", OUTLINE)
-	_place.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
-	_place.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	_place.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	column.add_child(_place)
+func _build_top() -> void: LiveSceneBuild.build_top(self)
 
 func _refresh_head() -> void:
 	if not _built or player == null: return
@@ -437,201 +307,11 @@ func _refresh_head() -> void:
 	_painter.repository = repository
 	_refresh_ticks()
 
-func _build_subtitles() -> void:
-	var bottom:= MarginContainer.new()
-	bottom.name = "Subtitles"
-	bottom.anchor_top = 1.0
-	bottom.anchor_right = 1.0
-	bottom.anchor_bottom = 1.0
-	bottom.grow_vertical = Control.GROW_DIRECTION_BEGIN
+func _build_subtitles() -> void: LiveSceneBuild.build_subtitles(self)
 
-	var width:= (size.x if size.x > 0.0 else get_viewport_rect().size.x) * (1.0 if phone_layout else 0.62)
-	var side:= maxf(_p(40.0 if not phone_layout else 22.0), (width - _p(620.0)) * 0.5)
-	bottom.add_theme_constant_override("margin_left", int(side))
-	bottom.add_theme_constant_override("margin_right", int(side))
-	bottom.add_theme_constant_override("margin_bottom", _f(34 if not phone_layout else 46))
-	bottom.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	_image_pane.add_child(bottom)
-	var stack:= VBoxContainer.new()
-	stack.add_theme_constant_override("separation", _f(12))
-	stack.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	bottom.add_child(stack)
-	_subs = VBoxContainer.new()
-	_subs.name = "Lines"
-	_subs.alignment = BoxContainer.ALIGNMENT_END
-	_subs.add_theme_constant_override("separation", _f(10))
-	_subs.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	stack.add_child(_subs)
-	_choice_box = VBoxContainer.new()
-	_choice_box.name = "Choices"
-	_choice_box.add_theme_constant_override("separation", _f(8))
-	_choice_box.visible = false
-	_choice_box.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	stack.add_child(_choice_box)
+func _build_ghost() -> void: LiveSceneBuild.build_ghost(self)
 
-	_hint = Label.new()
-	_hint.name = "Hint"
-	_hint.text = _t("live_scene.hint_phone", "Tap ▸") if phone_layout else _t("live_scene.hint_desktop", "Space ▸")
-	_hint.anchor_left = 1.0
-	_hint.anchor_top = 1.0
-	_hint.anchor_right = 1.0
-	_hint.anchor_bottom = 1.0
-	_hint.grow_horizontal = Control.GROW_DIRECTION_BEGIN
-	_hint.grow_vertical = Control.GROW_DIRECTION_BEGIN
-	_hint.offset_right = - _p(14.0)
-	_hint.offset_bottom = - _p(9.0 if not phone_layout else 26.0)
-	_hint.add_theme_font_size_override("font_size", _f(10))
-	_hint.add_theme_color_override("font_color", Color(INK, 0.45))
-	_hint.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	_image_pane.add_child(_hint)
-
-func _build_ghost() -> void:
-	var face:= StyleBoxFlat.new()
-	face.bg_color = _column_bg()
-	if phone_layout:
-		face.corner_radius_top_left = _f(18)
-		face.corner_radius_top_right = _f(18)
-		face.border_width_top = _px(1)
-		face.border_color = LINE
-	else:
-		face.border_width_left = _px(1)
-		face.border_color = LINE
-	face.content_margin_left = _p(16.0 if not phone_layout else 14.0)
-	face.content_margin_right = _p(16.0 if not phone_layout else 14.0)
-	face.content_margin_top = _p(14.0 if not phone_layout else 10.0)
-	face.content_margin_bottom = _p(14.0 if not phone_layout else 22.0) + _safe_bottom()
-	_ghost.add_theme_stylebox_override("panel", face)
-	var column:= VBoxContainer.new()
-	column.add_theme_constant_override("separation", _f(8))
-	column.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	_ghost.add_child(column)
-	if phone_layout:
-
-		var handle:= ColorRect.new()
-		handle.color = Color(_column_dim(), 0.6)
-		handle.custom_minimum_size = Vector2(_p(44.0), maxf(_p(4.0), 2.0))
-		handle.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
-		handle.mouse_filter = Control.MOUSE_FILTER_IGNORE
-		column.add_child(handle)
-
-	var head:= HBoxContainer.new()
-	head.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	column.add_child(head)
-	head.add_child(_mono_label(_t("live_scene.messages", "MESSAGES") if _messages else "GHOSTLINK", 17, _column_ink()))
-	var spacer:= Control.new()
-	spacer.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	spacer.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	head.add_child(spacer)
-	var live:= _mono_label("● " + _t("live_scene.live", "LIVE"), 11, ALERT)
-	live.name = "Live"
-	live.size_flags_vertical = Control.SIZE_SHRINK_CENTER
-	head.add_child(live)
-	_target_label = _mono_label("", 11, _column_dim())
-	_target_label.name = "Target"
-	_target_label.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
-	_target_label.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	column.add_child(_target_label)
-	var rule:= ColorRect.new()
-	rule.color = LINE
-	rule.custom_minimum_size = Vector2(0, maxf(_p(1.0), 1.0))
-	rule.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	column.add_child(rule)
-
-	_call_bar = PanelContainer.new()
-	_call_bar.name = "CallBar"
-	_call_bar.visible = false
-	_call_bar.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	column.add_child(_call_bar)
-	var bar_row:= HBoxContainer.new()
-	bar_row.add_theme_constant_override("separation", _f(10))
-	bar_row.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	_call_bar.add_child(bar_row)
-	var bar_text:= VBoxContainer.new()
-	bar_text.add_theme_constant_override("separation", _f(1))
-	bar_text.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	bar_text.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	bar_row.add_child(bar_text)
-	_call_title = _mono_label("", 12, _column_ink())
-	_call_title.name = "CallTitle"
-	_call_title.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
-	_call_title.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	bar_text.add_child(_call_title)
-	_call_sub = _mono_label("", 11, _column_dim())
-	_call_sub.name = "CallSub"
-	_call_sub.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
-	_call_sub.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	bar_text.add_child(_call_sub)
-	_call_wave = Control.new()
-	_call_wave.name = "Wave"
-	_call_wave.custom_minimum_size = Vector2(_p(34.0), _p(22.0))
-	_call_wave.size_flags_vertical = Control.SIZE_SHRINK_CENTER
-	_call_wave.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	_call_wave.draw.connect(_draw_wave)
-	bar_row.add_child(_call_wave)
-	_clock = _mono_label("00:00", 22, _column_ink())
-	_clock.name = "Clock"
-	_clock.size_flags_vertical = Control.SIZE_SHRINK_CENTER
-	bar_row.add_child(_clock)
-
-	var feed_box:= Control.new()
-	feed_box.name = "FeedBox"
-	feed_box.size_flags_vertical = Control.SIZE_EXPAND_FILL
-	feed_box.clip_contents = true
-	feed_box.mouse_filter = Control.MOUSE_FILTER_PASS
-	column.add_child(feed_box)
-	_feed_scroll = ScrollContainer.new()
-	_feed_scroll.name = "FeedScroll"
-	_feed_scroll.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-	_feed_scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
-	_feed_scroll.vertical_scroll_mode = ScrollContainer.SCROLL_MODE_SHOW_NEVER
-	_feed_scroll.mouse_filter = Control.MOUSE_FILTER_PASS
-	feed_box.add_child(_feed_scroll)
-	var veil_gradient:= Gradient.new()
-	veil_gradient.set_color(0, _column_bg())
-	veil_gradient.set_color(1, Color(_column_bg(), 0.0))
-	var veil_texture:= GradientTexture2D.new()
-	veil_texture.gradient = veil_gradient
-	veil_texture.fill_from = Vector2(0, 0)
-	veil_texture.fill_to = Vector2(0, 1)
-	veil_texture.width = 4
-	veil_texture.height = 32
-	var veil:= TextureRect.new()
-	veil.name = "Veil"
-	veil.texture = veil_texture
-	veil.stretch_mode = TextureRect.STRETCH_SCALE
-	veil.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
-	veil.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	veil.anchor_right = 1.0
-	veil.offset_bottom = _p(44.0)
-	feed_box.add_child(veil)
-	_feed = VBoxContainer.new()
-	_feed.name = "Feed"
-	_feed.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	_feed.size_flags_vertical = Control.SIZE_EXPAND_FILL
-	_feed.add_theme_constant_override("separation", _f(6))
-	_feed.mouse_filter = Control.MOUSE_FILTER_PASS
-	_feed_scroll.add_child(_feed)
-
-	var headroom:= Control.new()
-	headroom.name = "Headroom"
-	headroom.custom_minimum_size = Vector2(0, _p(30.0))
-	headroom.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	_feed.add_child(headroom)
-	_typing = _mono_label("", 11, PHOSPHOR_DIM)
-	_typing.name = "Typing"
-	_typing.modulate.a = 0.0
-	_typing.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
-	_typing.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	column.add_child(_typing)
-
-func _mono_label(text: String, size_px: int, color: Color) -> Label:
-	var label:= Label.new()
-	label.text = text
-	label.add_theme_font_override("font", _mono)
-	label.add_theme_font_size_override("font_size", _f(size_px))
-	label.add_theme_color_override("font_color", color)
-	label.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	return label
+func _mono_label(text: String, size_px: int, color: Color) -> Label: return LiveSceneBuild.mono_label(self, text, size_px, color)
 
 func _paint_all() -> void:
 	for child in _feed.get_children():
@@ -651,23 +331,7 @@ func _append_line(line: Dictionary, live: bool) -> void:
 	var entry:= _feed_entry(line)
 	if not entry.is_empty(): _render_entry(entry, live)
 
-func _feed_entry(line: Dictionary) -> Dictionary:
-	if line.get("entry") is Dictionary: return line["entry"]
-	var entry:= {"sender": str(line.get("sender", "")), "time": str(line.get("time", ""))}
-	match str(line.get("gl", "")):
-		"msg":
-			entry.merge(line)
-			entry["kind"] = "message"
-		"missed": entry["kind"] = "call_missed"
-		"ended":
-			entry["kind"] = "call_log"
-			entry["duration"] = str(line.get("clock", ""))
-			entry["ended"] = true
-		"contact":
-			entry.merge(line)
-			entry["kind"] = "contact"
-		_: return {}
-	return entry
+func _feed_entry(line: Dictionary) -> Dictionary: return LiveSceneBuild.feed_entry(line)
 
 func _render_entry(entry: Dictionary, animate: bool) -> void:
 	var node: Control = _bubble(entry) if _messages else _painter.render(_feed, entry)
@@ -683,33 +347,7 @@ func _column_bg() -> Color: return Color("171026") if _messages else BG
 func _column_ink() -> Color: return ACCENT if _messages else PHOSPHOR
 func _column_dim() -> Color: return Color(ACCENT, 0.6) if _messages else PHOSPHOR_DIM
 
-func _bubble(entry: Dictionary) -> Control:
-	var text:= _text(entry, "body")
-	if text.is_empty(): return null
-	var mine:= _is_hero(str(entry.get("sender", "")))
-	var row:= HBoxContainer.new()
-	row.name = "Bubble_mine" if mine else "Bubble_other"
-	row.alignment = BoxContainer.ALIGNMENT_END if mine else BoxContainer.ALIGNMENT_BEGIN
-	var card:= PanelContainer.new()
-	var face:= StyleBoxFlat.new()
-	face.bg_color = Color("6d4fd6") if mine else Color("2b2144")
-	face.set_corner_radius_all(_f(14))
-	face.content_margin_left = _p(12.0)
-	face.content_margin_right = _p(12.0)
-	face.content_margin_top = _p(7.0)
-	face.content_margin_bottom = _p(8.0)
-	card.add_theme_stylebox_override("panel", face)
-	var label:= Label.new()
-	label.text = text
-	label.add_theme_font_size_override("font_size", _f(15))
-	label.add_theme_color_override("font_color", Color.WHITE)
-	if text.length() > 30:
-		label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-		label.custom_minimum_size = Vector2(_p(270.0), 0)
-	card.add_child(label)
-	row.add_child(card)
-	_feed.add_child(row)
-	return row
+func _bubble(entry: Dictionary) -> Control: return LiveSceneBuild.bubble(self, entry)
 
 func _quiet(node: Node) -> void:
 	var control:= node as Control
@@ -794,160 +432,16 @@ func _paint_subtitles(live: bool) -> void:
 		node.modulate.a = 0.0
 		node.create_tween().tween_property(node, "modulate:a", 1.0, 0.18)
 
-func _voice_line(line: Dictionary) -> Control:
-	var kind:= str(line.get("kind", ""))
-	var text:= _text(line, "body")
-	if kind == "thought":
-
-		var thought:= _subtitle_label(text, _italic, 19, Color(INK, 0.94))
-		thought.name = "Voice_thought"
-		return thought
-	var voice:= str(line.get("voice", "aloud"))
-	var sender:= str(line.get("sender", ""))
-	match voice:
-		"speaker", "speaker_low":
-
-			var low:= voice == "speaker_low"
-			var wrap:= CenterContainer.new()
-			wrap.name = "Voice_speaker_low" if low else "Voice_speaker"
-			wrap.mouse_filter = Control.MOUSE_FILTER_IGNORE
-			var card:= PanelContainer.new()
-			card.mouse_filter = Control.MOUSE_FILTER_IGNORE
-			var face:= StyleBoxFlat.new()
-			face.bg_color = Color(BG, 0.86 if not low else 0.74)
-			face.border_color = Color(PHOSPHOR, 0.55 if not low else 0.32)
-			face.border_width_left = maxi(_f(3), 2)
-			face.set_corner_radius_all(_f(6))
-			face.content_margin_left = _p(12.0)
-			face.content_margin_right = _p(14.0)
-			face.content_margin_top = _p(6.0)
-			face.content_margin_bottom = _p(8.0)
-			card.add_theme_stylebox_override("panel", face)
-			wrap.add_child(card)
-			var column:= VBoxContainer.new()
-			column.add_theme_constant_override("separation", _f(3))
-			column.mouse_filter = Control.MOUSE_FILTER_IGNORE
-			card.add_child(column)
-			var how:= _t("live_scene.speaker_low", "VERY QUIETLY") if low else _t("live_scene.speaker", "SPEAKERPHONE")
-			column.add_child(_mono_label("🔊 %s · %s" % [_gl_name(sender).to_upper(), how], 10, Color(SPEAKER, 0.6 if not low else 0.45)))
-
-			var said:= _mono_label(_unquote(text), 14 if low else 16, Color(SPEAKER, 0.7) if low else SPEAKER)
-
-			if said.text.length() > 28:
-				said.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-				said.custom_minimum_size = Vector2(_p(400.0 if not phone_layout else 420.0), 0)
-			column.add_child(said)
-			return wrap
-		"whisper":
-			var box:= VBoxContainer.new()
-			box.add_theme_constant_override("separation", _f(2))
-			box.mouse_filter = Control.MOUSE_FILTER_IGNORE
-			if _is_hero(sender):
-
-				box.name = "Voice_whisper"
-				var tag:= _subtitle_label(_t("live_scene.whisper", "in her ear"), _italic, 12, Color(ACCENT, 0.95))
-				tag.add_theme_constant_override("outline_size", _f(3))
-				box.add_child(tag)
-				box.add_child(_subtitle_label(text, _italic, 19, Color(INK, 0.94)))
-			else:
-
-				box.name = "Voice_whisper_other"
-				box.add_child(_subtitle_label(("%s · %s" % [_name(sender), _t("live_scene.low", "quietly")]).to_upper(),
-					_bold, 10, Color(_tint(sender), 0.8)))
-				box.add_child(_subtitle_label(text, _bold, 18, Color(1, 1, 1, 0.8)))
-			return box
-
-	var aloud:= VBoxContainer.new()
-	aloud.name = "Voice_aloud"
-	aloud.add_theme_constant_override("separation", _f(2))
-	aloud.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	aloud.add_child(_subtitle_label(_name(sender).to_upper(), _bold, 10, _tint(sender)))
-	aloud.add_child(_subtitle_label(text, _bold, 21, Color.WHITE))
-	return aloud
+func _voice_line(line: Dictionary) -> Control: return LiveSceneBuild.voice_line(self, line)
 
 func _tint(sender: String) -> Color:
 	return ACCENT if _is_hero(sender) else TARGET_TINT
 
-static func _unquote(text: String) -> String:
-	var clean:= text.strip_edges()
-	for pair in [["«", "»"], ["“", "”"], ["\"", "\""]]:
-		if clean.length() > 2 and clean.begins_with(pair[0]) and clean.ends_with(pair[1]):
-			return clean.substr(pair[0].length(), clean.length() - pair[0].length() - pair[1].length()).strip_edges()
-	return clean
+static func _unquote(text: String) -> String: return LiveSceneBuild.unquote(text)
 
-func _subtitle_label(text: String, font: Font, size_px: int, color: Color) -> Label:
-	var label:= Label.new()
-	label.text = text
-	label.add_theme_font_override("font", font)
-	label.add_theme_font_size_override("font_size", _f(size_px))
-	label.add_theme_color_override("font_color", color)
-	label.add_theme_constant_override("outline_size", _f(6))
-	label.add_theme_color_override("font_outline_color", OUTLINE)
-	label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+func _subtitle_label(text: String, font: Font, size_px: int, color: Color) -> Label: return LiveSceneBuild.subtitle_label(self, text, font, size_px, color)
 
-	label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	label.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	label.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	return label
-
-func _draw_choice() -> void:
-	_last_sub = {}
-	for child in _subs.get_children(): _drop(child)
-	for child in _choice_box.get_children(): _drop(child)
-	var prompt:= _text(choice, "prompt")
-	if not prompt.is_empty():
-		var thought:= _subtitle_label(prompt, _italic, 19, Color(INK, 0.94))
-		thought.name = "Prompt"
-		_subs.add_child(thought)
-	var ask:= Label.new()
-	ask.name = "Ask"
-
-	ask.text = _t("live_scene.whisper_choice", "YOU WHISPER IN HER EAR") if bool(choice.get("whisper", false))\
-	else _t("live_scene.choice", "YOUR CHOICE")
-	ask.add_theme_font_override("font", _bold)
-	ask.add_theme_font_size_override("font_size", _f(10))
-	ask.add_theme_color_override("font_color", Color(ACCENT, 0.9))
-	ask.add_theme_constant_override("outline_size", _f(3))
-	ask.add_theme_color_override("font_outline_color", OUTLINE)
-	ask.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	ask.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	_choice_box.add_child(ask)
-	var options: Array = choice.get("options", [])
-	for i in options.size():
-		var option: Dictionary = options[i] if options[i] is Dictionary else {"label": str(options[i])}
-		var button:= Button.new()
-		button.name = "Option_%d" % i
-		button.text = "%d   %s" % [i + 1, _text(option, "label")]
-		button.focus_mode = Control.FOCUS_NONE
-		button.alignment = HORIZONTAL_ALIGNMENT_LEFT
-		button.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-		button.add_theme_font_override("font", _italic)
-		button.add_theme_font_size_override("font_size", _f(17))
-		button.add_theme_color_override("font_color", INK)
-		button.add_theme_color_override("font_hover_color", Color.WHITE)
-		button.add_theme_color_override("font_pressed_color", Color.WHITE)
-		button.custom_minimum_size = Vector2(0, _p(42.0 if not phone_layout else 52.0))
-		var face:= StyleBoxFlat.new()
-		face.bg_color = Color("1a1230", 0.84)
-		face.border_color = Color(ACCENT, 0.7)
-		face.set_border_width_all(_px(1))
-		face.set_corner_radius_all(_f(10))
-		face.content_margin_left = _p(16.0)
-		face.content_margin_right = _p(16.0)
-		face.content_margin_top = _p(8.0)
-		face.content_margin_bottom = _p(8.0)
-		button.add_theme_stylebox_override("normal", face)
-		var hover:= face.duplicate() as StyleBoxFlat
-		hover.bg_color = Color("2a1d4d", 0.94)
-		hover.border_color = ACCENT
-		button.add_theme_stylebox_override("hover", hover)
-		button.add_theme_stylebox_override("pressed", hover)
-		button.add_theme_stylebox_override("focus", StyleBoxEmpty.new())
-		button.pressed.connect(_choose.bind(i))
-		_choice_box.add_child(button)
-	_choice_box.visible = true
-	_hint.visible = false
-	_ghost_focus(false, false)
+func _draw_choice() -> void: LiveSceneBuild.draw_choice(self)
 
 func _texture_for(slide: Dictionary) -> Texture2D:
 	if slide.get("texture") is Texture2D: return slide["texture"]
@@ -985,66 +479,15 @@ func _refresh_ticks() -> void:
 		elif i == at: tick.color = ACCENT
 		else: tick.color = Color(1, 1, 1, 0.18)
 
-func _camera(view: Dictionary) -> Array:
-	var data: Dictionary = view.get("data", {})
-	var cam: Array = data["cam"] if data.get("cam") is Array else DEFAULT_CAM
-	if cam.size() < 4: cam = DEFAULT_CAM
-	var k:= 0.0 if reduced_motion else ease(clampf(float(view.get("age", 0.0)) / CAMERA_SECONDS, 0.0, 1.0), -1.6)
-	return [Vector2(float(cam[0]), float(cam[1])), lerpf(float(cam[2]), float(cam[3]), k)]
+func _camera(view: Dictionary) -> Array: return LiveSceneBuild.camera(self, view)
 
-func _draw_slide() -> void:
-	var area:= _slide_view.size
-	_slide_view.draw_rect(Rect2(Vector2.ZERO, area), Color.BLACK)
-	if not _previous.is_empty() and _fade < 1.0: _draw_view(_previous, 1.0)
-	if not _current.is_empty(): _draw_view(_current, smoothstep(0.0, 1.0, _fade))
+func _draw_slide() -> void: LiveSceneBuild.draw_slide(self)
 
-func _draw_view(view: Dictionary, alpha: float) -> void:
-	var area:= _slide_view.size
-	var texture: Texture2D = view.get("texture")
-	if texture == null:
+func _draw_view(view: Dictionary, alpha: float) -> void: LiveSceneBuild.draw_view(self, view, alpha)
 
-		_slide_view.draw_rect(Rect2(Vector2.ZERO, area), Color(0.09, 0.07, 0.12, alpha))
-		var caption:= _t("live_scene.image", "Image %d / %d") % [int(view.get("n", 0)), int(view.get("count", 0))]
-		var font_size:= _f(13)
-		var width:= _bold.get_string_size(caption, HORIZONTAL_ALIGNMENT_LEFT, -1, font_size).x
-		_slide_view.draw_string(_bold, Vector2((area.x - width) * 0.5, area.y * 0.42), caption,
-			HORIZONTAL_ALIGNMENT_LEFT, -1, font_size, Color(INK, 0.4 * alpha))
-		return
-	var rect:= _image_rect(view)
-	if rect.size.x < area.x - 1.0:
+func _image_rect(view: Dictionary) -> Rect2: return LiveSceneBuild.image_rect(self, view)
 
-		var source:= Vector2(texture.get_size())
-		var cover:= source * maxf(area.x / source.x, area.y / source.y)
-		_slide_view.draw_rect(Rect2(Vector2.ZERO, area), Color(0, 0, 0, alpha))
-		_slide_view.draw_texture_rect(texture, Rect2((area - cover) * 0.5, cover), false, Color(0.2, 0.18, 0.24, alpha))
-	_slide_view.draw_texture_rect(texture, rect, false, Color(1, 1, 1, alpha))
-
-func _image_rect(view: Dictionary) -> Rect2:
-	var texture: Texture2D = view.get("texture")
-	if texture == null: return Rect2()
-	var area:= _slide_view.size
-	var cam:= _camera(view)
-	var focus: Vector2 = cam[0]
-	var source:= Vector2(texture.get_size())
-	if source.y > source.x * 1.2:
-
-		var whole:= source * minf(area.x / source.x, area.y / source.y)
-		return Rect2((area - whole) * 0.5, whole)
-	var scale_k:= maxf(area.x / source.x, area.y / source.y) * float(cam[1])
-	var drawn:= source * scale_k
-	var origin:= area * 0.5 - drawn * focus
-	origin.x = clampf(origin.x, area.x - drawn.x, 0.0)
-	origin.y = clampf(origin.y, area.y - drawn.y, 0.0)
-	return Rect2(origin, drawn)
-
-func _draw_wave() -> void:
-	if player == null or str(player.call_state().get("state", "")) != "active": return
-	var bars:= 5
-	var gap:= _call_wave.size.x / float(bars * 2 - 1)
-	for i in bars:
-		var swing:= 0.55 if reduced_motion else absf(sin(_pulse * (3.0 + i * 1.3) + i))
-		var h:= _call_wave.size.y * (0.3 + 0.7 * swing)
-		_call_wave.draw_rect(Rect2(Vector2(i * gap * 2.0, (_call_wave.size.y - h) * 0.5), Vector2(gap, h)), Color(_column_ink(), 0.85))
+func _draw_wave() -> void: LiveSceneBuild.draw_wave(self)
 
 func _ghost_focus(active: bool, animate: bool) -> void:
 	if _ghost == null: return

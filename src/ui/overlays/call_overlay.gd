@@ -6,6 +6,7 @@ signal finished
 const TextCatalog = preload("res://src/services/text_catalog.gd")
 const TextureProvider = preload("res://src/services/texture_provider.gd")
 const AchievementsScript = preload("res://src/services/achievements.gd")
+const CallBuild = preload("res://src/ui/overlays/call_build.gd")
 
 const BACKGROUND:= Color("07050c")
 const PINK:= Color("ff4f9a")
@@ -90,44 +91,11 @@ func _ready() -> void:
 	create_tween().tween_property(self, "modulate:a", 1.0, 0.25)
 	grab_focus()
 
-func _build_stage() -> void:
-	_stage = Control.new()
-	_stage.name = "Stage"
-	_stage.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	_stage.clip_contents = true
-	_stage.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-	add_child(_stage)
+func _build_stage() -> void: CallBuild.build_stage(self)
 
-	_back = _picture(Control.PRESET_FULL_RECT, TextureRect.STRETCH_KEEP_ASPECT_COVERED)
-	_back.modulate = Color(0.32, 0.3, 0.38, 1.0)
-	_front = _picture(Control.PRESET_FULL_RECT, TextureRect.STRETCH_KEEP_ASPECT_CENTERED)
-	_front.name = "Camera"
+func _picture(preset: int, stretch: int) -> TextureRect: return CallBuild.picture(self, preset, stretch)
 
-func _picture(preset: int, stretch: int) -> TextureRect:
-	var picture:= TextureRect.new()
-	picture.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	picture.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
-	picture.stretch_mode = stretch
-	picture.set_anchors_and_offsets_preset(preset)
-	_stage.add_child(picture)
-	return picture
-
-func _build_placeholder() -> void:
-	var column:= VBoxContainer.new()
-	column.name = "PlaceholderNumber"
-	column.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	column.alignment = BoxContainer.ALIGNMENT_CENTER
-	column.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-
-	column.offset_bottom = - _s(260)
-	column.visible = false
-	add_child(column)
-	_placeholder = _label("", _i(140), Color(1, 1, 1, 0.85))
-	_placeholder.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	column.add_child(_placeholder)
-	_placeholder_caption = _label("", _i(16), MUTED)
-	_placeholder_caption.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	column.add_child(_placeholder_caption)
+func _build_placeholder() -> void: CallBuild.build_placeholder(self)
 
 static func is_black(texture: Texture2D) -> bool:
 	if texture == null: return true
@@ -194,179 +162,23 @@ func _show_image(media_id: String) -> void:
 	tween.tween_callback( func() -> void:
 		if is_instance_valid(previous): previous.queue_free())
 
-func _build_top_bar() -> void:
-	var shade:= _gradient(true)
-	shade.set_anchors_and_offsets_preset(Control.PRESET_TOP_WIDE)
-	shade.custom_minimum_size.y = _s(150)
-	shade.offset_bottom = _s(150)
-	add_child(shade)
-	var bar:= HBoxContainer.new()
-	bar.name = "TopBar"
-	bar.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	bar.add_theme_constant_override("separation", _i(14))
-	bar.set_anchors_and_offsets_preset(Control.PRESET_TOP_LEFT)
-	bar.position = Vector2(_s(24), _s(20))
-	add_child(bar)
-	var avatar_box:= Control.new()
-	avatar_box.custom_minimum_size = Vector2(_s(54), _s(54))
-	avatar_box.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	bar.add_child(avatar_box)
+func _build_top_bar() -> void: CallBuild.build_top_bar(self)
 
-	_ring = Panel.new()
-	_ring.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	_ring.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-	_ring.offset_left = - _s(4);_ring.offset_top = - _s(4);_ring.offset_right = _s(4);_ring.offset_bottom = _s(4)
-	var ring_style:= StyleBoxFlat.new()
-	ring_style.bg_color = Color.TRANSPARENT
-	ring_style.set_corner_radius_all(_i(40))
-	ring_style.set_border_width_all(maxi(_i(3), 2))
-	ring_style.border_color = PINK
-	_ring.add_theme_stylebox_override("panel", ring_style)
-	_ring.modulate.a = 0.0
-	avatar_box.add_child(_ring)
-	var avatar:= TextureRect.new()
-	avatar.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	avatar.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
-	avatar.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_COVERED
-	avatar.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-	avatar.material = _round_material()
-	var profile:= _callee()
-	var avatar_path:= str(profile.get("avatar", ""))
-	if not avatar_path.is_empty(): avatar.texture = TextureProvider.load_texture(avatar_path)
-	avatar_box.add_child(avatar)
-	var names:= VBoxContainer.new()
-	names.add_theme_constant_override("separation", _i(2))
-	names.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	bar.add_child(names)
-	names.add_child(_label(TextCatalog.content_field(profile, "name", "?"), _i(24), INK))
-	_timer = _label(_t("call.connecting", "Connecting…"), _i(15), MUTED)
-	_timer.name = "CallTimer"
-	names.add_child(_timer)
-	var badge:= _label(_t("call.encrypted", "Video call · end-to-end encrypted"), _i(13), MUTED)
-	badge.name = "Encrypted"
-	badge.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
+func _callee() -> Dictionary: return CallBuild.callee(self)
 
-	badge.anchor_left = 1.0;badge.anchor_right = 1.0;badge.anchor_top = 0.0;badge.anchor_bottom = 0.0
-	badge.offset_left = - _s(420);badge.offset_right = - _s(24)
-	badge.offset_top = _s(26);badge.offset_bottom = _s(46)
-	add_child(badge)
+func _round_material() -> ShaderMaterial: return CallBuild.round_material(self)
 
-func _callee() -> Dictionary:
-	if repository == null: return {}
-	return repository.get_profile(str(call_step.get("with", "")))
+func _gradient(top: bool) -> TextureRect: return CallBuild.gradient(self, top)
 
-func _round_material() -> ShaderMaterial:
-	var shader:= Shader.new()
-	shader.code = "shader_type canvas_item;\nvoid fragment(){ vec4 c = texture(TEXTURE, UV); float d = distance(UV, vec2(0.5)); c.a *= 1.0 - smoothstep(0.47, 0.5, d); COLOR = c; }"
-	var material:= ShaderMaterial.new()
-	material.shader = shader
-	return material
+func _build_self_view() -> void: CallBuild.build_self_view(self)
 
-func _gradient(top: bool) -> TextureRect:
-	var gradient:= Gradient.new()
-	gradient.set_color(0, Color(0, 0, 0, 0.78) if top else Color(0, 0, 0, 0.0))
-	gradient.set_color(1, Color(0, 0, 0, 0.0) if top else Color(0, 0, 0, 0.82))
-	var texture:= GradientTexture2D.new()
-	texture.gradient = gradient
-	texture.fill_from = Vector2(0.5, 0.0)
-	texture.fill_to = Vector2(0.5, 1.0)
-	var rect:= TextureRect.new()
-	rect.texture = texture
-	rect.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
-	rect.stretch_mode = TextureRect.STRETCH_SCALE
-	rect.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	return rect
+func _self_style(speaking: bool) -> StyleBoxFlat: return CallBuild.self_style(self, speaking)
 
-func _build_self_view() -> void:
-	_self_view = PanelContainer.new()
-	_self_view.name = "SelfView"
-	_self_view.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	_self_view.custom_minimum_size = Vector2(_s(120), _s(160))
-	_self_view.anchor_left = 1.0;_self_view.anchor_right = 1.0;_self_view.anchor_top = 0.0;_self_view.anchor_bottom = 0.0
-	_self_view.offset_left = - _s(24) - _s(120);_self_view.offset_right = - _s(24)
-	_self_view.offset_top = _s(64);_self_view.offset_bottom = _s(64) + _s(160)
-	_self_view.add_theme_stylebox_override("panel", _self_style(false))
-	add_child(_self_view)
-	var inside:= VBoxContainer.new()
-	inside.alignment = BoxContainer.ALIGNMENT_END
-	inside.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	_self_view.add_child(inside)
-	var glyph:= CallGlyph.new()
-	glyph.kind = "person"
-	glyph.color = Color(1, 1, 1, 0.22)
-	glyph.custom_minimum_size = Vector2(_s(70), _s(80))
-	glyph.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
-	glyph.size_flags_vertical = Control.SIZE_EXPAND_FILL
-	inside.add_child(glyph)
-	_self_label = _label(_t("call.you", "You"), _i(13), MUTED)
-	inside.add_child(_self_label)
+func _build_subtitles() -> void: CallBuild.build_subtitles(self)
 
-func _self_style(speaking: bool) -> StyleBoxFlat:
-	var style:= StyleBoxFlat.new()
-	style.bg_color = Color("1a1430")
-	style.set_corner_radius_all(_i(16))
-	style.set_border_width_all(maxi(_i(3), 2) if speaking else maxi(_i(1), 1))
-	style.border_color = BLUE if speaking else Color(1, 1, 1, 0.18)
-	style.content_margin_left = _s(10);style.content_margin_right = _s(10)
-	style.content_margin_top = _s(10);style.content_margin_bottom = _s(8)
-	return style
+func _bubble(text: String, who: String) -> PanelContainer: return CallBuild.bubble(self, text, who)
 
-func _build_subtitles() -> void:
-	var shade:= _gradient(false)
-	shade.set_anchors_and_offsets_preset(Control.PRESET_BOTTOM_WIDE)
-	shade.offset_top = - _s(320)
-	add_child(shade)
-
-	_subs_holder = Control.new()
-	_subs_holder.name = "Subtitles"
-	_subs_holder.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	_subs_holder.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-	_subs_holder.offset_bottom = - _s(130)
-	add_child(_subs_holder)
-	_subs = VBoxContainer.new()
-	_subs.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	_subs.add_theme_constant_override("separation", _i(10))
-	_subs_holder.add_child(_subs)
-	_hint = _label(_t("call.tap", "Tap the screen to continue"), _i(13), Color(1, 1, 1, 0.5))
-	_hint.name = "Hint"
-	_hint.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	_hint.set_anchors_and_offsets_preset(Control.PRESET_BOTTOM_WIDE)
-	_hint.offset_top = - _s(126)
-	_hint.offset_bottom = - _s(104)
-	_hint.modulate.a = 0.0
-	add_child(_hint)
-
-func _bubble(text: String, who: String) -> PanelContainer:
-	var other:= who != "mc"
-	var bubble:= PanelContainer.new()
-	bubble.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	bubble.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
-	var style:= StyleBoxFlat.new()
-	style.bg_color = Color(PINK if other else BLUE, 0.9)
-	style.set_corner_radius_all(_i(22))
-	style.content_margin_left = _s(20);style.content_margin_right = _s(20)
-	style.content_margin_top = _s(11);style.content_margin_bottom = _s(12)
-	style.shadow_color = Color(0, 0, 0, 0.35)
-	style.shadow_size = _i(10)
-	bubble.add_theme_stylebox_override("panel", style)
-	var column:= VBoxContainer.new()
-	column.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	column.add_theme_constant_override("separation", _i(2))
-	bubble.add_child(column)
-	var who_label:= _label(TextCatalog.content_field(_callee(), "name", "?") if other else _t("call.you", "You"), _i(12), Color(1, 1, 1, 0.78))
-	column.add_child(who_label)
-	var line:= _label(text, _i(20), INK)
-	var font:= line.get_theme_default_font()
-	var widest:= _subs_width() - _s(40)
-	if font != null and font.get_string_size(text, HORIZONTAL_ALIGNMENT_LEFT, -1, _i(20)).x > widest:
-		line.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-		line.custom_minimum_size.x = widest
-	column.add_child(line)
-	return bubble
-
-func _subs_width() -> float:
-	var width:= size.x if size.x > 0.0 else get_viewport_rect().size.x
-	return clampf(width * 0.72, _s(260), _s(760))
+func _subs_width() -> float: return CallBuild.subs_width(self)
 
 func _show_line(index: int) -> void:
 	var line: Dictionary = _lines[index]
@@ -396,111 +208,11 @@ func _set_speaker(who: String) -> void:
 	create_tween().tween_property(_ring, "modulate:a", 1.0 if who != "mc" else 0.0, 0.2)
 	_self_view.add_theme_stylebox_override("panel", _self_style(who == "mc"))
 
-func _build_controls() -> void:
-	var row:= HBoxContainer.new()
-	row.name = "Controls"
-	row.alignment = BoxContainer.ALIGNMENT_CENTER
-	row.add_theme_constant_override("separation", _i(22))
-	row.set_anchors_and_offsets_preset(Control.PRESET_BOTTOM_WIDE)
-	row.offset_top = - _s(100)
-	row.offset_bottom = - _s(28)
-	add_child(row)
-	for kind in ["mic", "cam", "share"]:
-		row.add_child(_round_button(kind, GLASS, _s(58)))
-	_hangup = _round_button("hangup", RED, _s(66))
-	_hangup.name = "HangUp"
-	_hangup.modulate.a = 0.45
-	row.add_child(_hangup)
+func _build_controls() -> void: CallBuild.build_controls(self)
 
-func _round_button(kind: String, fill: Color, edge: float) -> Button:
-	var button:= Button.new()
-	button.name = kind.capitalize()
-	button.focus_mode = Control.FOCUS_NONE
-	button.custom_minimum_size = Vector2(edge, edge)
-	button.size_flags_vertical = Control.SIZE_SHRINK_CENTER
-	for state in ["normal", "hover", "pressed", "disabled"]:
-		var style:= StyleBoxFlat.new()
-		style.bg_color = fill.lightened(0.12) if state == "hover" else fill
-		style.set_corner_radius_all(int(edge))
-		button.add_theme_stylebox_override(state, style)
-	var glyph:= CallGlyph.new()
-	glyph.kind = kind
-	glyph.color = INK
-	glyph.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	glyph.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-	var inset:= edge * 0.27
-	glyph.offset_left = inset;glyph.offset_top = inset;glyph.offset_right = - inset;glyph.offset_bottom = - inset
-	button.add_child(glyph)
-	if kind == "hangup":
-		button.pressed.connect(_on_hangup)
-	else:
+func _round_button(kind: String, fill: Color, edge: float) -> Button: return CallBuild.round_button(self, kind, fill, edge)
 
-		_toggles[kind] = false
-		button.pressed.connect( func() -> void:
-			_toggles[kind] = not bool(_toggles[kind])
-			glyph.off = bool(_toggles[kind])
-			glyph.queue_redraw()
-			for state in ["normal", "hover", "pressed"]:
-				var style:= StyleBoxFlat.new()
-				style.bg_color = Color(1, 1, 1, 0.9) if glyph.off else fill
-				style.set_corner_radius_all(int(edge))
-				button.add_theme_stylebox_override(state, style)
-			glyph.color = Color("1a1430") if glyph.off else INK
-			if kind == "cam": _self_label.text = _t("call.camera_off", "Camera off") if glyph.off else _t("call.you", "You"))
-	return button
-
-func _build_connecting() -> void:
-	_connecting = Control.new()
-	_connecting.name = "Connecting"
-	_connecting.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	_connecting.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-	add_child(_connecting)
-	var veil:= ColorRect.new()
-	veil.color = Color(BACKGROUND, 0.92)
-	veil.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	veil.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-	_connecting.add_child(veil)
-	var column:= VBoxContainer.new()
-	column.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	column.alignment = BoxContainer.ALIGNMENT_CENTER
-	column.add_theme_constant_override("separation", _i(22))
-	column.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-	_connecting.add_child(column)
-
-	var portrait_box:= Control.new()
-	portrait_box.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	portrait_box.custom_minimum_size = Vector2(_s(132), _s(132))
-	portrait_box.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
-	column.add_child(portrait_box)
-	var wave:= Panel.new()
-	wave.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	wave.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-	var wave_style:= StyleBoxFlat.new()
-	wave_style.bg_color = Color.TRANSPARENT
-	wave_style.set_corner_radius_all(_i(80))
-	wave_style.set_border_width_all(maxi(_i(3), 2))
-	wave_style.border_color = PINK
-	wave.add_theme_stylebox_override("panel", wave_style)
-	portrait_box.add_child(wave)
-	wave.pivot_offset = Vector2(_s(66), _s(66))
-	var ripple:= wave.create_tween().set_loops()
-	ripple.tween_property(wave, "scale", Vector2.ONE * 1.35, 1.1).from(Vector2.ONE)
-	ripple.parallel().tween_property(wave, "modulate:a", 0.0, 1.1).from(1.0)
-	var portrait:= TextureRect.new()
-	portrait.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	portrait.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
-	portrait.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_COVERED
-	portrait.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-	portrait.material = _round_material()
-	var avatar_path:= str(_callee().get("avatar", ""))
-	if not avatar_path.is_empty(): portrait.texture = TextureProvider.load_texture(avatar_path)
-	portrait_box.add_child(portrait)
-	var label:= _label(_t("call.ringing", "Calling %s…") % TextCatalog.content_field(_callee(), "name", "?"), _i(22), INK)
-	label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	column.add_child(label)
-	var pulse:= label.create_tween().set_loops()
-	pulse.tween_property(label, "modulate:a", 0.45, 0.6)
-	pulse.tween_property(label, "modulate:a", 1.0, 0.6)
+func _build_connecting() -> void: CallBuild.build_connecting(self)
 
 func _connect_call() -> void:
 	_connected = true
@@ -590,15 +302,7 @@ func hang_up() -> void:
 		finished.emit()
 		queue_free())
 
-func _label(text: String, font_size: int, color: Color) -> Label:
-	var label:= Label.new()
-	label.text = text
-	label.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	label.add_theme_font_size_override("font_size", font_size)
-	label.add_theme_color_override("font_color", color)
-	label.add_theme_color_override("font_shadow_color", Color(0, 0, 0, 0.5))
-	label.add_theme_constant_override("shadow_offset_y", 1)
-	return label
+func _label(text: String, font_size: int, color: Color) -> Label: return CallBuild.label(self, text, font_size, color)
 
 class CallGlyph extends Control:
 	var kind:= "mic"
