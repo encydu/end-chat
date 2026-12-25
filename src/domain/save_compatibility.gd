@@ -48,7 +48,12 @@ static func refresh_history_texts(engine: StoryEngine) -> int:
 			var step_v = index.get(str(item.get("id", "")))
 			if not (step_v is Dictionary):
 				continue
-			var step: Dictionary = step_v
+			# A step can be shown through its flag-selected variant and the history kept
+			# that resolved copy. Refresh against the copy the player actually saw: the
+			# authored base body would revert every read variant message to wording the
+			# player never saw, on each load. A flag that flipped after the message was
+			# logged must not rewrite it either, so the stored copy decides.
+			var step: Dictionary = _shown_step(engine, step_v, item)
 
 			if str(step.get("kind", "")) != str(item.get("kind", "")):
 				continue
@@ -60,9 +65,11 @@ static func refresh_history_texts(engine: StoryEngine) -> int:
 			continue
 		var pending: Dictionary = pending_v
 		var step_v = index.get(str(pending.get("id", "")))
-		if not (step_v is Dictionary) or str((step_v as Dictionary).get("kind", "")) != "choice":
+		if not (step_v is Dictionary):
 			continue
-		var step: Dictionary = step_v
+		var step: Dictionary = _shown_step(engine, step_v, pending)
+		if str(step.get("kind", "")) != "choice":
+			continue
 		refreshed += _copy_texts(step, pending)
 		var pending_options: Array = pending.get("options", [])
 		var flow_options: Array = step.get("options", [])
@@ -77,6 +84,40 @@ static func refresh_history_texts(engine: StoryEngine) -> int:
 					refreshed += _copy_texts(flow_option, pending_option)
 					break
 	return refreshed
+
+static func _shown_step(engine: StoryEngine, step: Dictionary, shown: Dictionary) -> Dictionary:
+	if not step.has("variant"):
+		return step
+	var resolved: Dictionary = engine._with_variant(step)
+	# The step text the history kept is the variant that was active when it was
+	# shown. Prefer that copy so later flag or translation changes cannot swap the
+	# wording; fall back to the current resolution when neither copy matches.
+	if _texts_match(resolved, shown):
+		return resolved
+	if _texts_match(step, shown):
+		return step
+	var variant: Variant = step.get("variant")
+	if variant is Dictionary:
+		var applied: Dictionary = step.duplicate()
+		applied.erase("variant")
+		for key in (variant as Dictionary):
+			if str(key) != "flag":
+				applied[key] = (variant as Dictionary)[key]
+		if _texts_match(applied, shown):
+			return applied
+	return resolved
+
+static func _texts_match(source: Dictionary, target: Dictionary) -> bool:
+	var compared:= 0
+	for key in source:
+		var name:= str(key)
+		if not _is_text_field(name):
+			continue
+		compared += 1
+		if str(target.get(name, "")) != str(source[key]):
+			return false
+	return compared > 0
+
 
 static func _step_index(repository: StoryRepository) -> Dictionary:
 	var index:= {}
