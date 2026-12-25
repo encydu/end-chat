@@ -11,6 +11,14 @@ const HudScript = preload("res://src/apps/novashop/shop_hud.gd")
 const SpaceScript = preload("res://src/apps/novashop/shop_space.gd")
 const CardScript = preload("res://src/apps/novashop/shop_card_3d.gd")
 const UiPreferencesScript = preload("res://src/services/ui_preferences.gd")
+const CatalogScript = preload("res://src/apps/novashop/shop_catalog.gd")
+const WidgetsScript = preload("res://src/apps/novashop/shop_widgets.gd")
+const RailHudScript = preload("res://src/apps/novashop/shop_rail.gd")
+const HomeHudScript = preload("res://src/apps/novashop/shop_home_hud.gd")
+const SpaceHudScript = preload("res://src/apps/novashop/shop_space_hud.gd")
+const RevealHudScript = preload("res://src/apps/novashop/shop_reveal_hud.gd")
+const OverlaysScript = preload("res://src/apps/novashop/shop_overlays.gd")
+const LayoutScript = preload("res://src/apps/novashop/shop_layout.gd")
 
 const LEGEND_SOUND:= "res://assets/audio/novashop_legendaire.wav"
 
@@ -409,33 +417,16 @@ func _is_orb(offer: Dictionary) -> bool:
 	return chars.size() == 1 and str(offer.get("kind", "character")) != "custom"
 
 func _offer_characters(offer: Dictionary) -> Array:
-	var out: Array = []
-	for name in offer.get("characters", []):
-		out.append(str(name))
-	return out
+	return CatalogScript.offer_characters(offer)
 
 func _offer_name(offer: Dictionary) -> String:
-	var written:= offer_title(offer)
-	if not written.is_empty():
-		return written
-	return _char_name(str(offer.get("id", "")))
+	return CatalogScript.offer_name(self, offer)
 
 static func offer_title(offer: Dictionary) -> String:
-	var title:= str(offer.get("title", ""))
-	var found:= _countdown_suffix(title)
-	if found == null or not bool(offer.get("free_ok", true)):
-		return title
-	var name:= title.substr(0, found.get_start()).strip_edges()
-	var id:= str(offer.get("id", ""))
-	if str(offer.get("kind", "character")) != "custom" and not id.is_empty() and name == id.substr(0, 1).to_upper() + id.substr(1):
-		return ""
-	return name
+	return CatalogScript.offer_title(offer)
 
-static var _countdown_re: RegEx
 static func _countdown_suffix(title: String) -> RegExMatch:
-	if _countdown_re == null:
-		_countdown_re = RegEx.create_from_string("\\s*·\\s*(\\d+)\\s*([hm])$")
-	return _countdown_re.search(title)
+	return CatalogScript.countdown_suffix(title)
 
 func _free_wait() -> int:
 	if shop == null or shop.free_available or not _is_linked():
@@ -484,9 +475,7 @@ func _note_free_guess() -> void:
 			return
 
 func _wait_text(seconds: int) -> String:
-	if seconds >= 3600:
-		return _t_("novashop.wait_hours", "%d h") % int(seconds / 3600)
-	return _t_("novashop.wait_minutes", "%d min") % maxi(1, int(seconds / 60))
+	return CatalogScript.wait_text(self, seconds)
 
 func _refresh_free_line() -> void:
 	var line: Control = _n.get("free_line")
@@ -516,13 +505,7 @@ func _set_free_text(text: Label, star: Label, value: String, color: Color) -> vo
 			(label as Label).add_theme_color_override("font_color", color)
 
 func _offer_tint(offer: Dictionary) -> Color:
-	var written:= str(offer.get("tint", ""))
-	if written.is_valid_html_color():
-		return Color(written)
-	var chars:= _offer_characters(offer)
-	if chars.size() == 1:
-		return _char_tint(chars[0])
-	return _char_tint(str(offer.get("id", "")))
+	return CatalogScript.offer_tint(self, CHARS, offer)
 
 func _offer_portrait(offer: Dictionary) -> Texture2D:
 	var chars:= _offer_characters(offer)
@@ -544,25 +527,7 @@ func _space_items(offer: Dictionary) -> Array:
 	return (_items_cache[cache_key] as Array).duplicate()
 
 func _sorted_items(offer: Dictionary) -> Array:
-
-	var ranks: Dictionary = {}
-	var chars: Dictionary = {}
-	var keyed: Array = []
-	for raw in (shop.offer_items(offer) if shop != null else []):
-		var item: Dictionary = raw
-		var r:= str(item.get("rarity", ""))
-		if not ranks.has(r):
-			ranks[r] = int(_rarity_meta(r)["rank"])
-		var c:= str(item.get("character", ""))
-		if not chars.has(c):
-			chars[c] = _char_rank(c)
-		keyed.append([0 if bool(item.get("owned", false)) else 1, int(ranks[r]), int(chars[c]), str(item.get("title", "")), item])
-	keyed.sort_custom( func(a: Array, b: Array) -> bool:
-		for k in 3:
-			if a[k] != b[k]:
-				return a[k] < b[k]
-		return (a[3] as String).naturalnocasecmp_to(b[3]) < 0)
-	return keyed.map( func(k: Array) -> Dictionary: return k[4])
+	return CatalogScript.sorted_items(self, CHARS, RARITIES, offer)
 
 func carousel_items() -> Array:
 	return _items.duplicate()
@@ -574,12 +539,7 @@ func current_offer() -> String:
 	return _offer_id
 
 func _char_rank(id: String) -> int:
-	var order: Array = shop.characters if shop != null and not shop.characters.is_empty() else []
-	if order.is_empty():
-		for entry in CHARS:
-			order.append(str(entry["id"]))
-	var index:= order.find(id)
-	return index if index >= 0 else order.size()
+	return CatalogScript.char_rank(self, CHARS, id)
 
 var _portraits: Dictionary = {}
 var _portraits_pending: Dictionary = {}
@@ -611,8 +571,8 @@ func _collect_portraits() -> void:
 		_pose_dirty = 2
 		for raw in _n.get("rail_rows", []):
 			if is_instance_valid(raw) and str((raw as Node).get_meta("offer", "")) == id:
-				(raw as RailRow).portrait = tex
-				(raw as RailRow).queue_redraw()
+				raw.set("portrait", tex)
+				raw.queue_redraw()
 		break
 
 func _portrait(character: String) -> Texture2D:
@@ -628,20 +588,10 @@ func _portrait(character: String) -> Texture2D:
 	return tex
 
 func _char_name(character: String) -> String:
-	if character == NovaShop.ALL:
-		return _t_("novashop.mixed_name", "All the girls")
-	for char_data in CHARS:
-		if str(char_data["id"]) == character:
-			return str(char_data["name"])
-	return character.capitalize()
+	return CatalogScript.char_name(self, CHARS, character)
 
 func _char_tint(character: String) -> Color:
-	if character == NovaShop.ALL:
-		return Color("c9a8ff")
-	for char_data in CHARS:
-		if str(char_data["id"]) == character:
-			return char_data["tint"]
-	return Color("c9a8ff")
+	return CatalogScript.char_tint(CHARS, character)
 
 var _title_counts: Dictionary = {}
 var _title_counts_for:= -1
@@ -660,59 +610,19 @@ func _item_title(item: Dictionary) -> String:
 	return title
 
 func _rarity_meta(rarity: String) -> Dictionary:
-	for raw in (shop.rarities if shop != null else []):
-		var entry:= raw as Dictionary
-		if str(entry.get("id", "")) != rarity:
-			continue
-		var color_text:= str(entry.get("color", ""))
-		return {
-			"color": Color(color_text) if color_text.is_valid_html_color() else DIM,
-			"label": str(entry.get("label", rarity.capitalize())),
-			"rank": int(entry.get("rank", 9)),
-		}
-	if RARITIES.has(rarity):
-		var known: Dictionary = RARITIES[rarity]
-		return {"color": known["color"], "label": str(known["fallback"]), "rank": int(known["rank"])}
-	return {"color": DIM, "label": rarity.capitalize(), "rank": 9}
+	return CatalogScript.rarity_meta(self, RARITIES, rarity)
 
 func _rarity_color(rarity: String) -> Color:
-	return _rarity_meta(rarity)["color"]
+	return CatalogScript.rarity_color(self, RARITIES, rarity)
 
 func _rarity_label(rarity: String) -> String:
-	if RARITIES.has(rarity):
-		var known: Dictionary = RARITIES[rarity]
-		return _t_(str(known["key"]), str(known["fallback"]))
-	return str(_rarity_meta(rarity)["label"])
+	return CatalogScript.rarity_label(self, RARITIES, rarity)
 
 func _offer_odds(offer: Dictionary) -> Array:
-	var present: Dictionary = {}
-	for entry in shop.offer_items(offer):
-		present[str((entry as Dictionary).get("rarity", ""))] = true
-	var total:= 0
-	for rarity in _rarity_order():
-		if present.has(rarity):
-			total += int(shop.odds.get(rarity, 0))
-	if total <= 0:
-		return []
-	var out: Array = []
-	for rarity in _rarity_order():
-		if not present.has(rarity):
-			continue
-		var chance:= int(shop.odds.get(rarity, 0))
-		if chance <= 0:
-			continue
-		out.append({"rarity": rarity, "percent": int(roundf(100.0 * float(chance) / float(total)))})
-	return out
+	return CatalogScript.offer_odds(self, offer)
 
 func _rarity_order() -> Array:
-	var out: Array = []
-	for raw in (shop.rarities if shop != null else []):
-		out.append(str((raw as Dictionary).get("id", "")))
-	if out.is_empty():
-		return RARITY_ORDER.duplicate()
-	out.sort_custom( func(a: String, b: String) -> bool:
-		return int(_rarity_meta(a)["rank"]) > int(_rarity_meta(b)["rank"]))
-	return out
+	return CatalogScript.rarity_order(self, RARITIES, RARITY_ORDER)
 
 func _balance() -> int:
 	if coin != null and coin.linked and coin.balance >= 0:
@@ -925,679 +835,84 @@ func _constellation_data(offer: Dictionary) -> Dictionary:
 	return _const_cache[cache_key]
 
 func _balance_chip() -> Control:
-	var chip: PanelContainer = _hud.glass(40, 0.6, 0.12)
-	chip.name = "Balance"
-	var face: StyleBoxFlat = chip.get_theme_stylebox("panel")
-	face.content_margin_left = _hud.s(10)
-	face.content_margin_right = _hud.s(14)
-	face.content_margin_top = _hud.s(5)
-	face.content_margin_bottom = _hud.s(5)
-	chip.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	var row:= HBoxContainer.new()
-	row.add_theme_constant_override("separation", _hud.i(6))
-	row.alignment = BoxContainer.ALIGNMENT_CENTER
-	row.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	chip.add_child(row)
-	var glyph:= NovaCoinGlyphScript.create(_hud.s(21.0))
-	row.add_child(glyph)
-	var amount: Label = _hud.label("", 16, Color("ffe7f1"), true)
-	amount.name = "Amount"
-	amount.size_flags_vertical = Control.SIZE_SHRINK_CENTER
-	row.add_child(amount)
-	_amount_labels.append(amount)
-	var link:= _button_secondary(_t_("novashop.link_button", "Link my NovaCoins"), 13)
-	link.name = "LinkButton"
-	link.pressed.connect(_open_link_panel)
-	row.add_child(link)
-	_link_buttons.append(link)
-	return chip
+	return HomeHudScript.balance_chip(self)
 
 func _refresh_balance() -> void:
-	_pose_dirty = 2
-	_amount_labels = _amount_labels.filter( func(l) -> bool: return is_instance_valid(l))
-	_link_buttons = _link_buttons.filter( func(b) -> bool: return is_instance_valid(b))
-	var linked:= _is_linked()
-	var text:= NovaCoinServiceScript.format_amount(_balance())
-	for label in _amount_labels:
-		if is_instance_valid(label):
-			(label as Label).text = text
-			(label as Label).visible = linked
-			var glyph: Control = (label as Label).get_parent().get_child(0)
-			glyph.visible = linked
-	for button in _link_buttons:
-		if is_instance_valid(button):
-			(button as Control).visible = not linked
-	_refresh_sheet()
-	_refresh_again()
+	HomeHudScript.refresh_balance(self)
 
 func _open_link_panel() -> void:
 	if Engine.has_meta("ec_novacoin_open"):
 		(Engine.get_meta("ec_novacoin_open") as Callable).call()
 
 func _button_shell(content: Control, faces: Array, pad: Vector2) -> Button:
-	var b:= Button.new()
-	b.focus_mode = Control.FOCUS_ALL
-	b.mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND
-	var states:= ["normal", "hover", "pressed", "focus", "disabled"]
-	for k in states.size():
-		b.add_theme_stylebox_override(states[k], faces[mini(k, faces.size() - 1)])
-	content.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	content.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-	b.add_child(content)
-	b.custom_minimum_size = content.get_combined_minimum_size() + pad * 2.0
-	b.set_meta("content", content)
-	b.set_meta("pad", pad)
-	if pad != Vector2.ZERO:
-		content.minimum_size_changed.connect( func() -> void:
-			if is_instance_valid(b) and is_instance_valid(content):
-				b.custom_minimum_size = content.get_combined_minimum_size() + pad * 2.0)
-	return b
+	return WidgetsScript.button_shell(content, faces, pad)
 
 func _face(bg: Color, radius: float, border:= Color(0, 0, 0, 0), border_w:= 0, shadow:= Color(0, 0, 0, 0)) -> StyleBoxFlat:
-	var f:= StyleBoxFlat.new()
-	f.bg_color = bg
-	f.set_corner_radius_all(_hud.i(radius))
-	f.set_border_width_all(border_w)
-	f.border_color = border
-	f.anti_aliasing = true
-	if shadow.a > 0.0:
-		f.shadow_color = shadow
-		f.shadow_size = _hud.i(14)
-		f.shadow_offset = Vector2(0, _hud.s(4))
-	return f
+	return WidgetsScript.face(self, bg, radius, border, border_w, shadow)
 
 func _row_box(sep: float) -> HBoxContainer:
-	var row:= HBoxContainer.new()
-	row.alignment = BoxContainer.ALIGNMENT_CENTER
-	row.add_theme_constant_override("separation", _hud.i(sep))
-	row.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	return row
+	return WidgetsScript.row_box(self, sep)
 
 func _button_primary(text: String, price: String, font:= 17.0) -> Button:
-	var row:= _row_box(10)
-	var label: Label = _hud.label(text, font, Color.WHITE, true)
-	label.name = "Text"
-	label.add_theme_constant_override("shadow_outline_size", 0)
-	row.add_child(label)
-	var dot: Label = _hud.label("·", font, Color(1, 1, 1, 0.6))
-	dot.name = "Dot"
-	row.add_child(dot)
-	var amount:= _row_box(5)
-	amount.name = "Price"
-	amount.add_child(NovaCoinGlyphScript.create(_hud.s(font * 1.1)))
-	var pl: Label = _hud.label(price, font, Color.WHITE, true)
-	pl.name = "Amount"
-	pl.add_theme_constant_override("shadow_outline_size", 0)
-	amount.add_child(pl)
-	row.add_child(amount)
-	dot.visible = not price.is_empty()
-	amount.visible = not price.is_empty()
-	var faces:= [
-		_face(PINK, 18, Color(0, 0, 0, 0), 0, Color(PINK, 0.35)),
-		_face(PINK.lightened(0.08), 18, Color(0, 0, 0, 0), 0, Color(PINK, 0.45)),
-		_face(Color("c41a66"), 18),
-		_face(PINK.lightened(0.08), 18, Color(1, 1, 1, 0.7), maxi(1, _hud.i(1)), Color(PINK, 0.45)),
-		_face(Color(PINK, 0.35), 18),
-	]
-	var b:= _button_shell(row, faces, Vector2(_hud.s(20), _hud.s(11.5)))
-	b.set_meta("kind", "primary")
-	return b
+	return WidgetsScript.button_primary(self, text, price, font)
 
 func _set_primary(b: Button, text: String, price: String, color:= PINK) -> void:
-	var row: Control = b.get_meta("content")
-	(row.find_child("Text", false, false) as Label).text = text
-	var amount: Control = row.find_child("Price", false, false)
-	(amount.find_child("Amount", false, false) as Label).text = price
-	amount.visible = not price.is_empty()
-	(row.find_child("Dot", false, false) as Label).visible = not price.is_empty()
-	var ink:= Color("10241a") if color == GOOD else Color.WHITE
-	(row.find_child("Text", false, false) as Label).add_theme_color_override("font_color", ink)
-	(amount.find_child("Amount", false, false) as Label).add_theme_color_override("font_color", ink)
-	(b.get_theme_stylebox("normal") as StyleBoxFlat).bg_color = color
-	(b.get_theme_stylebox("normal") as StyleBoxFlat).shadow_color = Color(color, 0.35)
-	(b.get_theme_stylebox("hover") as StyleBoxFlat).bg_color = color.lightened(0.08)
-	(b.get_theme_stylebox("focus") as StyleBoxFlat).bg_color = color.lightened(0.08)
-	(b.get_theme_stylebox("pressed") as StyleBoxFlat).bg_color = color.darkened(0.2)
-	(b.get_theme_stylebox("disabled") as StyleBoxFlat).bg_color = Color(color, 0.35)
-	b.custom_minimum_size = row.get_combined_minimum_size() + (b.get_meta("pad") as Vector2) * 2.0
+	WidgetsScript.set_primary(b, text, price, color)
 
 static func button_text(b: Button) -> String:
-	if b == null:
-		return ""
-	if not b.has_meta("content"):
-		return b.text
-	var content: Control = b.get_meta("content")
-	if content is Label:
-		return (content as Label).text
-	var label: Label = content.find_child("Text", false, false)
-	var out:= label.text if label != null else ""
-	var price: Control = content.find_child("Price", false, false)
-	if price != null and price.visible:
-		out += " · %s NC" % (price.find_child("Amount", false, false) as Label).text
-	return out
+	return WidgetsScript.button_text(b)
 
 func _button_secondary(text: String, font:= 15.0, border:= Color(1, 1, 1, 0.18)) -> Button:
-	var label: Label = _hud.label(text, font, INK, true)
-	label.name = "Text"
-	label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	label.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
-	label.add_theme_constant_override("shadow_outline_size", 0)
-	var w:= maxi(1, _hud.i(1))
-	var faces:= [
-		_face(Color(HudScript.GLASS, 0.55), 18, border, w),
-		_face(Color(0.14, 0.1, 0.24, 0.7), 18, Color(border, minf(1.0, border.a + 0.25)), w),
-		_face(Color(0.05, 0.03, 0.1, 0.8), 18, border, w),
-		_face(Color(0.14, 0.1, 0.24, 0.7), 18, Color(1, 1, 1, 0.6), w),
-		_face(Color(HudScript.GLASS, 0.3), 18, Color(border, border.a * 0.5), w),
-	]
-	var b:= _button_shell(label, faces, Vector2(_hud.s(18), _hud.s(10.5)))
-	b.set_meta("kind", "secondary")
-	return b
+	return WidgetsScript.button_secondary(self, text, font, border)
 
 func _set_secondary_text(b: Button, text: String) -> void:
-	var label: Label = b.get_meta("content")
-	label.text = text
-	b.custom_minimum_size = label.get_combined_minimum_size() + (b.get_meta("pad") as Vector2) * 2.0
+	WidgetsScript.set_secondary_text(b, text)
 
 func _button_round(glyph: String, side: float, font:= 28.0) -> Button:
-	var label: Label = _hud.label(glyph, font, INK, true)
-	label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	label.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
-	var w:= maxi(1, _hud.i(1))
-	var faces:= [
-		_face(Color(HudScript.GLASS, 0.55), 40, Color(1, 1, 1, 0.14), w),
-		_face(Color(0.16, 0.12, 0.28, 0.75), 40, Color(1, 1, 1, 0.3), w),
-		_face(Color(0.05, 0.03, 0.1, 0.8), 40, Color(1, 1, 1, 0.14), w),
-		_face(Color(0.16, 0.12, 0.28, 0.75), 40, Color(1, 1, 1, 0.5), w),
-		_face(Color(HudScript.GLASS, 0.25), 40, Color(1, 1, 1, 0.06), w),
-	]
-	var b:= _button_shell(label, faces, Vector2.ZERO)
-	b.custom_minimum_size = Vector2(_hud.s(side), _hud.s(side))
-	return b
+	return WidgetsScript.button_round(self, glyph, side, font)
 
 func _hit_button(name_text: String) -> Button:
-	var b:= Button.new()
-	b.name = name_text
-	b.flat = true
-	b.focus_mode = Control.FOCUS_ALL
-	b.mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND
-	for state in ["normal", "hover", "pressed", "disabled"]:
-		b.add_theme_stylebox_override(state, StyleBoxEmpty.new())
-	var focus:= StyleBoxFlat.new()
-	focus.bg_color = Color(0, 0, 0, 0)
-	focus.set_border_width_all(2)
-	focus.border_color = Color(1, 1, 1, 0.35)
-	focus.set_corner_radius_all(_hud.i(20))
-	b.add_theme_stylebox_override("focus", focus)
-	return b
+	return WidgetsScript.hit_button(self, name_text)
 
 func _centered(text: String, font: float, color: Color, bold:= false) -> Label:
-	var l: Label = _hud.label(text, font, color, bold)
-	l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	return l
+	return WidgetsScript.centered(self, text, font, color, bold)
 
 func _vbox(sep: float, center:= true) -> VBoxContainer:
-	var v:= VBoxContainer.new()
-	v.add_theme_constant_override("separation", _hud.i(sep))
-	if center:
-		v.alignment = BoxContainer.ALIGNMENT_CENTER
-	v.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	return v
+	return WidgetsScript.vbox(self, sep, center)
 
 func _place(ctrl: Control, at: Vector2, anchor:= Vector2.ZERO) -> void:
-	ctrl.reset_size()
-	ctrl.position = (at - ctrl.size * anchor).round()
+	WidgetsScript.place(ctrl, at, anchor)
 
 func _alpha(ctrl: Control, a: float) -> void:
-	if ctrl == null or not is_instance_valid(ctrl):
-		return
-	ctrl.modulate.a = a
-	ctrl.visible = a > 0.01
+	WidgetsScript.alpha(ctrl, a)
 
 func _rarity_pill(rarity: String, font:= 12.0) -> PanelContainer:
-	var pill: PanelContainer = _hud.pill(_rarity_label(rarity), _rarity_color(rarity), font)
-	pill.name = "Rarity"
-	return pill
+	return WidgetsScript.rarity_pill(self, rarity, font)
 
 func _copies_pill(copies: int, font:= 12.0) -> PanelContainer:
-	var pill: PanelContainer = _hud.pill(_t_("novashop.copies", "x%d") % copies, GOOD, font, false, false)
-	pill.name = "Copies"
-	return pill
+	return WidgetsScript.copies_pill(self, copies, font)
 
 func _build_home_hud(offers: Array) -> void:
-	var layer: Control = _layers["home"]
-	for child in layer.get_children():
-		layer.remove_child(child)
-		child.queue_free()
-	_n["counts_all"] = []
-	var top:= _vbox(0, false)
-	top.name = "Header"
-	layer.add_child(top)
-	if phone_layout:
-		var head:= _row_box(12)
-		head.alignment = BoxContainer.ALIGNMENT_BEGIN
-		var titles:= _vbox(2, false)
-		titles.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-		var title: Label = _hud.label(_t_("novashop.title", "NovaShop"), 30, INK, true)
-		title.name = "Title"
-		titles.add_child(title)
-		titles.add_child(_count_line())
-		head.add_child(titles)
-		var chip:= _balance_chip()
-		chip.size_flags_vertical = Control.SIZE_SHRINK_CENTER
-		head.add_child(chip)
-		top.add_child(head)
-		top.set_anchors_and_offsets_preset(Control.PRESET_TOP_WIDE)
-		top.offset_left = _s(22)
-		top.offset_right = - _s(18)
-		top.offset_top = _s(22)
-		var hint:= _centered(_t_("novashop.home_hint_touch", "Tap a girl to enter her constellation"), 12, FAINT)
-		hint.name = "Hint"
-		hint.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-		hint.set_anchors_and_offsets_preset(Control.PRESET_BOTTOM_WIDE)
-		hint.offset_left = _s(24)
-		hint.offset_right = - _s(24)
-		hint.offset_top = - _s(44)
-		hint.offset_bottom = - _s(16)
-		layer.add_child(hint)
-	else:
-		var title2: Label = _hud.label(_t_("novashop.space_title", "Space"), 26, INK, true)
-		title2.name = "Title"
-		top.add_child(title2)
-		var sub: Label = _hud.label(_t_("novashop.space_sub", "Pick a constellation, or try your luck with all the girls."), 13, DIM)
-		sub.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-		top.add_child(sub)
-		top.set_anchors_and_offsets_preset(Control.PRESET_TOP_WIDE)
-		top.offset_left = RAIL_W + 34
-		top.offset_right = -24
-		top.offset_top = 22
-
-	var notes:= _vbox(10)
-	notes.name = "Notes"
-	layer.add_child(notes)
-	var empty:= UiKit.wrapped_label("", _i(16), DIM)
-	empty.name = "Empty"
-	empty.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	empty.custom_minimum_size = Vector2(_s(320), 0)
-	notes.add_child(empty)
-	var status:= UiKit.wrapped_label("", _i(14), Color("d9c6ff"))
-	status.name = "Status"
-	status.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	status.custom_minimum_size = Vector2(_s(320), 0)
-	status.visible = false
-	notes.add_child(status)
-	_n["status"] = status
-	_n["empty"] = empty
-	_n["notes"] = notes
-
-	var marks: Array = []
-	for raw in offers:
-		var offer: Dictionary = raw
-		var id:= str(offer.get("id", ""))
-		var hit:= _hit_button("Offer_" + id)
-		hit.set_meta("offer", id)
-		hit.set_meta("character", id)
-		hit.pressed.connect(_enter_space.bind(id))
-		layer.add_child(hit)
-		var cap:= _vbox(1)
-		cap.name = "Caption_" + id
-		var name_label:= _centered(_offer_name(offer), 17 if not _is_orb(offer) else 16, _offer_tint(offer).lightened(0.25) if _is_orb(offer) else INK, true)
-		name_label.name = "Name"
-		cap.add_child(name_label)
-		var n:= _offer_count(offer)
-		if _is_orb(offer):
-			var progress:= _centered(_t_("novashop.remaining", "%d / %d pictures") % [n.x, n.y], 12, DIM)
-			progress.name = "Progress"
-			cap.add_child(progress)
-		else:
-			var price:= _row_box(6)
-			price.name = "Progress"
-			var sub_text:= str(offer.get("subtitle", ""))
-			if sub_text.is_empty():
-				sub_text = _t_("novashop.pull_any_short", "A random picture")
-
-			var sub_label: Label = _hud.label(sub_text + " ·", 13, DIM)
-			var limit:= _s(260) if phone_layout else 280.0
-			var font: Font = sub_label.get_theme_font("font")
-			var wide:= font.get_string_size(sub_label.text, HORIZONTAL_ALIGNMENT_LEFT, -1, _hud.i(13)).x if font != null else 0.0
-			if wide > limit:
-				sub_label.clip_text = true
-				sub_label.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
-				sub_label.custom_minimum_size.x = limit
-			price.add_child(sub_label)
-			price.add_child(_hud.coin_amount(NovaCoinServiceScript.format_amount(shop.offer_price(offer)), 13))
-			cap.add_child(price)
-		layer.add_child(cap)
-		marks.append({"id": id, "hit": hit, "cap": cap, "orb": _is_orb(offer)})
-	_n["marks"] = marks
-	_refresh_status()
+	HomeHudScript.build_home_hud(self, offers)
 
 func _count_line() -> Control:
-	var row:= _row_box(6)
-	row.alignment = BoxContainer.ALIGNMENT_BEGIN
-	row.add_child(_hud.label(_t_("novashop.collection", "Your collection") + " ·", 13, DIM))
-	var count: Label = _hud.label("", 13, INK, true)
-	count.name = "Count"
-	row.add_child(count)
-	var counts: Array = _n.get("counts_all", [])
-	counts.append(count)
-	_n["counts_all"] = counts
-	return row
+	return HomeHudScript.count_line(self)
 
 func _refresh_status() -> void:
-	var total:= shop.items.size() if shop != null else 0
-	var owned:= shop.owned_items().size() if shop != null else 0
-	for raw in _n.get("counts_all", []):
-		if is_instance_valid(raw):
-			(raw as Label).text = _t_("novashop.count", "%d / %d pictures") % [owned, total] if total > 0 else ""
-	if not _n.has("empty") or not is_instance_valid(_n["empty"]):
-		return
-	var empty: Label = _n["empty"]
-	var shown:= _offers().size()
-	empty.visible = shown == 0
-	if shown == 0:
-		if shop == null or not shop.reachable:
-			empty.text = _t_("novashop.offline", "Offline: the shop will reload on the next launch.")
-		else:
-			empty.text = _t_("novashop.empty_shop", "The shop opens soon: the first pictures are on their way.")
-	var status: Label = _n["status"]
-	status.visible = not _is_linked() and total > 0
-	status.text = _t_("novashop.link_hint", "Link your NovaCoins to pull.") if status.visible else ""
+	HomeHudScript.refresh_status(self)
 
 func _build_rail(offers: Array) -> void:
-	var layer: Control = _layers["rail"]
-	for child in layer.get_children():
-		layer.remove_child(child)
-		child.queue_free()
-	if phone_layout:
-		return
-	var panel:= PanelContainer.new()
-	panel.name = "Rail"
-	var face:= StyleBoxFlat.new()
-	face.bg_color = Color(HudScript.GLASS, 0.93)
-	face.border_width_right = 1
-	face.border_color = Color(1, 1, 1, 0.08)
-	face.content_margin_left = 12
-	face.content_margin_right = 12
-	face.content_margin_top = 20
-	face.content_margin_bottom = 16
-	panel.add_theme_stylebox_override("panel", face)
-	panel.mouse_filter = Control.MOUSE_FILTER_STOP
-	panel.set_anchors_and_offsets_preset(Control.PRESET_LEFT_WIDE)
-	panel.offset_right = RAIL_W
-	layer.add_child(panel)
-	var column:= _vbox(6, false)
-	panel.add_child(column)
-	var title: Label = _hud.label(_t_("novashop.title", "NovaShop"), 22, INK, true)
-	title.name = "RailTitle"
-	var pad:= MarginContainer.new()
-	pad.add_theme_constant_override("margin_left", 12)
-	pad.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	var head:= _vbox(8, false)
-	head.add_child(title)
-	var chip_row:= _row_box(0)
-	chip_row.alignment = BoxContainer.ALIGNMENT_BEGIN
-	chip_row.add_child(_balance_chip())
-	head.add_child(chip_row)
-	head.add_child(_count_line())
-	pad.add_child(head)
-	column.add_child(pad)
-	var gap:= Control.new()
-	gap.custom_minimum_size = Vector2(0, 14)
-	column.add_child(gap)
-	var section: Label = _hud.label(_t_("novashop.spaces", "Spaces").to_upper(), 11, FAINT, true)
-	var sec_pad:= MarginContainer.new()
-	sec_pad.add_theme_constant_override("margin_left", 14)
-	sec_pad.add_child(section)
-	column.add_child(sec_pad)
-	var scroll:= ScrollContainer.new()
-	scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
-	scroll.size_flags_vertical = Control.SIZE_EXPAND_FILL
-	column.add_child(scroll)
-	var list:= _vbox(4, false)
-	list.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	scroll.add_child(list)
-	var rows: Array = []
-	rows.append(_rail_row("", _t_("novashop.space_title", "Space"), null, Color("d9c6ff"), -1.0, list))
-	for raw in offers:
-		var offer: Dictionary = raw
-		var n:= _offer_count(offer)
-		rows.append(_rail_row(str(offer.get("id", "")), _offer_name(offer), _offer_portrait(offer) if _is_orb(offer) else null, _offer_tint(offer),
-			float(n.x) / float(maxi(1, n.y)), list, "%d / %d" % [n.x, n.y]))
-	_n["rail_rows"] = rows
+	RailHudScript.build_rail(self, offers)
 
-class RailRow extends Button:
-	var portrait: Texture2D
-	var tint:= Color.WHITE
-	var progress:= -1.0
-	var selected:= false
-	func _draw() -> void:
-		if selected or is_hovered():
-			var f:= StyleBoxFlat.new()
-			f.bg_color = Color(1, 1, 1, 0.09 if selected else 0.05)
-			f.set_corner_radius_all(12)
-			f.anti_aliasing = true
-			draw_style_box(f, Rect2(Vector2.ZERO, size))
-		var c:= Vector2(29, size.y * 0.5)
-		if portrait != null:
-			var r:= 17.0
-			var aspect:= float(portrait.get_width()) / float(portrait.get_height())
-			var pts:= PackedVector2Array()
-			var uvs:= PackedVector2Array()
-			for k in 40:
-				var a:= TAU * k / 40.0
-				var d:= Vector2(cos(a), sin(a))
-				pts.append(c + d * r)
-				uvs.append(Vector2(0.5, 0.24) + Vector2(d.x * 0.35, d.y * 0.35 * aspect))
-			draw_colored_polygon(pts, Color.WHITE, uvs, portrait)
-			draw_arc(c, r - 0.75, 0, TAU, 48, Color(tint, 0.9), 1.5, true)
-		else:
-			var s:= 9.0
-			draw_colored_polygon(PackedVector2Array([c + Vector2(0, - s), c + Vector2(s * 0.25, - s * 0.25), c + Vector2(s, 0), c + Vector2(s * 0.25, s * 0.25), c + Vector2(0, s), c + Vector2( - s * 0.25, s * 0.25), c + Vector2( - s, 0), c + Vector2( - s * 0.25, - s * 0.25)]), tint)
-		if progress >= 0.0:
-			var x0:= 58.0
-			var w:= size.x - x0 - 12.0
-			draw_rect(Rect2(x0, size.y - 9, w, 3), Color(1, 1, 1, 0.08))
-			draw_rect(Rect2(x0, size.y - 9, maxf(3.0, w * progress), 3), tint)
 
 func _rail_row(id: String, text: String, portrait: Texture2D, tint: Color, progress: float, parent: Control, count:= "") -> Button:
-	var row:= RailRow.new()
-	row.name = "Rail_" + (id if not id.is_empty() else "home")
-	row.portrait = portrait
-	row.tint = tint
-	row.progress = progress
-	row.flat = true
-	row.focus_mode = Control.FOCUS_ALL
-	row.mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND
-	for state in ["normal", "hover", "pressed", "focus", "disabled"]:
-		row.add_theme_stylebox_override(state, StyleBoxEmpty.new())
-	row.custom_minimum_size = Vector2(0, 50 if count.is_empty() else 56)
-	row.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	var name_label: Label = _hud.label(text, 14, Color("d8d0e4"), true)
-	name_label.name = "Name"
-	name_label.clip_text = true
-	name_label.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
-
-	name_label.anchor_right = 1.0
-	name_label.offset_left = 58
-	name_label.offset_right = -8
-	name_label.offset_top = 6 if progress >= 0.0 else 15
-	name_label.offset_bottom = name_label.offset_top + 20
-	row.add_child(name_label)
-	if not count.is_empty():
-		var cnt: Label = _hud.label(count, 11, DIM)
-		cnt.name = "RailCount"
-		cnt.anchor_right = 1.0
-		cnt.offset_left = 58
-		cnt.offset_right = -12
-		cnt.offset_top = 26
-		cnt.offset_bottom = 42
-		row.add_child(cnt)
-	row.set_meta("offer", id)
-	if id.is_empty():
-		row.pressed.connect(_go_home)
-	else:
-		row.pressed.connect(_enter_space.bind(id))
-	row.mouse_entered.connect(row.queue_redraw)
-	row.mouse_exited.connect(row.queue_redraw)
-	parent.add_child(row)
-	return row
+	return RailHudScript.rail_row(self, id, text, portrait, tint, progress, parent, count)
 
 func _refresh_rail() -> void:
-	for raw in _n.get("rail_rows", []):
-		if not is_instance_valid(raw):
-			continue
-		var row: RailRow = raw
-		var id:= str(row.get_meta("offer", ""))
-		var on:= (id.is_empty() and _mode == "home") or ( not id.is_empty() and id == _offer_id and _mode != "home")
-		if row.selected != on:
-			row.selected = on
-			row.queue_redraw()
-			(row.find_child("Name", false, false) as Label).add_theme_color_override("font_color", INK if on else Color("d8d0e4"))
+	RailHudScript.refresh_rail(self)
 
 func _build_space_hud(offer: Dictionary) -> void:
-	_pose_dirty = 2
-	var key:= "%s|%d|%d|%d|%s|%s|%d|%s|%d|%s" % [str(offer.get("id", "")), _items.size(), _offer_count(offer).x, shop.duplicates_total(), str(shop.free_available), str(_is_linked()), _count_choice, str(shop.multi_pull), _balance(), str(shop.selling)]
-	if key == _space_key and _layers["space"].get_child_count() > 0:
-		_refresh_caption(true)
-		return
-	_space_key = key
-
-	_hud_steps.clear()
-	for k in ["sheet", "buy", "free_line", "counts", "big_cap", "big_pills", "big_title", "big_who", "big_actions", "big_hint", "big_full", "big_sell"]:
-		_n.erase(k)
-	var layer: Control = _layers["space"]
-	for child in layer.get_children():
-		layer.remove_child(child)
-		child.queue_free()
-	var big: Control = _layers["big"]
-	for child in big.get_children():
-		big.remove_child(child)
-		child.queue_free()
-	var tint:= _offer_tint(offer)
-	var pool:= shop.offer_items(offer)
-	var owned:= _offer_count(offer).x
-
-	var top:= _vbox(10, false)
-	top.name = "SpaceHeader"
-	layer.add_child(top)
-	var head:= _row_box(14)
-	head.alignment = BoxContainer.ALIGNMENT_BEGIN
-	if phone_layout:
-		var back:= _button_round("‹", 60, 30)
-		back.name = "Back"
-		back.pressed.connect(_go_home)
-		back.size_flags_vertical = Control.SIZE_SHRINK_CENTER
-		head.add_child(back)
-	var titles:= _vbox(2, false)
-	titles.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	var title: Label = _hud.label(_offer_name(offer), 30 if phone_layout else 26, tint.lightened(0.2), true)
-	title.name = "SpaceTitle"
-	title.clip_text = true
-	title.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
-	titles.add_child(title)
-	var sub_key:= "novashop.constellation_count" if _is_orb(offer) else "novashop.pack_count"
-	var sub_fallback:= "Sa constellation · %d / %d images" if _is_orb(offer) else "Le paquet · %d / %d images"
-	var sub: Label = _hud.label(_t_(sub_key, sub_fallback) % [owned, pool.size()], 13, DIM)
-	sub.name = "SpaceCount"
-	sub.clip_text = true
-	sub.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
-	titles.add_child(sub)
-	head.add_child(titles)
-	if phone_layout:
-		var chip:= _balance_chip()
-		chip.size_flags_vertical = Control.SIZE_SHRINK_CENTER
-		head.add_child(chip)
-	top.add_child(head)
-
-	var pills:= HFlowContainer.new()
-	pills.name = "RarityCounts"
-	pills.alignment = FlowContainer.ALIGNMENT_CENTER if phone_layout else FlowContainer.ALIGNMENT_END
-	pills.add_theme_constant_override("h_separation", _hud.i(8))
-	pills.add_theme_constant_override("v_separation", _hud.i(6))
-	pills.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	var totals: Dictionary = {}
-	var mine: Dictionary = {}
-	for raw in pool:
-		var item: Dictionary = raw
-		var r:= str(item.get("rarity", ""))
-		totals[r] = int(totals.get(r, 0)) + 1
-		if bool(item.get("owned", false)):
-			mine[r] = int(mine.get(r, 0)) + 1
-	var order:= _rarity_order()
-	order.reverse()
-	for r in order:
-		if not totals.has(r):
-			continue
-		var text:= "%d / %d" % [int(mine.get(r, 0)), int(totals[r])]
-		if not phone_layout:
-			text = "%s %s" % [_rarity_label(r), text]
-		pills.add_child(_hud.pill(text, _rarity_color(r), 12))
-
-	var sell:= _make_sell_bar(offer)
-	if phone_layout:
-		top.add_child(pills)
-		var sell_row:= _row_box(0)
-		sell_row.add_child(sell)
-		top.add_child(sell_row)
-		top.set_anchors_and_offsets_preset(Control.PRESET_TOP_WIDE)
-		top.offset_left = _s(18)
-		top.offset_right = - _s(18)
-		top.offset_top = _s(22)
-	else:
-		top.set_anchors_and_offsets_preset(Control.PRESET_TOP_WIDE)
-		top.offset_left = RAIL_W + 34
-		top.offset_right = -24
-		top.offset_top = 20
-		var right:= _vbox(8, false)
-		right.name = "SpaceRight"
-		right.add_child(pills)
-		var sell_row2:= _row_box(0)
-		sell_row2.alignment = BoxContainer.ALIGNMENT_END
-		sell_row2.add_child(sell)
-		right.add_child(sell_row2)
-		right.set_anchors_and_offsets_preset(Control.PRESET_TOP_RIGHT)
-		right.grow_horizontal = Control.GROW_DIRECTION_BEGIN
-		right.offset_right = -24
-		right.offset_top = 24
-		right.custom_minimum_size = Vector2(minf(480.0, maxf(220.0, size.x - RAIL_W - 330.0)), 0)
-		layer.add_child(right)
-		for side in [-1, 1]:
-			var arrow:= _button_round("‹" if side < 0 else "›", 44, 24)
-			arrow.name = "ArrowLeft" if side < 0 else "ArrowRight"
-			arrow.pressed.connect(_step.bind(side))
-			layer.add_child(arrow)
-			_n["arrow%d" % side] = arrow
-
-	var cap:= _vbox(6)
-	cap.name = "FrontCaption"
-	var t1:= _centered("", 19, INK, true)
-	t1.name = "FrontTitle"
-	cap.add_child(t1)
-	var row:= _row_box(8)
-	row.name = "FrontPills"
-	cap.add_child(row)
-	layer.add_child(cap)
-	_n["caption"] = cap
-	_n["caption_title"] = t1
-	_n["caption_row"] = row
-	_n["caption_key"] = ""
-	_n["caption_pills"] = {}
-	_n.erase("caption_copies")
-	_n.erase("caption_place")
-	_refresh_caption(true)
-	_refresh_balance()
-	_build_sheet(offer, layer)
-	_refresh_balance()
-
-	var built_for:= key
-	_hud_steps_frame = _frames_open
-	_hud_steps.append( func() -> void:
-		if _space_key == built_for:
-			_build_big_hud(offer)
-			_refresh_caption(true))
-	if not _stage_hud:
-		_finish_hud()
+	SpaceHudScript.build_space_hud(self, offer)
 
 var _hud_steps: Array = []
 
@@ -1612,204 +927,13 @@ func _finish_hud(all:= true) -> void:
 			return
 
 func _make_sell_bar(offer: Dictionary) -> Control:
-	var chars:= _offer_characters(offer)
-	var count:= shop.duplicates_of(chars) if not chars.is_empty() else 0
-	var value:= count * shop.sell_price
-	var bar: PanelContainer = _hud.glass(40, 0.55, 0.0)
-	bar.name = "SellBar"
-	var face: StyleBoxFlat = bar.get_theme_stylebox("panel")
-	face.bg_color = Color(0.03, 0.12, 0.09, 0.7)
-	face.border_color = Color(GOOD, 0.35)
-	face.content_margin_left = _hud.s(14)
-	face.content_margin_right = _hud.s(5)
-	face.content_margin_top = _hud.s(4)
-	face.content_margin_bottom = _hud.s(4)
-	bar.mouse_filter = Control.MOUSE_FILTER_STOP
-	var row:= _row_box(10)
-	bar.add_child(row)
-	var count_text:= _t_("novashop.dupes_count_one", "%d duplicate to sell") if count == 1 else _t_("novashop.dupes_count", "%d duplicates to sell")
-	var label: Label = _hud.label(count_text % count, 13, INK)
-	label.name = "SellCount"
-	row.add_child(label)
-	var button:= _button_secondary(_t_("novashop.sell_all", "Sell all · +%s NC") % NovaCoinServiceScript.format_amount(value), 13, Color(GOOD, 0.6))
-	button.name = "SellAll"
-	button.disabled = shop.selling
-
-	button.pressed.connect( func() -> void: _open_sell_confirm("", chars))
-	row.add_child(button)
-	bar.visible = count > 0 and shop.sell_price > 0 and _is_linked()
-	return bar
+	return SpaceHudScript.make_sell_bar(self, offer)
 
 func _build_sheet(offer: Dictionary, layer: Control) -> void:
-	# Captions: 13 on desktop, 12 on phone (phone keeps its current look).
-	var cap_size := 12.0 if phone_layout else 13.0
-	var sheet: PanelContainer = _hud.glass(28 if phone_layout else 22, 0.82, 0.12)
-	sheet.name = "PullSheet"
-	sheet.mouse_filter = Control.MOUSE_FILTER_STOP
-	var sf: StyleBoxFlat = sheet.get_theme_stylebox("panel")
-	sf.set_content_margin_all(_hud.s(18) if phone_layout else 16.0)
-	layer.add_child(sheet)
-	_n["sheet"] = sheet
-	var tint:= _offer_tint(offer)
-	var col:= _vbox(14 if phone_layout else 10, false)
-	sheet.add_child(col)
-	var head:= _row_box(12)
-	head.alignment = BoxContainer.ALIGNMENT_BEGIN
-	head.add_child(_pack_icon(tint))
-	var texts:= _vbox(2, false)
-	texts.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	var chars:= _offer_characters(offer)
-	var written:= offer_title(offer)
-	var head_text:= written if not written.is_empty() else (_t_("novashop.pull_from", "Draw from %s") % _offer_name(offer) if chars.size() == 1 else _offer_name(offer))
-	var head_label: Label = _hud.label(head_text, 17, INK, true)
-	head_label.name = "SheetTitle"
-	# Wrap instead of clipping: long titles ("Tirer chez Toutes les filles", es, pt_br)
-	# do not fit the desktop sheet next to the counts and the pull button.
-	head_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	head_label.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	head_label.custom_minimum_size = Vector2(1.0, 0.0)
-	texts.add_child(head_label)
-	var sub_text:= str(offer.get("subtitle", ""))
-	if sub_text.is_empty():
-		sub_text = _t_("novashop.pull_girl_sub", "A random picture of %s") % _offer_name(offer) if chars.size() == 1 else _t_("novashop.pull_any_sub", "A random picture from all the girls")
-	var sub_label: Label = _hud.label(sub_text, cap_size, DIM)
-	sub_label.name = "SheetSub"
-	sub_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	sub_label.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	sub_label.custom_minimum_size = Vector2(1.0, 0.0)
-	texts.add_child(sub_label)
-	head.add_child(texts)
-
-	var odds:= HFlowContainer.new()
-	odds.name = "Odds"
-	odds.add_theme_constant_override("h_separation", _hud.i(10))
-	odds.add_theme_constant_override("v_separation", _hud.i(2))
-	odds.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	for entry in _offer_odds(offer):
-		var rarity:= str(entry["rarity"])
-		var pill: Label = _hud.label("%s %d %%" % [_rarity_label(rarity), int(entry["percent"])], cap_size, _rarity_color(rarity).lightened(0.2), true)
-		pill.add_theme_constant_override("shadow_outline_size", 0)
-		odds.add_child(pill)
-	var odds_row:= _row_box(10)
-	odds_row.alignment = BoxContainer.ALIGNMENT_BEGIN
-	odds_row.add_child(_hud.label(_t_("novashop.odds", "Odds"), cap_size, FAINT, true))
-	odds_row.add_child(odds)
-	odds.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-
-	var counts:= [1]
-	if shop != null:
-		for n in [3, 5]:
-			if shop.offers_count(n):
-				counts.append(n)
-	if not counts.has(_count_choice):
-		_count_choice = 1
-	var seg:= HBoxContainer.new()
-	seg.name = "Counts"
-	seg.add_theme_constant_override("separation", _hud.i(8))
-	seg.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	seg.visible = counts.size() > 1
-	for n in counts:
-		seg.add_child(_count_button(offer, n))
-	var buy:= _button_primary("", "", 17)
-	buy.name = "PullButton"
-	buy.pressed.connect( func() -> void: _on_pull_pressed(str(offer.get("id", ""))))
-	var free_line:= _row_box(8)
-	free_line.name = "FreeLine"
-	free_line.alignment = BoxContainer.ALIGNMENT_CENTER if phone_layout else BoxContainer.ALIGNMENT_BEGIN
-	var free_star: Label = _hud.label("✦", cap_size, GOOD, true)
-	free_star.name = "FreeStar"
-	free_line.add_child(free_star)
-	var free_text: Label = _hud.label(_t_("novashop.free_one", "Free daily draw available (1 card)"), cap_size, GOOD)
-	free_text.name = "FreeText"
-	free_line.add_child(free_text)
-	var narrow:= not phone_layout and size.x < SHEET_NARROW_X
-	if phone_layout or narrow:
-		if narrow:
-			# 640x620 window: the rail keeps RAIL_W, the sheet takes what is left and
-			# stacks the info, the counts and the pull button on separate rows so no
-			# child can leave the sheet or the window.
-			seg.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-			seg.custom_minimum_size = Vector2.ZERO
-			free_line.alignment = BoxContainer.ALIGNMENT_CENTER
-		col.add_child(head)
-		col.add_child(odds_row)
-		col.add_child(seg)
-		col.add_child(buy)
-		col.add_child(free_line)
-		sheet.set_anchors_and_offsets_preset(Control.PRESET_BOTTOM_WIDE)
-		if phone_layout:
-			sheet.offset_left = _s(14)
-			sheet.offset_right = - _s(14)
-			sheet.offset_bottom = - _s(14)
-			sheet.offset_top = - _s(14)
-		else:
-			# Sheet width = size.x - RAIL_W - SHEET_MARGIN * 2.
-			sheet.offset_left = RAIL_W + SHEET_MARGIN
-			sheet.offset_right = - SHEET_MARGIN
-			sheet.offset_bottom = -18.0
-			sheet.offset_top = -18.0
-		sheet.grow_vertical = Control.GROW_DIRECTION_BEGIN
-	else:
-		var line:= _row_box(18)
-		line.alignment = BoxContainer.ALIGNMENT_BEGIN
-		var left:= _vbox(6, false)
-		left.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-		left.add_child(head)
-		left.add_child(odds_row)
-		line.add_child(left)
-		# Counts ask for 300 only on a wide window, 240 below 1150, and never
-		# more than what the sheet can hold next to the info and the pull button.
-		var counts_w:= minf(240.0 if size.x < 1150.0 else 300.0, maxf(0.0, size.x - RAIL_W - SHEET_MARGIN * 2.0 - 220.0))
-		seg.custom_minimum_size = Vector2(counts_w, 0)
-		seg.size_flags_vertical = Control.SIZE_SHRINK_CENTER
-		line.add_child(seg)
-		var right:= _vbox(6, false)
-		right.size_flags_vertical = Control.SIZE_SHRINK_CENTER
-		right.add_child(buy)
-		right.add_child(free_line)
-		line.add_child(right)
-		col.add_child(line)
-		sheet.set_anchors_and_offsets_preset(Control.PRESET_BOTTOM_WIDE)
-		# Sheet width = size.x - RAIL_W - SHEET_MARGIN * 2.
-		sheet.offset_left = RAIL_W + SHEET_MARGIN
-		sheet.offset_right = - SHEET_MARGIN
-		sheet.offset_bottom = -18.0
-		sheet.offset_top = -18.0
-		sheet.grow_vertical = Control.GROW_DIRECTION_BEGIN
-	_sheet_narrow = narrow
-	if not sheet.resized.is_connected(_on_sheet_resized):
-		sheet.resized.connect(_on_sheet_resized)
-	_n["buy"] = buy
-	_n["free_line"] = free_line
-	_n["counts"] = seg
-	_refresh_sheet()
+	SpaceHudScript.build_sheet(self, offer, layer)
 
 func _count_button(offer: Dictionary, n: int) -> Button:
-	var col:= VBoxContainer.new()
-	col.add_theme_constant_override("separation", _hud.i(1))
-	col.alignment = BoxContainer.ALIGNMENT_CENTER
-	var top: Label = _hud.label("×%d" % n, 17, INK, true)
-	top.name = "Top"
-	top.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	col.add_child(top)
-	var price: Control = _hud.coin_amount(NovaCoinServiceScript.format_amount(shop.pull_cost(offer, n)), 12.0 if phone_layout else 13.0)
-	price.name = "Price"
-	col.add_child(price)
-	var on:= n == _count_choice
-	var bw:= maxi(1, _hud.i(1)) * (2 if on else 1)
-	var faces:= [
-		_face(Color(1, 1, 1, 0.13) if on else Color(1, 1, 1, 0.035), 14, Color("ffd0e4") if on else Color(1, 1, 1, 0.12), bw),
-		_face(Color(1, 1, 1, 0.16) if on else Color(1, 1, 1, 0.07), 14, Color("ffd0e4") if on else Color(1, 1, 1, 0.25), bw),
-		_face(Color(1, 1, 1, 0.2), 14, Color("ffd0e4"), bw),
-		_face(Color(1, 1, 1, 0.16) if on else Color(1, 1, 1, 0.07), 14, Color(1, 1, 1, 0.6), bw),
-	]
-	var b:= _button_shell(col, faces, Vector2(_hud.s(8), _hud.s(7)))
-	b.name = "Count_%d" % n
-	b.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	top.add_theme_color_override("font_color", INK if on else DIM)
-	price.modulate.a = 1.0 if on else 0.7
-	b.pressed.connect(choose_count.bind(n))
-	return b
+	return SpaceHudScript.count_button(self, offer, n)
 
 func choose_count(n: int) -> void:
 	_finish_hud()
@@ -1823,28 +947,7 @@ func choose_count(n: int) -> void:
 		_build_space_hud(o)
 
 func _refresh_sheet() -> void:
-	var buy: Button = _n.get("buy")
-	if buy == null or not is_instance_valid(buy) or shop == null:
-		return
-	var offer: Dictionary = shop.offer_of(_offer_id)
-	if offer.is_empty():
-		return
-	var free:= _free_for(offer)
-	_refresh_free_line()
-	if not _is_linked():
-		_set_primary(buy, _t_("novashop.link_button", "Link my NovaCoins"), "", PINK)
-		buy.disabled = false
-		buy.set_meta("action", "link")
-		return
-	buy.set_meta("action", "pull")
-	if free and _count_choice == 1:
-		_set_primary(buy, _t_("novashop.free_button", "Today's free pull"), "", GOOD)
-		buy.disabled = false
-		return
-	var cost:= shop.pull_cost(offer, _count_choice)
-	var text:= _t_("novashop.pull_button", "Pull a picture") if _count_choice == 1 else _t_("novashop.open_many", "Open %d cards") % _count_choice
-	_set_primary(buy, text, NovaCoinServiceScript.format_amount(cost), PINK if _balance() >= cost else Color(PINK, 0.55))
-	buy.disabled = shop.buying != ""
+	SpaceHudScript.refresh_sheet(self)
 
 func _on_sheet_resized() -> void:
 	# Desktop keeps _ui_scale() == 1.0 at every window size, so the sheet is not
@@ -1872,138 +975,14 @@ func _restage_space_hud() -> void:
 	_refresh_space(offer)
 
 func _pack_icon(tint: Color) -> Control:
-	var c:= PackIcon.new()
-	c.tint = tint
-	c.custom_minimum_size = Vector2(_hud.s(44), _hud.s(50))
-	c.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	return c
+	return SpaceHudScript.pack_icon(self, tint)
 
-class PackIcon extends Control:
-	var tint:= Color.WHITE
-	func _draw() -> void:
-		var w:= size.x * 0.62
-		var h:= size.y * 0.86
-		for k in 3:
-			var off:= Vector2(k * size.x * 0.17, (2 - k) * size.y * 0.04)
-			var face:= StyleBoxFlat.new()
-			face.bg_color = Color("2a1650").lerp(tint.darkened(0.4), 0.3 * k)
-			face.set_corner_radius_all(int(size.x * 0.08))
-			face.set_border_width_all(1)
-			face.border_color = Color(tint.lightened(0.3), 0.5 + 0.2 * k)
-			face.anti_aliasing = true
-			draw_style_box(face, Rect2(off, Vector2(w, h)))
-		var c:= Vector2(size.x * 0.34 + w * 0.5, h * 0.5)
-		var s:= w * 0.2
-		draw_colored_polygon(PackedVector2Array([c + Vector2(0, - s), c + Vector2(s * 0.25, - s * 0.25), c + Vector2(s, 0), c + Vector2(s * 0.25, s * 0.25), c + Vector2(0, s), c + Vector2( - s * 0.25, s * 0.25), c + Vector2( - s, 0), c + Vector2( - s * 0.25, - s * 0.25)]), Color(1, 1, 1, 0.9))
 
 func _refresh_caption(force:= false) -> void:
-	var cap: Control = _n.get("caption")
-	if cap == null or not is_instance_valid(cap):
-		return
-	if _items.is_empty():
-		cap.visible = false
-		return
-	var index:= clampi(int(roundf(_scroll)), 0, _items.size() - 1)
-	var item: Dictionary = _items[index]
-	var key:= "%s|%s|%d|%d" % [str(item.get("id", "")), str(item.get("owned", false)), int(item.get("dupes", 0)), _items.size()]
-	if not force and key == str(_n.get("caption_key", "")):
-		return
-	_n["caption_key"] = key
-	var owned:= bool(item.get("owned", false))
-	(_n["caption_title"] as Label).text = _item_title(item) if owned else _t_("novashop.locked_card", "Card to discover")
-
-	var row: HBoxContainer = _n["caption_row"]
-	var pills: Dictionary = _n.get("caption_pills", {})
-	var rarity:= str(item.get("rarity", "commune"))
-	if not pills.has(rarity):
-		var pill:= _rarity_pill(rarity)
-		row.add_child(pill)
-		row.move_child(pill, 0)
-		pills[rarity] = pill
-		_n["caption_pills"] = pills
-	for r in pills:
-		(pills[r] as Control).visible = r == rarity
-	var copies: Control = _n.get("caption_copies")
-	var dupes:= int(item.get("dupes", 0))
-	if owned and dupes > 0:
-		var text:= _t_("novashop.copies", "x%d") % (dupes + 1)
-		if copies == null or not is_instance_valid(copies) or str(copies.get_meta("text", "")) != text:
-			if copies != null and is_instance_valid(copies):
-				row.remove_child(copies)
-				copies.queue_free()
-			copies = _copies_pill(dupes + 1)
-			copies.set_meta("text", text)
-			row.add_child(copies)
-			_n["caption_copies"] = copies
-		copies.visible = true
-	elif copies != null and is_instance_valid(copies):
-		copies.visible = false
-	var place: Label = _n.get("caption_place")
-	if place == null or not is_instance_valid(place):
-		place = _hud.label("", 12.0 if phone_layout else 13.0, DIM)
-		_n["caption_place"] = place
-		row.add_child(place)
-	row.move_child(place, row.get_child_count() - 1)
-	place.text = "%d / %d" % [index + 1, _items.size()]
-
-	if _mode == "big" or _focus > 0.0:
-		_refresh_big()
+	SpaceHudScript.refresh_caption(self, force)
 
 func _build_big_hud(_offer: Dictionary) -> void:
-	var layer: Control = _layers["big"]
-	var cap:= _vbox(8, phone_layout)
-	cap.name = "BigCaption"
-	layer.add_child(cap)
-	var pills:= _row_box(8)
-	pills.name = "BigPills"
-	if not phone_layout:
-		pills.alignment = BoxContainer.ALIGNMENT_BEGIN
-	cap.add_child(pills)
-	var title: Label = _centered("", 22, INK, true) if phone_layout else _hud.label("", 24, INK, true)
-	title.name = "BigTitle"
-	title.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	title.custom_minimum_size = Vector2(_s(300) if phone_layout else 300.0, 0)
-	cap.add_child(title)
-	var who: Label = _centered("", 14, DIM) if phone_layout else _hud.label("", 14, DIM)
-	who.name = "BigWho"
-	cap.add_child(who)
-	var actions: BoxContainer = _row_box(12) if phone_layout else _vbox(10, false)
-	actions.name = "BigActions"
-	var full:= _button_secondary(_t_("novashop.fullscreen", "Full screen") if phone_layout else _t_("novashop.open_in_images", "Open in Pictures"), 14)
-	full.name = "OpenFull"
-	full.pressed.connect(_open_front_viewer)
-	actions.add_child(full)
-	var sell:= _button_secondary("", 14, Color(GOOD, 0.5))
-	sell.name = "SellOne"
-	sell.pressed.connect( func() -> void:
-		var item:= _front_item()
-		if not item.is_empty():
-			_open_sell_confirm(str(item.get("id", ""))))
-	actions.add_child(sell)
-	var close:= _button_secondary(_t_("novashop.close", "Close"), 14)
-	close.name = "CloseBig"
-	close.pressed.connect(_close_big)
-	actions.add_child(close)
-	var hint: Label = _centered(_t_("novashop.tilt_hint_touch", "Slide your finger over the card"), 12, FAINT) if phone_layout else _hud.label(_t_("novashop.tilt_hint_mouse", "Move the mouse over the card to tilt it."), 12, FAINT)
-	hint.name = "BigHint"
-	if phone_layout:
-		layer.add_child(actions)
-		layer.add_child(hint)
-	else:
-		hint.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-		var gap:= Control.new()
-		gap.custom_minimum_size = Vector2(0, 10)
-		cap.add_child(gap)
-		cap.add_child(actions)
-		cap.add_child(hint)
-	_n["big_cap"] = cap
-	_n["big_pills"] = pills
-	_n["big_title"] = title
-	_n["big_who"] = who
-	_n["big_actions"] = actions
-	_n["big_hint"] = hint
-	_n["big_full"] = full
-	_n["big_sell"] = sell
+	SpaceHudScript.build_big_hud(self, _offer)
 
 func _front_item() -> Dictionary:
 	if _items.is_empty():
@@ -2012,29 +991,7 @@ func _front_item() -> Dictionary:
 	return _items[index]
 
 func _refresh_big() -> void:
-	var title: Label = _n.get("big_title")
-	if title == null or not is_instance_valid(title) or _items.is_empty():
-		return
-	var item:= _front_item()
-	var owned:= bool(item.get("owned", false))
-	title.text = _item_title(item) if owned else _t_("novashop.locked_card", "Card to discover")
-	var single:= _offer_characters(shop.offer_of(_offer_id)).size() == 1
-	var who: Label = _n["big_who"]
-	who.text = "" if single else _char_name(str(item.get("character", "")))
-	who.visible = not who.text.is_empty()
-	var pills: HBoxContainer = _n["big_pills"]
-	for ch in pills.get_children():
-		pills.remove_child(ch)
-		ch.queue_free()
-	pills.add_child(_rarity_pill(str(item.get("rarity", "commune")), 13))
-	var dupes:= int(item.get("dupes", 0))
-	if owned and dupes > 0:
-		pills.add_child(_copies_pill(dupes + 1, 13))
-	(_n["big_full"] as Control).visible = owned
-	var sell: Button = _n["big_sell"]
-	sell.visible = owned and dupes > 0 and shop.sell_price > 0 and _is_linked()
-	if sell.visible:
-		_set_secondary_text(sell, _t_("novashop.sell_one", "Sell · +%s NC") % NovaCoinServiceScript.format_amount(dupes * shop.sell_price))
+	SpaceHudScript.refresh_big(self)
 
 func _open_front_viewer() -> void:
 	var item:= _front_item()
@@ -2425,129 +1382,16 @@ func _process_body(delta: float) -> void:
 		_fade.visible = _fade.modulate.a > 0.001
 
 func _ensure_layout() -> void:
-	if not _layout_dirty and _layout_size == size and not _layout.is_empty():
-		return
-	_layout_dirty = false
-	_layout_size = size
-	_pose_dirty = 2
-	var scale:= get_global_transform_with_canvas().get_scale().x if is_inside_tree() else 1.0
-	var window:= get_viewport().get_final_transform().get_scale().x if is_inside_tree() and get_viewport() != null else 1.0
-	_stage.resize(size, scale * window)
-	_compute_layout()
-	if not _offer_id.is_empty() and shop != null:
-		var offer: Dictionary = shop.offer_of(_offer_id)
-		if not offer.is_empty():
-			_build_constellation(offer)
+	LayoutScript.ensure_layout(self)
 
 func _compute_layout() -> void:
-	var W:= maxf(size.x, 2.0)
-	var H:= maxf(size.y, 2.0)
-	var L:= {}
-	var D:= 2.1 if phone_layout else 2.62
-	L["D"] = D
-	var unit: float = _stage.px_per_unit(D)
-	var free:= Rect2(0, 0, W, H) if phone_layout else Rect2(RAIL_W, 0, W - RAIL_W, H)
-	L["free"] = free
-
-	var top:= _s(250) if phone_layout else 110.0
-	var bottom:= H - (_s(330) if phone_layout else 200.0)
-	var card_h:= minf(W * 0.5 / CardScript.W if phone_layout else free.size.x * 0.3 / CardScript.W, (bottom - top) * 0.82)
-	card_h = maxf(card_h, _s(120))
-	var cy:= top + (bottom - top) * 0.44
-	var cx:= free.get_center().x
-	L["front"] = _stage.at(Vector2(cx, cy), D)
-	L["front_px"] = Vector2(cx, cy)
-	L["sc"] = card_h / unit
-	L["card_h"] = card_h
-	L["R"] = (1.5 if phone_layout else 2.7) * float(L["sc"])
-	L["step"] = 0.42 if phone_layout else 0.4
-	L["step_px"] = float(L["R"]) * sin(float(L["step"])) * unit
-
-	var big_h:= 0.0
-	var big_c:= Vector2.ZERO
-	if phone_layout:
-		big_h = minf(W * 0.78 / CardScript.W, H - _s(140) - _s(340))
-		big_c = Vector2(W * 0.5, _s(120) + big_h * 0.5)
-	else:
-		big_h = minf(H * 0.74, free.size.x * 0.4 / CardScript.W)
-		big_c = Vector2(free.position.x + free.size.x * 0.34, H * 0.48)
-	L["big"] = _stage.at(big_c, D - 0.3)
-	L["big_sc"] = big_h / _stage.px_per_unit(D - 0.3)
-	L["big_px"] = big_c
-	L["big_h"] = big_h
-
-	var rh:= minf(H * 0.4, W * 0.58 / CardScript.W) if phone_layout else minf(H * 0.56, W * 0.36 / CardScript.W)
-	var rc:= Vector2(W * 0.5, H * (0.4 if phone_layout else 0.42))
-	L["single"] = _stage.at(rc, D - 0.25)
-	L["single_sc"] = rh / _stage.px_per_unit(D - 0.25)
-	L["single_px"] = rc
-	L["single_h"] = rh
-	L["from"] = _stage.at(Vector2(W * 0.5 + _s(60), rc.y - H * 0.25), D + 9.0)
-	_layout = L
-	_compute_home_layout()
+	LayoutScript.compute_layout(self)
 
 func _compute_home_layout() -> void:
-	var L:= _layout
-	var W:= maxf(size.x, 2.0)
-	var H:= maxf(size.y, 2.0)
-	var free: Rect2 = L["free"]
-	var offers:= _offers()
-	var packs: Array = []
-	var orbs: Array = []
-	for raw in offers:
-		var offer: Dictionary = raw
-		if _is_orb(offer):
-			orbs.append(str(offer.get("id", "")))
-		else:
-			packs.append(str(offer.get("id", "")))
-	var DH:= 3.2 if phone_layout else 3.0
-	var unit: float = _stage.px_per_unit(DH)
-	var marks: Dictionary = {}
-	var pack_h:= 0.0
-	var pack_y:= 0.0
-	if phone_layout:
-		pack_h = minf(W * 0.36, H * 0.19)
-		if packs.size() > 1:
-			pack_h *= 0.78
-		pack_y = _s(150) + pack_h * 0.5 + _s(26)
-	else:
-		pack_h = minf(H * 0.32, free.size.x * 0.24)
-		if packs.size() > 1:
-			pack_h *= 0.8
-		pack_y = 96.0 + pack_h * 0.5 + 16.0
-	var pack_w:= pack_h * CardScript.W
-	var gap:= maxf(pack_w * 1.7, _s(150) if phone_layout else 180.0)
-	for i in packs.size():
-		var x:= free.get_center().x + (float(i) - (packs.size() - 1) * 0.5) * gap
-		marks[packs[i]] = {"pos": _stage.at(Vector2(x, pack_y), DH), "scale": pack_h / unit, "orb": false}
-	var start:= pack_y + pack_h * 0.5 + _s(84) if not packs.is_empty() else _s(170)
-	var end:= H - _s(150) if phone_layout else H - 30.0
-	if phone_layout:
-		var n:= maxi(orbs.size(), 1)
-		var dy:= (end - start) / float(n)
-		var quad:= minf(W * 0.3, dy * 1.5)
-		for i in orbs.size():
-			var x:= W * (0.29 if i % 2 == 0 else 0.71)
-			var y:= start + dy * (i + 0.5) - _s(18)
-			marks[orbs[i]] = {"pos": _stage.at(Vector2(x, y), DH), "scale": quad / unit, "orb": true}
-	else:
-		var n2:= maxi(orbs.size(), 1)
-		var span:= free.size.x * 0.86
-		var stepx:= span / float(n2)
-		var quad2:= minf(stepx * 1.2, (end - start) * 0.8)
-		var base_y:= start + (end - start) * 0.38
-		for i in orbs.size():
-			var off:= float(i) - (orbs.size() - 1) * 0.5
-			var x2:= free.get_center().x + off * stepx
-			var y2:= base_y + off * off * quad2 * 0.06
-			marks[orbs[i]] = {"pos": _stage.at(Vector2(x2, y2), DH), "scale": quad2 / unit, "orb": true}
-	L["marks"] = marks
+	LayoutScript.compute_home_layout(self)
 
 func _mark_pos(offer_id: String) -> Vector3:
-	var marks: Dictionary = _layout.get("marks", {})
-	if marks.has(offer_id):
-		return (marks[offer_id] as Dictionary)["pos"]
-	return Vector3(0, 0, -3)
+	return LayoutScript.mark_pos(self, offer_id)
 
 func _pose(reduced: bool, delta: float) -> void:
 	var cam: Camera3D = _stage.cam
@@ -2911,92 +1755,7 @@ func _on_pull_pressed(offer_id: String) -> void:
 	_open_confirm(offer_id, _count_choice)
 
 func _open_confirm(offer_id: String, count:= 1) -> void:
-	_close_overlay()
-	var offer: Dictionary = shop.offer_of(offer_id) if shop != null else {}
-	var free:= count == 1 and shop != null and shop.free_available and shop.offer_takes_free(offer)
-	var price:= shop.pull_cost(offer, count) if shop != null else 0
-	var balance:= _balance()
-	_overlay = _make_scrim()
-	_overlay.name = "Confirm"
-	_overlay.set_meta("offer", offer_id)
-	_overlay.set_meta("count", count)
-	var width:= _s(400.0)
-	var sheet:= _make_sheet(_overlay, width)
-	var column:= UiKit.column(sheet, _i(10), true)
-	var mixed:= _offer_characters(offer).size() != 1
-	var written:= offer_title(offer)
-	var title_text:= ""
-	if count > 1:
-		if not written.is_empty():
-			title_text = _t_("novashop.confirm_many_pack", "Open %d “%s” cards?") % [count, written]
-		elif mixed:
-			title_text = _t_("novashop.confirm_many_mixed", "Open %d random cards?") % count
-		else:
-			title_text = _t_("novashop.confirm_many_title", "Open %d cards of %s?") % [count, _offer_name(offer)]
-	elif not written.is_empty():
-		title_text = _t_("novashop.confirm_pack_title", "Open “%s”?") % written
-	elif mixed:
-		title_text = _t_("novashop.confirm_mixed_title", "Pull a random picture?")
-	else:
-		title_text = _t_("novashop.confirm_pull_title", "Pull a picture of %s?") % _offer_name(offer)
-	var title:= UiKit.wrapped_label(title_text, _i(20), INK)
-	title.add_theme_font_override("font", HudScript.bold_font(700))
-	column.add_child(title)
-	var body_text:= str(offer.get("subtitle", ""))
-	if body_text.is_empty():
-		body_text = _t_("novashop.confirm_mixed_body", "A random girl, a random picture among all of them. Duplicates happen, like in a real card pack.") if mixed\
-		else _t_("novashop.confirm_pull_body", "One random picture of this girl. Rarity is rolled, and duplicates happen: that's what makes a legendary precious.")
-	if count > 1:
-		body_text += " " + _t_("novashop.confirm_many_body", "%d draws at once, same price per card and same odds.") % count
-	var body:= UiKit.wrapped_label(body_text, _i(13), DIM)
-	column.add_child(body)
-	var price_row:= UiKit.row(column, _i(6))
-	if free:
-		price_row.add_child(UiKit.plain_label(_t_("novashop.free_price", "Free"), _i(16), GOOD))
-	else:
-		price_row.add_child(NovaCoinGlyphScript.create(_s(20.0)))
-		var price_label:= Label.new()
-		NovaCoinBadgeScript.style_gold(price_label, _i(16), _i(2))
-		price_label.text = NovaCoinServiceScript.format_amount(price)
-		price_row.add_child(price_label)
-	var after:= UiKit.wrapped_label("", _i(14), DIM)
-	after.name = "After"
-	var affordable:= free or balance >= price
-	if free:
-		after.text = _t_("novashop.free_line", "Your free pull of the day, no NovaCoins needed. The next one tomorrow.")
-		after.add_theme_color_override("font_color", GOOD)
-	elif affordable:
-		after.text = _t_("novashop.confirm_after", "Balance after purchase: %s NovaCoins") % NovaCoinServiceScript.format_amount(balance - price)
-	else:
-		after.text = _t_("novashop.confirm_short", "You are %s NovaCoins short.") % NovaCoinServiceScript.format_amount(maxi(price - maxi(balance, 0), 0))
-		after.add_theme_color_override("font_color", BAD)
-	column.add_child(after)
-	var result:= UiKit.wrapped_label("", _i(14), BAD)
-	result.name = "Result"
-	result.visible = false
-	column.add_child(result)
-	for label in [title, body, after, result]:
-		(label as Control).size = Vector2(width - _s(36.0), 0.0)
-	var buttons:= UiKit.row(column, _i(8))
-	var cancel:= _button_secondary(_t_("novashop.confirm_no", "Cancel"), 14)
-	cancel.name = "Cancel"
-	cancel.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	cancel.pressed.connect(_close_overlay)
-	buttons.add_child(cancel)
-	var yes_text:= _t_("novashop.free_confirm_yes", "Pull for free") if free else (_t_("novashop.confirm_pull_yes", "Pull") if count == 1 else _t_("novashop.open_many", "Open %d cards") % count)
-	var confirm:= _button_primary(yes_text, "", 14)
-	confirm.name = "ConfirmButton"
-	confirm.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	if free:
-		_set_primary(confirm, yes_text, "", GOOD)
-	confirm.disabled = not affordable
-	confirm.pressed.connect( func() -> void:
-		_set_primary(confirm, _t_("novashop.drawing", "Pulling…"), "", GOOD if free else PINK)
-		confirm.disabled = true
-		cancel.disabled = true
-		if shop != null:
-			shop.pull(offer_id, free, count))
-	buttons.add_child(confirm)
+	OverlaysScript.open_confirm(self, offer_id, count)
 
 func _on_pull_finished(ok: bool, message: String, cards: Array) -> void:
 	if ok:
@@ -3230,102 +1989,7 @@ func close_reveal() -> void:
 	_prof("reveal close", _close_reveal)
 
 func _build_reveal_hud() -> void:
-	var old: Control = _layers.get("reveal")
-	if old != null and is_instance_valid(old):
-		old.queue_free()
-	var layer:= Control.new()
-	layer.name = "Reveal"
-	layer.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	layer.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-	_ui.add_child(layer)
-	_layers["reveal"] = layer
-	var n: int = _rv["n"]
-	var offer: Dictionary = shop.offer_of(str(_rv["offer"])) if shop != null and not str(_rv["offer"]).is_empty() else {}
-	var name_text:= _offer_name(offer) if not offer.is_empty() else _t_("novashop.title", "NovaShop")
-	var top:= _centered("%s · ×%d" % [name_text, n], 15, DIM, true)
-	top.name = "Top"
-	layer.add_child(top)
-	_rv["hud_top"] = top
-
-	var stamp_box:= Control.new()
-	stamp_box.name = "Stamp"
-	stamp_box.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	layer.add_child(stamp_box)
-	_rv["hud_stamp_box"] = stamp_box
-	var won:= _vbox(4)
-	won.name = "Won"
-	var won_line:= _centered("", 14, DIM, true)
-	won_line.name = "WonLine"
-	won.add_child(won_line)
-	var won_title:= _centered("", 22, INK, true)
-	won_title.name = "WonTitle"
-	won_title.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	won_title.custom_minimum_size = Vector2(_s(320) if phone_layout else 420.0, 0)
-	won.add_child(won_title)
-	layer.add_child(won)
-	_rv["hud_won"] = won
-	_rv["hud_won_line"] = won_line
-	_rv["hud_won_title"] = won_title
-	_rv["hud_stamp_for"] = -1
-	var hint:= _centered(_t_("novashop.reveal_hint", "Tap to continue") if phone_layout else _t_("novashop.reveal_hint_click", "Click to continue"), 12, FAINT)
-	hint.name = "Hint"
-	layer.add_child(hint)
-	_rv["hud_hint"] = hint
-	if n == 1:
-		_set_stamp(0)
-		return
-
-	var flip_hint:= _centered(_t_("novashop.flip_hint", "Tap a card to flip it") if phone_layout else _t_("novashop.flip_hint_click", "Click a card to flip it"), 13, DIM)
-	flip_hint.name = "FlipHint"
-	layer.add_child(flip_hint)
-	_rv["hud_flip_hint"] = flip_hint
-	var all:= _button_primary(_t_("novashop.reveal_all", "Reveal all"), "", 17)
-	all.name = "RevealAll"
-	all.pressed.connect(reveal_all)
-	layer.add_child(all)
-	_rv["hud_all"] = all
-	var summary:= _centered(_summary_text(), 15, INK, true)
-	summary.name = "Summary"
-	summary.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	summary.custom_minimum_size = Vector2(size.x * 0.8, 0)
-	layer.add_child(summary)
-	_rv["hud_summary"] = summary
-	var labels: Array = []
-	for i in n:
-		var card: Dictionary = (_rv["cards"] as Array)[i]
-		var v:= _vbox(4)
-		v.name = "Card%d" % i
-		v.add_child(_rarity_pill(str(card["rarity"]), 11))
-		var who:= _char_name(str(card["character"]))
-		var dup:= bool(card["dup"])
-		var line:= "%s · %s" % [who, (_t_("novashop.copies", "x%d") % maxi(int(card["dupes"]) + 1, 2)) if dup else _t_("novashop.new_card", "New")]
-		var line_label:= _centered(line, 12, DIM if dup else GOOD, true)
-		line_label.name = "Line"
-		v.add_child(line_label)
-		layer.add_child(v)
-		labels.append(v)
-	_rv["hud_labels"] = labels
-	var row:= _row_box(12)
-	row.name = "End"
-	var done:= _button_secondary(_t_("novashop.done", "Done"), 15)
-	done.name = "Done"
-	done.pressed.connect(_close_reveal)
-	row.add_child(done)
-	var cost:= shop.pull_cost(offer, n) if shop != null and not offer.is_empty() else 0
-	var again:= _button_primary(_t_("novashop.again", "Again ×%d") % n, NovaCoinServiceScript.format_amount(cost), 16)
-	again.name = "Again"
-	again.visible = not offer.is_empty() and shop.offers_count(n)
-	var offer_id:= str(_rv["offer"])
-	again.pressed.connect( func() -> void:
-		_close_reveal()
-		if not offer_id.is_empty():
-			_open_confirm(offer_id, n))
-	row.add_child(again)
-	layer.add_child(row)
-	_rv["hud_end"] = row
-	_rv["hud_again"] = again
-	_rv["again_cost"] = cost
-	_refresh_again()
+	RevealHudScript.build_reveal_hud(self)
 
 func _refresh_again() -> void:
 	var again = _rv.get("hud_again")
@@ -3335,57 +1999,13 @@ func _refresh_again() -> void:
 	_set_primary(again, _t_("novashop.again", "Again ×%d") % int(_rv["n"]), NovaCoinServiceScript.format_amount(cost), PINK if _balance() >= cost else Color(PINK, 0.55))
 
 func _summary_text() -> String:
-	var cards: Array = _rv.get("cards", [])
-	var dupes:= 0
-	for raw in cards:
-		if bool((raw as Dictionary)["dup"]):
-			dupes += 1
-	var fresh:= cards.size() - dupes
-	var parts: Array = []
-	if fresh > 0:
-		parts.append((_t_("novashop.sum_new_one", "%d new") if fresh == 1 else _t_("novashop.sum_new_many", "%d new")) % fresh)
-	if dupes > 0:
-		parts.append((_t_("novashop.sum_dupe_one", "%d duplicate") if dupes == 1 else _t_("novashop.sum_dupe_many", "%d duplicates")) % dupes)
-	var head:= _t_("novashop.sum_cards", "%d cards pulled") % cards.size()
-	return _t_("novashop.sum_line", "%s: %s.") % [head, ", ".join(parts)]
+	return RevealHudScript.summary_text(self)
 
-static var _stamp_fonts: Dictionary = {}
 func _stamp_font() -> Font:
-	var spacing: int = _hud.i(9)
-	if not _stamp_fonts.has(spacing):
-		var f:= FontVariation.new()
-		f.base_font = HudScript.bold_font(700)
-		f.spacing_glyph = spacing
-		_stamp_fonts[spacing] = f
-	return _stamp_fonts[spacing]
+	return RevealHudScript.stamp_font(self)
 
 func _set_stamp(i: int) -> void:
-	if int(_rv.get("hud_stamp_for", -1)) == i:
-		return
-	_rv["hud_stamp_for"] = i
-	var box: Control = _rv["hud_stamp_box"]
-	for ch in box.get_children():
-		box.remove_child(ch)
-		ch.queue_free()
-	var card: Dictionary = (_rv["cards"] as Array)[i]
-	var rarity:= str(card["rarity"])
-	var stamp: Control
-	if rarity == "legendaire":
-		var l: Label = _centered(_rarity_label(rarity).to_upper(), 30, Color("ffd36b"), true)
-		l.add_theme_font_override("font", _stamp_font())
-		l.add_theme_color_override("font_outline_color", Color("6b3a00"))
-		l.add_theme_constant_override("outline_size", _hud.i(6))
-		stamp = l
-	else:
-		stamp = _hud.pill(_rarity_label(rarity), _rarity_color(rarity), 15, true)
-	stamp.name = "Rarity"
-	box.add_child(stamp)
-	var item: Dictionary = card["item"]
-	var dup:= bool(card["dup"])
-	var line: Label = _rv["hud_won_line"]
-	line.text = _t_("novashop.reveal_dupe", "Already in your collection") if dup else _t_("novashop.reveal_title", "You got")
-	line.add_theme_color_override("font_color", DIM if dup else _rarity_color(rarity).lightened(0.25))
-	(_rv["hud_won_title"] as Label).text = _item_title(item)
+	RevealHudScript.set_stamp(self, i)
 
 func _pose_reveal(reduced: bool) -> float:
 	var now:= _now()
@@ -3623,62 +2243,13 @@ func _pose_legend(i: int, lt: float, reduced: bool, clock: float) -> float:
 	return light
 
 func _fan_slot(i: int, n: int) -> Dictionary:
-	var W:= size.x
-	var H:= size.y
-	var D: float = _layout["D"]
-	var off:= float(i) - (n - 1) * 0.5
-	var h:= 0.0
-	var step:= 0.0
-	var cy:= 0.0
-	if phone_layout:
-		h = minf(W * (0.37 if n >= 5 else 0.44), H * 0.3)
-		step = W * (0.142 if n >= 5 else 0.2)
-		cy = H * 0.4
-	else:
-		h = H * (0.4 if n >= 5 else 0.46)
-		step = minf(H * (0.235 if n >= 5 else 0.33), (W * 0.86 - h * CardScript.W) / maxf(1.0, n - 1.0))
-		cy = H * 0.44
-	var unit: float = _stage.px_per_unit(D)
-	var p: Vector3 = _stage.at(Vector2(W * 0.5 + off * step, cy + off * off * h * 0.03), D + absf(off) * 0.02)
-	var rotz:= - off * (0.11 if phone_layout else 0.08)
-	return {"pos": p, "rotz": rotz, "scale": h / unit}
+	return LayoutScript.fan_slot(self, i, n)
 
 func _phone_grid() -> Dictionary:
-	var W:= size.x
-	var H:= size.y
-	var gap:= _s(14)
-	var label:= _s(58)
-	var top:= _s(96) + _s(70)
-	var bottom:= H - _s(40) - _s(64) - _s(36)
-	var w_max:= (W - _s(32) - gap * 2.0) / 3.0
-	var h:= minf(w_max / CardScript.W, (bottom - top - label * 2.0 - gap * 2.0) / 2.0)
-	var rows_h:= (h + label) * 2.0 + gap
-
-	var head:= _s(70)
-	var tail:= _s(28) + _s(64)
-	var block:= head + rows_h + tail
-	var y0:= maxf(_s(40), (H - block) * 0.5) + head
-	return {"h": h, "w": h * CardScript.W, "gap": gap, "label": label, "y0": y0, "end": y0 + rows_h}
+	return LayoutScript.phone_grid(self)
 
 func _grid_slot(i: int, n: int) -> Dictionary:
-	var W:= size.x
-	var H:= size.y
-	var D: float = _layout["D"]
-	var unit: float = _stage.px_per_unit(D)
-	if phone_layout:
-		var g:= _phone_grid()
-		var h: float = g["h"]
-		var step: float = float(g["w"]) + float(g["gap"])
-		var row:= 0 if (n < 5 or i < 3) else 1
-		var col:= float(i) - 1.0 if row == 0 else (float(i) - 3.5)
-		var cy: float = float(g["y0"]) + h * 0.5 + row * (h + float(g["label"]) + float(g["gap"]))
-		if n < 5:
-			cy = float(g["y0"]) + h * 0.5 + (h + float(g["label"])) * 0.5
-		return {"pos": _stage.at(Vector2(W * 0.5 + col * step, cy), D), "rotz": 0.0, "scale": h / unit}
-	var hd:= H * (0.36 if n >= 5 else 0.42)
-	var step2:= minf(hd * CardScript.W * 1.3, (W * 0.9 - hd * CardScript.W) / maxf(1.0, n - 1.0))
-	var x:= W * 0.5 + (float(i) - (n - 1) * 0.5) * step2
-	return {"pos": _stage.at(Vector2(x, H * 0.43), D), "rotz": 0.0, "scale": hd / unit}
+	return LayoutScript.grid_slot(self, i, n)
 
 func _pose_lot(now: float, reduced: bool, clock: float) -> void:
 	var n: int = _rv["n"]
@@ -3793,57 +2364,7 @@ func _pose_lot(now: float, reduced: bool, clock: float) -> void:
 	_alpha(end, _seg(now, grid_t0 + 0.85, grid_t0 + 1.25) if grid_t0 >= 0.0 else 0.0)
 
 func _open_sell_confirm(item_id: String, chars: Array = []) -> void:
-	_close_overlay()
-	if shop == null:
-		return
-	var count:= shop.dupes_of(item_id) if not item_id.is_empty() else shop.duplicates_of(chars)
-	var value:= count * shop.sell_price
-	_overlay = _make_scrim()
-	_overlay.name = "SellConfirm"
-	_overlay.set_meta("item_id", item_id)
-	var width:= _s(380.0)
-	var sheet:= _make_sheet(_overlay, width)
-	var column:= UiKit.column(sheet, _i(10), true)
-	var title_text:= _t_("novashop.sell_one_title", "Sell the duplicate of “%s”?") % _item_title(shop.item(item_id)) if not item_id.is_empty()\
-	else _t_("novashop.sell_title", "Sell your duplicates?")
-	var title:= UiKit.wrapped_label(title_text, _i(20), INK)
-	title.add_theme_font_override("font", HudScript.bold_font(700))
-	column.add_child(title)
-	var body:= UiKit.wrapped_label(_t_("novashop.sell_body", "You keep one copy of every picture. %d duplicate(s) go for %s NovaCoins (%s each).") % [count, NovaCoinServiceScript.format_amount(value), NovaCoinServiceScript.format_amount(shop.sell_price)], _i(13), DIM)
-	column.add_child(body)
-	var gain_row:= UiKit.row(column, _i(6))
-	gain_row.add_child(NovaCoinGlyphScript.create(_s(20.0)))
-	var gain:= Label.new()
-	NovaCoinBadgeScript.style_gold(gain, _i(16), _i(2))
-	gain.name = "Gain"
-	gain.text = "+" + NovaCoinServiceScript.format_amount(value)
-	gain_row.add_child(gain)
-	var result:= UiKit.wrapped_label("", _i(14), BAD)
-	result.name = "Result"
-	result.visible = false
-	column.add_child(result)
-	for label in [title, body, result]:
-		(label as Control).size = Vector2(width - _s(36.0), 0.0)
-	var buttons:= UiKit.row(column, _i(8))
-	var cancel:= _button_secondary(_t_("novashop.confirm_no", "Cancel"), 14)
-	cancel.name = "Cancel"
-	cancel.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	cancel.pressed.connect(_close_overlay)
-	buttons.add_child(cancel)
-	var confirm:= _button_primary(_t_("novashop.sell_yes", "Sell"), "", 14)
-	confirm.name = "SellButton"
-	confirm.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	_set_primary(confirm, _t_("novashop.sell_yes", "Sell"), "", GOOD)
-	confirm.disabled = count <= 0
-	confirm.pressed.connect( func() -> void:
-		_set_primary(confirm, _t_("novashop.selling", "Selling…"), "", GOOD)
-		confirm.disabled = true
-		cancel.disabled = true
-		if item_id.is_empty() and not chars.is_empty():
-			shop.sell_duplicates_of(chars)
-		else:
-			shop.sell_duplicates(item_id))
-	buttons.add_child(confirm)
+	OverlaysScript.open_sell_confirm(self, item_id, chars)
 
 func _on_sale_finished(ok: bool, message: String, _amount: int) -> void:
 	var sheet:= _overlay if _overlay != null and is_instance_valid(_overlay) and _overlay.name == "SellConfirm" else null
@@ -3877,93 +2398,13 @@ func _on_sale_finished(ok: bool, message: String, _amount: int) -> void:
 		_set_secondary_text(cancel, _t_("novashop.close", "Close"))
 
 func _open_viewer(item: Dictionary) -> void:
-	if not phone_layout and bool(item.get("owned", false)) and external_card_opener.is_valid()\
-	and bool(external_card_opener.call(str(item.get("id", "")))): return
-	_close_overlay()
-	var item_id:= str(item.get("id", ""))
-	_viewer = _make_scrim(0.94)
-	_viewer.name = "Viewer"
-	_viewer.set_meta("item_id", item_id)
-	_overlay = _viewer
-	var shown:= TextureRect.new()
-	shown.name = "Shown"
-	shown.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-	shown.offset_left = _s(16.0)
-	shown.offset_top = _s(16.0)
-	shown.offset_right = - _s(16.0)
-	shown.offset_bottom = - _s(64.0)
-	shown.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
-	shown.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
-	shown.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	shown.texture = shop.texture_for(item_id) if shop != null else null
-	_viewer.add_child(shown)
-	var wait:= UiKit.plain_label(_t_("novashop.downloading", "Downloading…"), _i(15), DIM)
-	wait.name = "Wait"
-	wait.set_anchors_preset(Control.PRESET_CENTER)
-	wait.grow_horizontal = Control.GROW_DIRECTION_BOTH
-	wait.grow_vertical = Control.GROW_DIRECTION_BOTH
-	wait.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	wait.visible = shown.texture == null
-	_viewer.add_child(wait)
-	var caption:= HBoxContainer.new()
-	caption.name = "Caption"
-	caption.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	caption.alignment = BoxContainer.ALIGNMENT_CENTER
-	caption.add_theme_constant_override("separation", _i(10))
-	caption.set_anchors_preset(Control.PRESET_BOTTOM_WIDE)
-	caption.offset_top = - _s(52.0)
-	caption.offset_bottom = - _s(14.0)
-	_viewer.add_child(caption)
-	caption.add_child(_rarity_pill(str(item.get("rarity", "commune"))))
-	var title:= UiKit.plain_label(_item_title(item), _i(17), INK)
-	title.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	title.size_flags_vertical = Control.SIZE_SHRINK_CENTER
-	caption.add_child(title)
-	var dupes:= shop.dupes_of(item_id) if shop != null else 0
-	if dupes > 0 and shop.sell_price > 0 and _is_linked():
-		caption.add_child(_copies_pill(dupes + 1))
-		var sell:= _button_secondary(_t_("novashop.sell_one", "Sell · +%s NC") % NovaCoinServiceScript.format_amount(dupes * shop.sell_price), 13, Color(GOOD, 0.6))
-		sell.name = "SellOne"
-		sell.size_flags_vertical = Control.SIZE_SHRINK_CENTER
-		sell.pressed.connect( func() -> void: _open_sell_confirm(item_id))
-		caption.add_child(sell)
+	OverlaysScript.open_viewer(self, item)
 
 func _make_scrim(alpha: float = 0.62) -> Control:
-	var scrim:= Button.new()
-	scrim.flat = false
-	scrim.focus_mode = Control.FOCUS_NONE
-	scrim.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-	var face:= StyleBoxFlat.new()
-	face.bg_color = Color(0.02, 0.01, 0.05, alpha)
-	for state in ["normal", "hover", "pressed", "focus"]:
-		scrim.add_theme_stylebox_override(state, face)
-	scrim.pressed.connect(_close_overlay)
-	add_child(scrim)
-	return scrim
+	return OverlaysScript.make_scrim(self, alpha)
 
 func _make_sheet(host: Control, width: float) -> PanelContainer:
-	var sheet:= PanelContainer.new()
-	sheet.name = "Sheet"
-	sheet.mouse_filter = Control.MOUSE_FILTER_STOP
-	sheet.custom_minimum_size = Vector2(width, 0.0)
-	var face:= StyleBoxFlat.new()
-	face.bg_color = Color(0.075, 0.05, 0.14, 0.96)
-	face.set_corner_radius_all(_i(22))
-	face.set_border_width_all(1)
-	face.border_color = Color(1.0, 1.0, 1.0, 0.12)
-	face.set_content_margin_all(_s(18.0))
-	face.shadow_color = Color(0.0, 0.0, 0.0, 0.5)
-	face.shadow_size = _i(24)
-	face.anti_aliasing = true
-	sheet.add_theme_stylebox_override("panel", face)
-	sheet.set_anchors_preset(Control.PRESET_CENTER)
-	sheet.grow_horizontal = Control.GROW_DIRECTION_BOTH
-	sheet.grow_vertical = Control.GROW_DIRECTION_BOTH
-	host.add_child(sheet)
-	return sheet
+	return OverlaysScript.make_sheet(self, host, width)
 
 func _close_overlay() -> void:
-	if _overlay != null and is_instance_valid(_overlay):
-		_overlay.queue_free()
-	_overlay = null
-	_viewer = null
+	OverlaysScript.close_overlay(self)
