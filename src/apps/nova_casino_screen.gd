@@ -9,6 +9,7 @@ const NovaCoinServiceScript = preload("res://src/services/nova_coin.gd")
 const RouletteWheelScript = preload("res://src/ui/roulette_wheel.gd")
 const BlackjackTableScript = preload("res://src/apps/blackjack_table.gd")
 const CasinoBannerScript = preload("res://src/ui/casino_banner.gd")
+const NovaCasinoUi = preload("res://src/apps/nova_casino_screen_parts/nova_casino_ui.gd")
 
 const BANNER_ROOT:= "res://assets/ui/casino/"
 
@@ -213,237 +214,13 @@ func _balance() -> int:
 		return coin.balance
 	return casino.balance if casino != null else -1
 
-func _build() -> void:
-	if _built:
-		return
-	_built = true
-	_scale_step = roundi(_ui() * 10.0)
-	_stacked = phone_layout or size.x < _s(820.0)
-	if not resized.is_connected(_relayout): resized.connect(_relayout)
-	var background:= ColorRect.new()
-	background.color = BG
-	background.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-	background.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	add_child(background)
+func _build() -> void: NovaCasinoUi.build(self)
 
-	var page:= UiKit.pad_all(self, _i(16))
-	page.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-	var column:= UiKit.column(page, _i(12), true)
+func _make_lobby() -> Control: return NovaCasinoUi.make_lobby(self)
 
-	var header:= UiKit.row(column, _i(10))
+func _fit_banners() -> void: NovaCasinoUi.fit_banners(self)
 
-	_back_button = UiKit.sized_button("‹", Vector2(_s(38.0), _s(38.0)), _i(24))
-	_back_button.name = "BackToLobby"
-	_back_button.focus_mode = Control.FOCUS_NONE
-	_back_button.tooltip_text = _t("casino.back", "Back to game selection")
-	_back_button.pressed.connect(_select_game.bind("menu"))
-	_back_button.size_flags_vertical = Control.SIZE_SHRINK_CENTER
-	header.add_child(_back_button)
-	_title_label = UiKit.plain_label(_t("casino.title", "NovaCasino"), _i(22), INK)
-	_title_label.name = "CasinoTitle"
-	_title_label.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	_title_label.size_flags_vertical = Control.SIZE_SHRINK_CENTER
-	header.add_child(_title_label)
-	header.add_child(NovaCoinGlyphScript.create(_s(22.0)))
-	_balance_label = Label.new()
-	_balance_label.name = "Amount"
-	NovaCoinBadgeScript.style_gold(_balance_label, _i(18), _i(2))
-	_balance_label.size_flags_vertical = Control.SIZE_SHRINK_CENTER
-	header.add_child(_balance_label)
-	_link_button = UiKit.sized_button(_t("casino.link", "Link my NovaCoins"), Vector2(0.0, _s(34.0)), _i(14))
-	_link_button.name = "LinkButton"
-	_link_button.pressed.connect(_open_link_panel)
-	header.add_child(_link_button)
-
-	_status = UiKit.wrapped_label("", _i(14), FAINT)
-	_status.name = "Status"
-	_status.visible = false
-	column.add_child(_status)
-
-	var games:= Control.new()
-	games.name = "Games"
-	games.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	games.size_flags_vertical = Control.SIZE_EXPAND_FILL
-	games.clip_contents = true
-	column.add_child(games)
-	_games_box = games
-
-	_lobby_view = _make_lobby()
-	games.add_child(_lobby_view)
-
-	_roulette_view = VBoxContainer.new()
-	_roulette_view.name = "RouletteView"
-	_roulette_view.add_theme_constant_override("separation", _i(12))
-	_roulette_view.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-	games.add_child(_roulette_view)
-
-	var scroll:= UiKit.scroll(_roulette_view)
-	_scroll = scroll
-	scroll.size_flags_vertical = Control.SIZE_EXPAND_FILL
-	scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
-	var body:= UiKit.column(scroll, _i(14), true)
-
-	var layout: BoxContainer = VBoxContainer.new() if _stacked else HBoxContainer.new()
-	layout.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	layout.add_theme_constant_override("separation", _i(24))
-	body.add_child(layout)
-	var stage:= UiKit.column(layout, _i(14), true)
-	stage.size_flags_stretch_ratio = 1.05
-
-	if not _stacked:
-		stage.size_flags_vertical = Control.SIZE_SHRINK_CENTER
-	var table:= UiKit.column(null, _i(14), true)
-
-	_wheel = Control.new()
-	_wheel.name = "Wheel"
-	_wheel.custom_minimum_size = Vector2(0.0, minf(size.x - _s(40.0), _s(460.0)) if _stacked else _s(400.0))
-	_wheel.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	stage.add_child(_wheel)
-	var face:= RouletteWheelScript.new()
-	face.name = "Face"
-	face.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-	face.shown_number = _shown_number
-	if _shown_number >= 0:
-		face.angle = - float(face.POCKETS.find(_shown_number)) * TAU / face.POCKETS.size()
-		face.ball_radius = 0.72
-	_wheel.add_child(face)
-
-	_result = UiKit.wrapped_label(_t("casino.idle", "Place your chips, then spin the wheel."), _i(15), DIM)
-	_result.name = "Result"
-	_result.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	stage.add_child(_result)
-
-	_history_row = UiKit.flow(stage, _i(6), _i(6))
-	_history_row.name = "History"
-
-	layout.add_child(table)
-	var chips_row:= UiKit.row(table, _i(8))
-	chips_row.name = "Chips"
-	chips_row.add_child(UiKit.plain_label(_t("casino.chip", "Chip"), _i(13), FAINT))
-	for value in CHIPS:
-		var chip:= UiKit.sized_button(NovaCoinServiceScript.format_amount(value), Vector2(_s(66.0), _s(44.0)), _i(15))
-		chip.name = "Chip_%d" % value
-		chip.pressed.connect( func() -> void:
-			_chip = value
-			_refresh_board())
-		_chip_buttons[value] = chip
-		chips_row.add_child(chip)
-
-	table.add_child(_make_board())
-
-	var footer: BoxContainer = VBoxContainer.new() if _stacked else HBoxContainer.new()
-	footer.add_theme_constant_override("separation", _i(10))
-	_roulette_view.add_child(footer)
-	_stake_label = UiKit.plain_label("", _i(15), GOLD)
-	_stake_label.name = "Stake"
-	_stake_label.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	_stake_label.size_flags_vertical = Control.SIZE_SHRINK_CENTER
-	footer.add_child(_stake_label)
-	_clear_button = UiKit.sized_button(_t("casino.clear", "Clear"), Vector2(_s(110.0), _s(40.0)), _i(14))
-	_clear_button.name = "ClearButton"
-	_clear_button.pressed.connect( func() -> void:
-		_bets.clear()
-		_refresh_board())
-	var actions:= UiKit.row(footer, _i(10))
-	_clear_button.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	actions.add_child(_clear_button)
-	_spin_button = UiKit.sized_button(_t("casino.spin", "Spin the wheel"), Vector2(_s(190.0), _s(40.0)), _i(15))
-	_spin_button.name = "SpinButton"
-	_spin_button.pressed.connect(_on_spin_pressed)
-	_spin_button.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	actions.add_child(_spin_button)
-
-	_blackjack_scroll = UiKit.scroll(games)
-	_blackjack_scroll.name = "BlackjackScroll"
-	_blackjack_scroll.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	_blackjack_scroll.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-	_blackjack_view = BlackjackTableScript.new()
-	_blackjack_view.name = "BlackjackView"
-	_blackjack_view.ui_scale = _ui()
-	_blackjack_view.stacked = _stacked
-	_blackjack_view.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	_blackjack_view.size_flags_vertical = Control.SIZE_EXPAND_FILL
-	_blackjack_scroll.add_child(_blackjack_view)
-	_blackjack_view.setup(blackjack, coin)
-
-	_show_view(_game, false)
-	_refresh_board()
-
-func _make_lobby() -> Control:
-
-	var view:= MarginContainer.new()
-	view.name = "LobbyView"
-	for side in ["margin_left", "margin_right", "margin_top", "margin_bottom"]:
-		view.add_theme_constant_override(side, _i(24))
-	view.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-	var column:= VBoxContainer.new()
-
-	column.add_theme_constant_override("separation", _i(26))
-
-	column.alignment = BoxContainer.ALIGNMENT_CENTER
-	view.add_child(column)
-	_lobby_column = column
-	_banner_cards.clear()
-	column.resized.connect(_fit_banners)
-
-	var pitch:= UiKit.wrapped_label(_t("casino.pick", "Pick your table. The NovaCoins are the same on both."), _i(14), DIM)
-	pitch.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	column.add_child(pitch)
-
-	for raw in GAMES:
-		var entry: Dictionary = raw
-		var id:= str(entry["id"])
-		var card: CasinoBanner = CasinoBannerScript.new()
-		card.name = "Banner_" + id
-		card.banner = load(BANNER_ROOT + str(entry["banner"]))
-		card.title = _t(str(entry["key"]), str(entry["fallback"]))
-		card.subtitle = _t(str(entry["sub"]), str(entry["sub_fallback"]))
-		card.accent = Color(str(entry["tint"]))
-		card.page = BG
-		card.ui_scale = _ui()
-		card.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-		card.size_flags_vertical = Control.SIZE_EXPAND_FILL
-		card.custom_minimum_size.y = _s(140.0)
-		card.pressed.connect(_select_game.bind(id))
-
-		card.size_flags_vertical = Control.SIZE_SHRINK_CENTER
-		column.add_child(card)
-		card.build()
-		_banner_cards.append(card)
-	return view
-
-func _fit_banners() -> void:
-	if _lobby_column == null or not is_instance_valid(_lobby_column):
-		return
-	# Fit against the games area, never against the column's own rect: sizing the
-	# banners from the column makes its minimum height feed back into the room.
-	var room:= _lobby_column.size
-	var pad:= _s(24.0)
-	if _games_box != null and is_instance_valid(_games_box):
-		room = _games_box.size
-		if _lobby_view != null and is_instance_valid(_lobby_view):
-			pad = float(_lobby_view.get_theme_constant("margin_left"))
-	var width:= room.x - pad * 2.0
-	if width <= 1.0:
-		return
-	var gap:= float(_lobby_column.get_theme_constant("separation"))
-	var reserved:= gap * float(maxi(_lobby_column.get_child_count() - 1, 0))
-	for child in _lobby_column.get_children():
-		if child is CasinoBanner:
-			continue
-		reserved += child.get_combined_minimum_size().y
-	var rows:= maxi(_banner_cards.size(), 1)
-	var usable:= maxf(room.y - pad * 2.0 - reserved, _s(120.0) * float(rows))
-	var height:= minf(width / BANNER_RATIO, usable / float(rows))
-	for card in _banner_cards:
-		if is_instance_valid(card):
-			card.custom_minimum_size.y = height
-
-func _view_of(id: String) -> Control:
-	match id:
-		"roulette": return _roulette_view
-		"blackjack": return _blackjack_scroll if _blackjack_scroll != null and is_instance_valid(_blackjack_scroll) else _blackjack_view
-	return _lobby_view
+func _view_of(id: String) -> Control: return NovaCasinoUi.view_of(self, id)
 
 func _select_game(id: String) -> void:
 	if _game == id or _switching or not _built:
@@ -496,66 +273,13 @@ func _show_view(id: String, animate: bool) -> void:
 		_refresh_actions())
 
 func _refresh_header() -> void:
-	if _title_label == null:
-		return
-	var name:= _t("casino.title", "NovaCasino")
-	for raw in GAMES:
-		var entry: Dictionary = raw
-		if str(entry["id"]) == _game:
-			name = _t(str(entry["key"]), str(entry["fallback"]))
-	_title_label.text = name
-	if _back_button != null:
-		_back_button.visible = _game != "menu"
-		_style_pill(_back_button, GOLD, false, _s(12.0))
+	NovaCasinoUi.refresh_header(self)
 
-func _make_board() -> Control:
-	var holder:= UiKit.column(null, _i(8), true)
-	var columns:= 6
+func _make_board() -> Control: return NovaCasinoUi.make_board(self)
 
-	var zero:= _make_cell("straight", 0, "0", GREEN)
-	zero.custom_minimum_size = Vector2(0.0, _s(40.0))
-	holder.add_child(zero)
+func _make_cell(kind: String, value: int, text: String, tint: Color) -> Control: return NovaCasinoUi.make_cell(self, kind, value, text, tint)
 
-	var numbers:= UiKit.grid(holder, columns, _i(4), _i(4))
-	numbers.name = "Numbers"
-	for n in range(1, 37):
-		numbers.add_child(_make_cell("straight", n, str(n), RED if _red(n) else BLACK))
-
-	var groups:= UiKit.grid(holder, 3, _i(4), _i(4))
-	groups.name = "Groups"
-	for v in [1, 2, 3]:
-		groups.add_child(_make_cell("dozen", v, _t("casino.bet_dozen_%d" % v, ["1–12", "13–24", "25–36"][v - 1]), FELT))
-	for v in [1, 2, 3]:
-		groups.add_child(_make_cell("column", v, _t("casino.bet_column", "Column %d") % v, FELT))
-
-	var outside:= UiKit.grid(holder, 3, _i(4), _i(4))
-	outside.name = "Outside"
-	for entry in OUTSIDE:
-		var kind:= str(entry["type"])
-		var tint:= FELT
-		if kind == "red":
-			tint = RED
-		elif kind == "black":
-			tint = BLACK
-		outside.add_child(_make_cell(kind, -1, _t(str(entry["key"]), str(entry["fallback"])), tint))
-	return holder
-
-func _make_cell(kind: String, value: int, text: String, tint: Color) -> Control:
-	var key:= kind if value < 0 else "%s:%d" % [kind, value]
-	var button:= UiKit.sized_button(text, Vector2(0.0, _s(46.0)), _i(16), Control.SIZE_EXPAND_FILL)
-	button.clip_text = true
-	button.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
-	button.name = "Cell_" + key.replace(":", "_")
-	button.set_meta("key", key)
-	button.set_meta("tint", tint)
-	button.pressed.connect( func() -> void: _place(kind, value))
-	_cells[key] = button
-	return button
-
-func _red(n: int) -> bool:
-	if casino != null and not casino.red.is_empty():
-		return casino.is_red(n)
-	return [1, 3, 5, 7, 9, 12, 14, 16, 18, 19, 21, 23, 25, 27, 30, 32, 34, 36].has(n)
+func _red(n: int) -> bool: return NovaCasinoUi.is_red(self, n)
 
 func _place(kind: String, value: int) -> void:
 	if casino == null or casino.spinning or _presenting:
@@ -576,21 +300,9 @@ func _place(kind: String, value: int) -> void:
 	_bets[key] = already + _chip
 	_refresh_board()
 
-func _stake() -> int:
-	var total:= 0
-	for key in _bets:
-		total += int(_bets[key])
-	return total
+func _stake() -> int: return NovaCasinoUi.stake(self)
 
-func _bet_list() -> Array:
-	var out: Array = []
-	for key in _bets:
-		var parts:= str(key).split(":")
-		var bet:= {"type": parts[0], "amount": int(_bets[key])}
-		if parts.size() > 1:
-			bet["value"] = int(parts[1])
-		out.append(bet)
-	return out
+func _bet_list() -> Array: return NovaCasinoUi.bet_list(self)
 
 func _refresh_balance() -> void:
 	if _balance_label == null:
@@ -657,26 +369,7 @@ func _refresh_actions() -> void:
 		elif not linked:
 			_status.text = _t("casino.link_hint", "Link your NovaCoins to play.")
 
-func _refresh_history() -> void:
-	if _history_row == null or casino == null or _presenting:
-		return
-	UiKit.clear(_history_row)
-	if casino.history.is_empty():
-		return
-	_history_row.add_child(UiKit.plain_label(_t("casino.last", "Recent numbers"), _i(12), FAINT))
-	for entry in casino.history:
-		var n:= int((entry as Dictionary).get("number", -1))
-		if n < 0:
-			continue
-		var pill:= UiKit.plain_label(" %d " % n, _i(12), INK)
-		var box:= PanelContainer.new()
-		var style:= StyleBoxFlat.new()
-		style.bg_color = GREEN if n == 0 else (RED if _red(n) else BLACK)
-		style.set_corner_radius_all(_i(8))
-		style.set_content_margin_all(_s(3.0))
-		box.add_theme_stylebox_override("panel", style)
-		box.add_child(pill)
-		_history_row.add_child(box)
+func _refresh_history() -> void: NovaCasinoUi.refresh_history(self)
 
 func _say(message: String, color: Color) -> void:
 	if _result == null:
@@ -746,43 +439,8 @@ func _animate_spin() -> void:
 	_refresh_board()
 
 func _open_link_panel() -> void:
+	NovaCasinoUi.open_link_panel(self)
 
-	_say(_t("casino.link_where", "Your NovaCoin balance is the same here and in the shop."), DIM)
+func _style_pill(button: Button, tint: Color, filled: bool, radius: float) -> void: NovaCasinoUi.style_pill(self, button, tint, filled, radius)
 
-func _style_pill(button: Button, tint: Color, filled: bool, radius: float) -> void:
-	var normal:= StyleBoxFlat.new()
-	normal.bg_color = tint if filled else Color(tint, 0.16)
-	normal.set_corner_radius_all(int(radius))
-	normal.set_border_width_all(maxi(_i(1), 1))
-	normal.border_color = Color(tint, 0.75)
-	normal.content_margin_left = _s(12.0)
-	normal.content_margin_right = _s(12.0)
-	normal.content_margin_top = _s(6.0)
-	normal.content_margin_bottom = _s(6.0)
-	for state in ["normal", "hover", "pressed", "focus", "disabled"]:
-		button.add_theme_stylebox_override(state, normal)
-	var ink:= BG if filled else tint
-	for state in ["font_color", "font_hover_color", "font_pressed_color", "font_focus_color"]:
-		button.add_theme_color_override(state, ink)
-	button.add_theme_color_override("font_disabled_color", Color(ink, 0.55))
-
-func _style_cell(button: Button, tint: Color, posed: int) -> void:
-	var style:= StyleBoxFlat.new()
-	style.bg_color = tint
-	style.set_corner_radius_all(_i(8))
-	style.set_border_width_all(maxi(_i(2), 1) if posed > 0 else 1)
-	style.border_color = GOLD if posed > 0 else Color(1.0, 1.0, 1.0, 0.14)
-	style.content_margin_left = _s(4.0)
-	style.content_margin_right = _s(4.0)
-	style.content_margin_top = _s(4.0)
-	style.content_margin_bottom = _s(4.0)
-	for state in ["normal", "hover", "pressed", "focus", "disabled"]:
-		button.add_theme_stylebox_override(state, style)
-	for state in ["font_color", "font_hover_color", "font_pressed_color", "font_focus_color"]:
-		button.add_theme_color_override(state, GOLD if posed > 0 else INK)
-
-	var base:= str(button.get_meta("label", ""))
-	if base.is_empty():
-		base = button.text.split("\n")[0]
-		button.set_meta("label", base)
-	button.text = base if posed <= 0 else "%s\n%s" % [base, NovaCoinServiceScript.format_amount(posed)]
+func _style_cell(button: Button, tint: Color, posed: int) -> void: NovaCasinoUi.style_cell(self, button, tint, posed)

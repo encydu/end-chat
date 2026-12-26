@@ -8,6 +8,8 @@ const TextureProvider = preload("res://src/services/texture_provider.gd")
 const DragScrollScript = preload("res://src/ui/drag_scroll.gd")
 const ContentAudienceScript = preload("res://src/services/content_audience.gd")
 
+const Cards = preload("res://src/ui/views/gallery_view_parts/gallery_cards.gd")
+
 const BG:= Color("0e0a17")
 const SURFACE:= Color("1a1330")
 const SURFACE_HOVER:= Color("241a42")
@@ -213,51 +215,10 @@ func _build() -> void:
 	empty_label.add_theme_color_override("font_color", MUTED)
 
 func _build_loading(host: Control) -> void:
-	_loading = PanelContainer.new()
-	_loading.name = "Loading"
-	_loading.visible = false
-	_loading.mouse_filter = Control.MOUSE_FILTER_STOP
-	_loading.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-	_loading.add_theme_stylebox_override("panel", _panel(Color(BG, 0.92), 0.0))
-	host.add_child(_loading)
-	var center:= CenterContainer.new()
-	_loading.add_child(center)
-	var box:= VBoxContainer.new()
-	box.alignment = BoxContainer.ALIGNMENT_CENTER
-	box.add_theme_constant_override("separation", _i(14))
-	center.add_child(box)
-	_loading_spinner = Control.new()
-	_loading_spinner.name = "Spinner"
-	_loading_spinner.custom_minimum_size = Vector2(_s(44), _s(44))
-	_loading_spinner.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
-	_loading_spinner.draw.connect(_draw_spinner)
-	box.add_child(_loading_spinner)
-	var title:= Label.new()
-	title.text = _t("gallery.loading", "Loading the gallery…")
-	title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	title.add_theme_font_size_override("font_size", _i(16))
-	title.add_theme_color_override("font_color", INK)
-	box.add_child(title)
-	_loading_label = Label.new()
-	_loading_label.name = "LoadingCount"
-	_loading_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	_loading_label.add_theme_font_size_override("font_size", _i(13))
-	_loading_label.add_theme_color_override("font_color", MUTED)
-	box.add_child(_loading_label)
-	_loading_bar = ProgressBar.new()
-	_loading_bar.name = "LoadingBar"
-	_loading_bar.show_percentage = false
-	_loading_bar.custom_minimum_size = Vector2(_s(220), _s(6))
-	_loading_bar.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
-	_loading_bar.add_theme_stylebox_override("background", _panel(LINE, _s(3)))
-	_loading_bar.add_theme_stylebox_override("fill", _panel(ACCENT_BRIGHT, _s(3)))
-	box.add_child(_loading_bar)
+	Cards.build_loading(self, host)
 
 func _draw_spinner() -> void:
-	var c:= _loading_spinner.size * 0.5
-	var r:= minf(c.x, c.y) - _s(3)
-	_loading_spinner.draw_arc(c, r, 0.0, TAU, 48, Color(LINE, 0.9), _s(4), true)
-	_loading_spinner.draw_arc(c, r, _loading_angle, _loading_angle + TAU * 0.28, 24, ACCENT_BRIGHT, _s(4), true)
+	Cards.draw_spinner(self)
 
 func _process(delta: float) -> void:
 	if _loading != null and _loading.visible and _loading_spinner != null:
@@ -265,12 +226,7 @@ func _process(delta: float) -> void:
 		_loading_spinner.queue_redraw()
 
 func _show_loading(done: int, total: int) -> void:
-	if _loading == null or not is_instance_valid(_loading):
-		return
-	_loading.visible = done < total
-	_loading_bar.max_value = maxf(float(total), 1.0)
-	_loading_bar.value = float(done)
-	_loading_label.text = _t("gallery.loading_count", "%d / %d pictures") % [done, total]
+	Cards.show_loading(self, done, total)
 
 func is_loading() -> bool:
 	return _loading != null and is_instance_valid(_loading) and _loading.visible
@@ -379,150 +335,13 @@ func _filtered_items() -> Array:
 	return result
 
 func _add_media_card(media_id: String, viewer_items: Array) -> void:
-	var unlocked:= engine.unlocked_media.has(media_id)
-	var record:= engine.repository.get_media(media_id)
-	if phone_layout:
-		_add_phone_tile(media_id, viewer_items, unlocked, record)
-		return
-	var card:= PanelContainer.new()
-	card.custom_minimum_size = Vector2(_s(230), _s(285))
-	card.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	card.add_theme_stylebox_override("panel", _panel(SURFACE if unlocked else LOCKED, _s(18), LINE))
-	grid.add_child(card)
-
-	var box:= VBoxContainer.new()
-	box.add_theme_constant_override("separation", _i(10))
-	card.add_child(box)
-
-	var frame:= Control.new()
-	frame.custom_minimum_size = Vector2(0, _s(205))
-	frame.clip_contents = true
-	box.add_child(frame)
-
-	if unlocked:
-		var image_button:= TextureButton.new()
-		image_button.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-		image_button.ignore_texture_size = true
-		image_button.stretch_mode = TextureButton.STRETCH_KEEP_ASPECT_CENTERED
-		var path:= str(record.get("path", ""))
-		if ResourceLoader.exists(path):
-			image_button.texture_normal = TextureProvider.media_texture(record)
-		image_button.pressed.connect(_open_viewer.bind(media_id, viewer_items))
-		frame.add_child(image_button)
-		var seal:= _content_seal(record)
-		if seal != null:
-			frame.add_child(seal)
-	else:
-		_build_locked_preview(frame, record)
-	var tag:= _tier_tag(media_id)
-	if tag != null:
-		frame.add_child(tag)
-
-	var footer:= HBoxContainer.new()
-	box.add_child(footer)
-	var labels:= VBoxContainer.new()
-	labels.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	labels.add_theme_constant_override("separation", _i(2))
-	footer.add_child(labels)
-	var title:= Label.new()
-	title.text = TextCatalog.content_field(record, "title", media_id) if unlocked else _t("gallery.locked", "Locked photo")
-	title.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
-	title.add_theme_font_size_override("font_size", _i(16))
-	title.add_theme_color_override("font_color", INK if unlocked else MUTED)
-	labels.add_child(title)
-	var caption:= Label.new()
-	var fresh:= unlocked and not engine.viewed_media.has(media_id)
-	caption.text = _library_of(media_id) + (("  ·  " + _t("gallery.new", "New")) if fresh else "")
-	caption.add_theme_font_size_override("font_size", _i(13))
-	caption.add_theme_color_override("font_color", ACCENT_BRIGHT if fresh else MUTED)
-	labels.add_child(caption)
-
-	if unlocked:
-		var favorite:= Button.new()
-		favorite.name = "FavoriteStar"
-		favorite.focus_mode = Control.FOCUS_NONE
-		favorite.custom_minimum_size = Vector2(_s(44), _s(44))
-		favorite.add_theme_font_size_override("font_size", _i(18))
-		favorite.add_theme_color_override("font_hover_color", GOLD)
-		favorite.add_theme_stylebox_override("normal", StyleBoxEmpty.new())
-		favorite.add_theme_stylebox_override("hover", _panel(SURFACE_HOVER, _s(12)))
-		favorite.add_theme_stylebox_override("pressed", _panel(SURFACE_HOVER, _s(12)))
-		_paint_star(favorite, engine.favorite_media.has(media_id))
-		favorite.pressed.connect(_toggle_favorite.bind(media_id, favorite))
-		footer.add_child(favorite)
+	Cards.add_media_card(self, media_id, viewer_items)
 
 func _add_phone_tile(media_id: String, viewer_items: Array, unlocked: bool, record: Dictionary) -> void:
-
-	var edge:= floorf((1080.0 - 16.0 - 12.0) / 3.0)
-	var tile:= Control.new()
-	tile.custom_minimum_size = Vector2(0.0, edge)
-	tile.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	tile.clip_contents = true
-	grid.add_child(tile)
-
-	if not unlocked:
-		_build_locked_preview(tile, record)
-		var locked_tag:= _tier_tag(media_id)
-		if locked_tag != null:
-			tile.add_child(locked_tag)
-		return
-
-	var photo:= TextureButton.new()
-	photo.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-	photo.ignore_texture_size = true
-	photo.stretch_mode = TextureButton.STRETCH_KEEP_ASPECT_COVERED
-	var path:= str(record.get("path", ""))
-	if ResourceLoader.exists(path):
-		photo.texture_normal = TextureProvider.media_texture(record)
-	photo.pressed.connect(_open_viewer.bind(media_id, viewer_items))
-	tile.add_child(photo)
-	var seal:= _content_seal(record)
-	if seal != null:
-		tile.add_child(seal)
-	var tag:= _tier_tag(media_id, true)
-	if tag != null:
-		tile.add_child(tag)
-
-	if not engine.viewed_media.has(media_id):
-		var fresh_dot:= Panel.new()
-		fresh_dot.mouse_filter = Control.MOUSE_FILTER_IGNORE
-		fresh_dot.set_anchors_preset(Control.PRESET_TOP_LEFT)
-		fresh_dot.offset_left = 14.0
-		fresh_dot.offset_top = 14.0
-		fresh_dot.offset_right = 36.0
-		fresh_dot.offset_bottom = 36.0
-		fresh_dot.add_theme_stylebox_override("panel", _panel(ACCENT_BRIGHT, 11.0))
-		tile.add_child(fresh_dot)
-
-	var favorite:= Button.new()
-	favorite.name = "FavoriteStar"
-	favorite.focus_mode = Control.FOCUS_NONE
-	favorite.set_anchors_preset(Control.PRESET_BOTTOM_RIGHT)
-	favorite.offset_left = -78.0
-	favorite.offset_top = -78.0
-	favorite.offset_right = -10.0
-	favorite.offset_bottom = -10.0
-	favorite.add_theme_font_size_override("font_size", 34)
-	favorite.add_theme_color_override("font_pressed_color", GOLD)
-	var badge_style:= _panel(Color(0.0, 0.0, 0.0, 0.38), 34.0)
-	badge_style.set_content_margin_all(0.0)
-	for state in ["normal", "hover", "pressed"]:
-		favorite.add_theme_stylebox_override(state, badge_style)
-	_paint_star(favorite, engine.favorite_media.has(media_id))
-	favorite.pressed.connect(_toggle_favorite.bind(media_id, favorite))
-	tile.add_child(favorite)
+	Cards.add_phone_tile(self, media_id, viewer_items, unlocked, record)
 
 func _paint_star(button: Button, starred: bool) -> void:
-	button.text = "★" if starred else "☆"
-	if phone_layout:
-
-		var tint:= GOLD if starred else Color(1.0, 1.0, 1.0, 0.85)
-		button.add_theme_color_override("font_color", tint)
-		button.add_theme_color_override("font_hover_color", tint)
-		button.add_theme_color_override("font_hover_pressed_color", GOLD)
-		return
-	button.tooltip_text = _t("gallery.unfavorite", "Remove from favourites") if starred else _t("gallery.favorite", "Add to favourites")
-	button.add_theme_color_override("font_color", GOLD if starred else MUTED)
+	Cards.paint_star(self, button, starred)
 
 func _toggle_favorite(media_id: String, button: Button) -> void:
 	_quiet_change = true
@@ -547,124 +366,19 @@ func _toggle_favorite(media_id: String, button: Button) -> void:
 			grid.add_child(empty_label)
 
 func _update_progress() -> void:
-	var total:= _catalog().size()
-	var unlocked:= engine.unlocked_media.size()
-	progress_label.text = _t("gallery.progress", "%d of %d unlocked  ·  %d favourites") % [unlocked, total, engine.favorite_media.size()]
-	progress_bar.max_value = maxf(float(total), 1.0)
-	progress_bar.value = float(unlocked)
+	Cards.update_progress(self)
 
 func _content_seal(record: Dictionary) -> Control:
-	var playtest:= bool(record.get("playtest", false))
-	if not playtest and not bool(record.get("premium", false)):
-		return null
-	var tint:= PLAYTEST_TINT if playtest else GOLD
-	var seal:= PanelContainer.new()
-	seal.name = "PlaytestSeal" if playtest else "PremiumSeal"
-	seal.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	var seal_style:= _panel(Color(0.09, 0.07, 0.16, 0.92), _s(10), Color(tint, 0.55))
-	seal_style.set_content_margin_all(_s(5))
-	seal.add_theme_stylebox_override("panel", seal_style)
-	seal.set_anchors_preset(Control.PRESET_BOTTOM_LEFT)
-	seal.grow_horizontal = Control.GROW_DIRECTION_END
-	seal.grow_vertical = Control.GROW_DIRECTION_BEGIN
-	seal.offset_left = _s(8)
-	seal.offset_bottom = - _s(8)
-	if playtest:
-		var glyph:= ChatGlyphScript.new()
-		glyph.kind = "flask"
-		glyph.color = tint
-		glyph.custom_minimum_size = Vector2(_s(20), _s(20))
-		seal.add_child(glyph)
-	else:
-		var icon:= TextureRect.new()
-		icon.mouse_filter = Control.MOUSE_FILTER_IGNORE
-		icon.texture = load("res://assets/ui/icons/premium_content.png")
-		icon.custom_minimum_size = Vector2(_s(20), _s(20))
-		icon.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
-		icon.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
-		seal.add_child(icon)
-	return seal
+	return Cards.content_seal(self, record)
 
 func _tier_tag(media_id: String, top: bool = false) -> Control:
-	var audience:= ContentAudienceScript.photo_audience(media_id)
-	if not TIER_TINTS.has(audience):
-		return null
-	var tint: Color = TIER_TINTS[audience]
-	var tag:= PanelContainer.new()
-	tag.name = "TierTag"
-	tag.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	var style:= _panel(Color(0.09, 0.07, 0.16, 0.92), _s(10), Color(tint, 0.7))
-	style.content_margin_left = _s(8)
-	style.content_margin_right = _s(8)
-	style.content_margin_top = _s(3)
-	style.content_margin_bottom = _s(3)
-	tag.add_theme_stylebox_override("panel", style)
-	tag.set_anchors_preset(Control.PRESET_TOP_RIGHT if top else Control.PRESET_BOTTOM_RIGHT)
-	tag.grow_horizontal = Control.GROW_DIRECTION_BEGIN
-	tag.grow_vertical = Control.GROW_DIRECTION_END if top else Control.GROW_DIRECTION_BEGIN
-	tag.offset_right = - _s(8)
-	if top:
-		tag.offset_top = _s(8)
-	else:
-		tag.offset_bottom = - _s(8)
-	var label:= Label.new()
-	label.text = ContentAudienceScript.label(audience)
-	label.add_theme_font_size_override("font_size", _i(13))
-	label.add_theme_color_override("font_color", tint)
-	tag.add_child(label)
-	return tag
+	return Cards.tier_tag(self, media_id, top)
 
 func _build_locked_preview(frame: Control, record: Dictionary) -> void:
-	var path:= str(record.get("path", ""))
-	var blurred:= TextureRect.new()
-	blurred.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-	blurred.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
-	blurred.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_COVERED
-	blurred.texture = _blurred_texture(path)
-	blurred.modulate = Color(0.62, 0.58, 0.78)
-	frame.add_child(blurred)
-
-	var veil:= ColorRect.new()
-	veil.color = Color(0.055, 0.04, 0.1, 0.55)
-	veil.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-	frame.add_child(veil)
-
-	var center:= CenterContainer.new()
-	center.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-	frame.add_child(center)
-	var medallion:= PanelContainer.new()
-	medallion.custom_minimum_size = Vector2(_s(58), _s(58))
-	medallion.add_theme_stylebox_override("panel", _panel(Color(0.09, 0.07, 0.16, 0.92), _s(29), Color(ACCENT_BRIGHT, 0.55)))
-	center.add_child(medallion)
-	var padlock:= ChatGlyphScript.new()
-	padlock.kind = "lock"
-	padlock.color = ACCENT_BRIGHT
-	padlock.custom_minimum_size = Vector2(_s(24), _s(24))
-	medallion.add_child(padlock)
-
-	var seal:= _content_seal(record)
-	if seal != null:
-		frame.add_child(seal)
+	Cards.build_locked_preview(self, frame, record)
 
 func _blurred_texture(path: String) -> Texture2D:
-	if _blur_cache.has(path):
-		return _blur_cache[path]
-	var texture: Texture2D = load(path) if ResourceLoader.exists(path) else null
-	if texture == null:
-		_blur_cache[path] = null
-		return null
-	var image:= texture.get_image()
-	if image == null:
-		_blur_cache[path] = null
-		return null
-
-	if image.is_compressed():
-		image.decompress()
-	var height:= maxi(int(round(float(BLUR_WIDTH) * float(image.get_height()) / maxf(float(image.get_width()), 1.0))), 1)
-	image.resize(BLUR_WIDTH, height, Image.INTERPOLATE_LANCZOS)
-	var blurred:= ImageTexture.create_from_image(image)
-	_blur_cache[path] = blurred
-	return blurred
+	return Cards.blurred_texture(self, _blur_cache, path)
 
 func _open_viewer(media_id: String, viewer_items: Array) -> void:
 	var viewer: MediaViewer = MediaViewerScript.new()
@@ -672,45 +386,16 @@ func _open_viewer(media_id: String, viewer_items: Array) -> void:
 	viewer.open(engine, media_id, viewer_items)
 
 func _panel(color: Color, radius: float, border: Color = Color.TRANSPARENT) -> StyleBoxFlat:
-	var box:= StyleBoxFlat.new()
-	box.bg_color = color
-	box.set_corner_radius_all(int(radius))
-	if border.a > 0.0:
-		box.set_border_width_all(1)
-		box.border_color = border
-	box.content_margin_left = _s(14)
-	box.content_margin_top = _s(12)
-	box.content_margin_right = _s(14)
-	box.content_margin_bottom = _s(12)
-	return box
+	return Cards.panel(self, color, radius, border)
 
 func _bar(color: Color) -> StyleBoxFlat:
-	var box:= StyleBoxFlat.new()
-	box.bg_color = color
-	box.set_corner_radius_all(3)
-	return box
+	return Cards.bar(color)
 
 func _style_chip(button: Button, active: bool) -> void:
-	button.focus_mode = Control.FOCUS_NONE
-	button.custom_minimum_size.y = _s(44)
-	button.add_theme_font_size_override("font_size", _i(14))
-	button.add_theme_color_override("font_color", Color.WHITE if active else MUTED)
-	button.add_theme_color_override("font_hover_color", Color.WHITE)
-	button.add_theme_color_override("font_pressed_color", Color.WHITE)
-	button.add_theme_stylebox_override("normal", _panel(ACCENT if active else SURFACE, _s(22), ACCENT_BRIGHT if active else LINE))
-	button.add_theme_stylebox_override("hover", _panel(ACCENT_BRIGHT if active else SURFACE_HOVER, _s(22), ACCENT_BRIGHT))
-	button.add_theme_stylebox_override("pressed", _panel(ACCENT, _s(22), ACCENT_BRIGHT))
+	Cards.style_chip(self, button, active)
 
 func _column_count() -> int:
-
-	if compact_layout_forced:
-		return 3
-	if not phone_layout and size.x > 0:
-		return clampi(int((size.x - 56 + 14) / 244), 1, 5)
-	var width:= get_viewport_rect().size.x
-	if width < 980.0:
-		return 2
-	return 3
+	return Cards.column_count(self)
 
 func _on_desktop_resized() -> void:
 	if not phone_layout and is_instance_valid(grid): grid.columns = _column_count()
