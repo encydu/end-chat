@@ -2,11 +2,8 @@ class_name StoryEngine
 extends RefCounted
 
 const JournalScript = preload("res://src/services/game_journal.gd")
-const UiPreferencesScript = preload("res://src/services/ui_preferences.gd")
-const TextCatalog = preload("res://src/services/text_catalog.gd")
-
-const DAY_SECONDS:= 86400
-
+const StoryQueriesScript = preload("res://src/domain/story_engine_parts/story_queries.gd")
+const StoryGatingScript = preload("res://src/domain/story_engine_parts/story_gating.gd")
 
 const CLIENT_GHOSTLINK_LIVE_FLAG:= "client_ghostlink_live"
 
@@ -25,19 +22,6 @@ const CLIENT_091_FLAG:= "client_091"
 const CLIENT_095_FLAG:= "client_095"
 const CLIENT_096_FLAG:= "client_096"
 const CLIENT_0101_FLAG:= "client_0101"
-
-const MONTHS:= {
-	"fr": ["janvier", "février", "mars", "avril", "mai", "juin",
-		"juillet", "août", "septembre", "octobre", "novembre", "décembre"],
-	"en": ["January", "February", "March", "April", "May", "June",
-		"July", "August", "September", "October", "November", "December"],
-	"es": ["enero", "febrero", "marzo", "abril", "mayo", "junio",
-		"julio", "agosto", "septiembre", "octubre", "noviembre", "diciembre"],
-	"pt_br": ["janeiro", "fevereiro", "março", "abril", "maio", "junho",
-		"julho", "agosto", "setembro", "outubro", "novembro", "dezembro"],
-	"id": ["Januari", "Februari", "Maret", "April", "Mei", "Juni",
-		"Juli", "Agustus", "September", "Oktober", "November", "Desember"],
-}
 
 signal changed
 
@@ -181,22 +165,18 @@ func unlock_thread(thread_id: String) -> void:
 	_touch_thread(thread_id)
 	thread_unlocked.emit(thread_id)
 
-func get_history(thread_id: String) -> Array:
-	return histories.get(thread_id, [])
+func get_history(thread_id: String) -> Array: return StoryQueriesScript.get_history(self, thread_id)
 
-func get_pending_choice(thread_id: String) -> Dictionary:
-	return pending_choices.get(thread_id, {})
+func get_pending_choice(thread_id: String) -> Dictionary: return StoryQueriesScript.get_pending_choice(self, thread_id)
 
-func get_pending_monologue(thread_id: String) -> Dictionary:
-	return pending_monologues.get(thread_id, {})
+func get_pending_monologue(thread_id: String) -> Dictionary: return StoryQueriesScript.get_pending_monologue(self, thread_id)
 
 func acknowledge_monologue(thread_id: String) -> void:
 	if not pending_monologues.has(thread_id): return
 	pending_monologues.erase(thread_id)
 	changed.emit()
 
-func get_pending_payment(thread_id: String) -> Dictionary:
-	return pending_payments.get(thread_id, {})
+func get_pending_payment(thread_id: String) -> Dictionary: return StoryQueriesScript.get_pending_payment(self, thread_id)
 
 func settle_payment(thread_id: String, paid: bool) -> void:
 	if not pending_payments.has(thread_id): return
@@ -211,11 +191,9 @@ func settle_payment(thread_id: String, paid: bool) -> void:
 			break
 	changed.emit()
 
-func get_pending_link(thread_id: String) -> Dictionary:
-	return pending_links.get(thread_id, {})
+func get_pending_link(thread_id: String) -> Dictionary: return StoryQueriesScript.get_pending_link(self, thread_id)
 
-func get_pending_input(thread_id: String) -> Dictionary:
-	return pending_inputs.get(thread_id, {})
+func get_pending_input(thread_id: String) -> Dictionary: return StoryQueriesScript.get_pending_input(self, thread_id)
 
 func answer_input(thread_id: String, text: String) -> void:
 	var ask: Dictionary = pending_inputs.get(thread_id, {})
@@ -248,8 +226,7 @@ func raise_flag(flag: String, value: bool = true) -> void:
 	_release_waits()
 	changed.emit()
 
-func get_pending_wait(thread_id: String) -> Dictionary:
-	return pending_waits.get(thread_id, {})
+func get_pending_wait(thread_id: String) -> Dictionary: return StoryQueriesScript.get_pending_wait(self, thread_id)
 
 func _release_waits() -> void:
 	var freed: Array[String] = []
@@ -267,26 +244,13 @@ func acknowledge_link(thread_id: String) -> void:
 	pending_links.erase(thread_id)
 	changed.emit()
 
-func thread_waiting_for_link(url: String) -> String:
-	var wanted:= url.strip_edges().to_lower()
-	for thread_id in pending_links:
-		if str(pending_links[thread_id].get("url", "")).strip_edges().to_lower() == wanted:
-			return str(thread_id)
-	return ""
+func thread_waiting_for_link(url: String) -> String: return StoryQueriesScript.thread_waiting_for_link(self, url)
 
-func get_pending_scene(thread_id: String) -> Dictionary:
-	return pending_scenes.get(thread_id, {})
+func get_pending_scene(thread_id: String) -> Dictionary: return StoryQueriesScript.get_pending_scene(self, thread_id)
 
-func get_pending_call(thread_id: String) -> Dictionary:
-	var step: Dictionary = pending_scenes.get(thread_id, {})
-	return step if str(step.get("kind", "")) == "call" else {}
+func get_pending_call(thread_id: String) -> Dictionary: return StoryQueriesScript.get_pending_call(self, thread_id)
 
-static func call_media(step: Dictionary) -> Array:
-	var out: Array = []
-	for line in step.get("lines", []):
-		var media_id:= str((line as Dictionary).get("image", ""))
-		if not media_id.is_empty() and not out.has(media_id): out.append(media_id)
-	return out
+static func call_media(step: Dictionary) -> Array: return StoryQueriesScript.call_media(step)
 
 func acknowledge_scene(thread_id: String) -> void:
 	if not pending_scenes.has(thread_id): return
@@ -309,25 +273,13 @@ func acknowledge_scene(thread_id: String) -> void:
 		vn_progress.erase(thread_id)
 	changed.emit()
 
-func get_pending_live(thread_id: String) -> Dictionary:
-	var step: Dictionary = pending_scenes.get(thread_id, {})
-	return step if str(step.get("kind", "")) == "live_scene" else {}
+func get_pending_live(thread_id: String) -> Dictionary: return StoryQueriesScript.get_pending_live(self, thread_id)
 
-func get_pending_live_choice(thread_id: String) -> Dictionary:
-	var choice: Dictionary = pending_choices.get(thread_id, {})
-	return choice if not str(choice.get("live", "")).is_empty() else {}
+func get_pending_live_choice(thread_id: String) -> Dictionary: return StoryQueriesScript.get_pending_live_choice(self, thread_id)
 
-func get_pending_vn(thread_id: String) -> Dictionary:
-	var step: Dictionary = pending_scenes.get(thread_id, {})
-	return step if str(step.get("kind", "")) == "vn_scene" else {}
+func get_pending_vn(thread_id: String) -> Dictionary: return StoryQueriesScript.get_pending_vn(self, thread_id)
 
-func vn_resume(thread_id: String) -> Dictionary:
-	var step:= get_pending_vn(thread_id)
-	var progress: Dictionary = vn_progress.get(thread_id, {})
-	var cursor:= 0
-	if not step.is_empty() and str(progress.get("id", "")) == str(step.get("id", "")):
-		cursor = clampi(int(progress.get("cursor", 0)), 0, (step.get("lines", []) as Array).size())
-	return {"step": step, "cursor": cursor, "resume": cursor > 0}
+func vn_resume(thread_id: String) -> Dictionary: return StoryQueriesScript.vn_resume(self, thread_id)
 
 func vn_progressed(thread_id: String, cursor: int) -> void:
 	var step:= get_pending_vn(thread_id)
@@ -342,16 +294,7 @@ func vn_progressed(thread_id: String, cursor: int) -> void:
 func finish_vn(thread_id: String) -> void:
 	vn_progress.erase(thread_id)
 
-static func live_media(step: Dictionary) -> Array:
-	var used:= {}
-	for line in step.get("lines", []):
-		used[int((line as Dictionary).get("slide", 0))] = true
-	var out: Array = []
-	for slide in step.get("slides", []):
-		var media_id:= str((slide as Dictionary).get("media_id", ""))
-		if used.has(int((slide as Dictionary).get("n", 0))) and not media_id.is_empty() and not out.has(media_id):
-			out.append(media_id)
-	return out
+static func live_media(step: Dictionary) -> Array: return StoryQueriesScript.live_media(step)
 
 func _enter_live(thread_id: String, step: Dictionary, block_id: String, index: int) -> void:
 	var progress: Dictionary = live_progress.get(thread_id, {})
@@ -380,67 +323,11 @@ func live_progressed(thread_id: String, cursor: int, clock_s: int) -> void:
 	progress["clock_s"] = maxi(clock_s, 0)
 	changed.emit()
 
-func _keep_live_messages(thread_id: String, step: Dictionary) -> void:
-	var column:= str(step.get("column", ""))
-	if not column.is_empty() and not column.begins_with("ghost_") and not repository.get_thread(column).is_empty():
-		if not unlocked_threads.has(column): unlock_thread(column)
-		var history: Array = histories.get(column, [])
-		var lines: Array = step.get("lines", [])
-		for index in lines.size():
-			var line: Dictionary = lines[index]
-			if str(line.get("gl", "")) != "msg": continue
-			var id:= "%s_p%d_%d" % [str(step.get("id", "")), int(step.get("part", 0)), index]
-			if history.any( func(item: Dictionary) -> bool: return str(item.get("id", "")) == id): continue
-			var item:= {"id": id, "kind": "message", "sender": str(line.get("sender", ""))}
-			for key in line:
-				if str(key).begins_with("body"): item[key] = line[key]
-			_append_visible(column, item)
-			history = histories[column]
-			(history[history.size() - 1] as Dictionary)["time"] = str(line.get("time", thread_clock(thread_id)))
-	var call: Dictionary = step.get("call_log", {}) if step.get("call_log") is Dictionary else {}
-	if bool(step.get("last", false)) and not call.is_empty():
-		_append_visible(thread_id, {"id": str(step.get("id", "")) + "_log", "kind": "call_log",
-			"sender": str(call.get("caller", "")), "with": str(call.get("with", "")), "minutes": int(call.get("minutes", 0))})
+func _keep_live_messages(thread_id: String, step: Dictionary) -> void: return StoryGatingScript._keep_live_messages(self, thread_id, step)
 
-func live_resume(thread_id: String) -> Dictionary:
-	var step:= get_pending_live(thread_id)
-	var live_id:= str(step.get("id", ""))
-	if live_id.is_empty():
-		live_id = str(get_pending_live_choice(thread_id).get("live", ""))
-	var progress: Dictionary = live_progress.get(thread_id, {})
-	var out:= {"step": step, "cursor": 0, "clock_s": 0, "earlier": [], "resume": false}
-	if live_id.is_empty() or str(progress.get("id", "")) != live_id:
-		return out
-	out["clock_s"] = maxi(int(progress.get("clock_s", 0)), 0)
-	var refs: Array = (progress.get("trail", []) as Array).duplicate()
-	if step.is_empty():
+func live_resume(thread_id: String) -> Dictionary: return StoryQueriesScript.live_resume(self, thread_id)
 
-		var last:= _live_part_at(progress.get("at", []), live_id)
-		if last.is_empty(): return out
-		out["step"] = last
-		out["cursor"] = (last.get("lines", []) as Array).size()
-
-	elif int(progress.get("part", -1)) == int(step.get("part", 0)):
-		out["cursor"] = clampi(int(progress.get("cursor", 0)), 0, (step.get("lines", []) as Array).size())
-	else:
-		refs = []
-		out["clock_s"] = 0
-	var earlier: Array = []
-	for ref in refs:
-		var part:= _live_part_at(ref, live_id)
-		if not part.is_empty(): earlier.append_array(part.get("lines", []))
-	out["earlier"] = earlier
-	out["resume"] = int(out["cursor"]) > 0 or not earlier.is_empty()
-	return out
-
-func _live_part_at(ref: Variant, live_id: String) -> Dictionary:
-	if not ref is Array or (ref as Array).size() != 2: return {}
-	var steps:= repository.get_block(str(ref[0]))
-	var index:= int(ref[1])
-	if index < 0 or index >= steps.size(): return {}
-	var part: Dictionary = steps[index]
-	if str(part.get("kind", "")) != "live_scene" or str(part.get("id", "")) != live_id: return {}
-	return part
+func _live_part_at(ref: Variant, live_id: String) -> Dictionary: return StoryQueriesScript._live_part_at(self, ref, live_id)
 
 func finish_live(thread_id: String) -> void:
 	if not get_pending_live(thread_id).is_empty() or not get_pending_live_choice(thread_id).is_empty(): return
@@ -460,29 +347,13 @@ func mark_media_viewed(media_id: String) -> void:
 		viewed_media.append(media_id)
 		changed.emit()
 
-func is_profile_masked(profile_id: String) -> bool:
-	var flag:= str(repository.get_profile(profile_id).get("unknown_until", ""))
-	return not flag.is_empty() and not bool(flags.get(flag, false))
+func is_profile_masked(profile_id: String) -> bool: return StoryQueriesScript.is_profile_masked(self, profile_id)
 
-func get_profile_name(profile_id: String) -> String:
-	if bool(repository.get_profile(profile_id).get("player", false)):
-		return (player_first_name + " " + player_last_name).strip_edges()
-	if is_profile_masked(profile_id):
-		return TextCatalog.content_field(repository.get_profile(profile_id), "unknown_name", "?")
+func get_profile_name(profile_id: String) -> String: return StoryQueriesScript.get_profile_name(self, profile_id)
 
-	return TextCatalog.content_field(repository.get_profile(profile_id), "name", profile_id)
+func get_profile_avatar(profile_id: String) -> String: return StoryQueriesScript.get_profile_avatar(self, profile_id)
 
-func get_profile_avatar(profile_id: String) -> String:
-	if is_profile_masked(profile_id): return ""
-	return str(repository.get_profile(profile_id).get("avatar", ""))
-
-func get_thread_title(thread_id: String) -> String:
-	var names: Array[String] = []
-	for participant in repository.get_thread(thread_id).get("participants", []):
-		var profile:= repository.get_profile(str(participant))
-		if not bool(profile.get("player", false)):
-			names.append(get_profile_name(str(participant)))
-	return ", ".join(names) if not names.is_empty() else "Conversation"
+func get_thread_title(thread_id: String) -> String: return StoryQueriesScript.get_thread_title(self, thread_id)
 
 func advance(thread_id: String) -> void:
 	if not unlocked_threads.has(thread_id) or pending_choices.has(thread_id):
@@ -633,27 +504,13 @@ func choose(thread_id: String, option_index: int) -> void:
 	_route(thread_id, str(option.get("next", "")))
 	changed.emit()
 
-func thread_block(thread_id: String) -> String:
-	return str(thread_state.get(thread_id, {}).get("block", ""))
+func thread_block(thread_id: String) -> String: return StoryQueriesScript.thread_block(self, thread_id)
 
-func peek_next(thread_id: String) -> Dictionary:
-	var state: Dictionary = thread_state.get(thread_id, {})
-	var steps:= repository.get_block(str(state.get("block", "")))
-	var cursor:= int(state.get("cursor", 0))
-	return _with_variant(steps[cursor]) if cursor >= 0 and cursor < steps.size() else {}
+func peek_next(thread_id: String) -> Dictionary: return StoryQueriesScript.peek_next(self, thread_id)
 
-func _with_variant(step: Dictionary) -> Dictionary:
-	if not step.has("variant"): return step
-	var variant: Variant = step.get("variant")
-	var out:= step.duplicate()
-	out.erase("variant")
-	if variant is Dictionary and flag_on(str((variant as Dictionary).get("flag", ""))):
-		for key in variant:
-			if str(key) != "flag": out[key] = variant[key]
-	return out
+func _with_variant(step: Dictionary) -> Dictionary: return StoryQueriesScript._with_variant(self, step)
 
-func is_player_sender(sender_id: String) -> bool:
-	return bool(repository.get_profile(sender_id).get("player", false))
+func is_player_sender(sender_id: String) -> bool: return StoryQueriesScript.is_player_sender(self, sender_id)
 
 func unsend_message(thread_id: String, message_id: String) -> bool:
 	if thread_id.is_empty() or message_id.is_empty(): return false
@@ -671,29 +528,11 @@ func unsend_message(thread_id: String, message_id: String) -> bool:
 		return true
 	return false
 
-func can_advance(thread_id: String) -> bool:
-	if not unlocked_threads.has(thread_id) or pending_choices.has(thread_id): return false
-	if pending_monologues.has(thread_id) or pending_scenes.has(thread_id): return false
-	if pending_payments.has(thread_id) or pending_links.has(thread_id) or pending_inputs.has(thread_id): return false
-	if pending_waits.has(thread_id): return false
-	if is_pausing(thread_id): return false
-	var state: Dictionary = thread_state.get(thread_id, {})
-	return int(state.get("cursor", 0)) < repository.get_block(str(state.get("block", ""))).size()
+func can_advance(thread_id: String) -> bool: return StoryGatingScript.can_advance(self, thread_id)
 
-func is_pausing(thread_id: String) -> bool:
-	if not pending_delays.has(thread_id):
-		return false
-	if Time.get_unix_time_from_system() < float(pending_delays[thread_id]):
-		return true
-	pending_delays.erase(thread_id)
-	return false
+func is_pausing(thread_id: String) -> bool: return StoryGatingScript.is_pausing(self, thread_id)
 
-func _any_delay_pending() -> bool:
-	var now:= Time.get_unix_time_from_system()
-	for thread in pending_delays.keys():
-		if now < float(pending_delays[thread]):
-			return true
-	return false
+func _any_delay_pending() -> bool: return StoryQueriesScript._any_delay_pending(self)
 
 func _enter_day(number: int) -> void:
 	day_advanced.emit(number)
@@ -706,16 +545,11 @@ func _enter_day(number: int) -> void:
 	JournalScript.write("day", "jour %d (%s)" % [number, id], {"time": clock})
 	day_started.emit(id, number)
 
-func day_id_for(number: int) -> String:
-	var days:= repository.get_days()
-	var index:= number - 1
-	return str(days[index].get("id", "")) if index >= 0 and index < days.size() else ""
+func day_id_for(number: int) -> String: return StoryQueriesScript.day_id_for(self, number)
 
-func day_number_for(id: String) -> int:
-	return repository.day_index(id) + 1
+func day_number_for(id: String) -> int: return StoryQueriesScript.day_number_for(self, id)
 
-func has_reached_day(id: String) -> bool:
-	return reached_days.has(id)
+func has_reached_day(id: String) -> bool: return StoryQueriesScript.has_reached_day(self, id)
 
 func start_day(id: String) -> bool:
 
@@ -737,18 +571,9 @@ func start_day(id: String) -> bool:
 	changed.emit()
 	return true
 
-func thread_clock(thread_id: String) -> String:
-	return str(thread_clocks.get(thread_id, clock))
+func thread_clock(thread_id: String) -> String: return StoryQueriesScript.thread_clock(self, thread_id)
 
-func is_free_thread(thread_id: String) -> bool:
-	if not repository.free_threads().has(thread_id):
-		return false
-
-	var gates: Array[String] = repository.free_after_flags()
-	if gates.is_empty(): return true
-	for gate in gates:
-		if bool(flags.get(gate, false)): return true
-	return false
+func is_free_thread(thread_id: String) -> bool: return StoryQueriesScript.is_free_thread(self, thread_id)
 
 func _set_thread_clock(thread_id: String, value: String) -> void:
 	thread_clocks[thread_id] = value
@@ -763,31 +588,11 @@ func _set_thread_clock(thread_id: String, value: String) -> void:
 		if minutes_of(target) > minutes_of(clock):
 			clock = target
 
-static func _time_of_minutes(total: int) -> String:
-	var wrapped:= posmod(total, 1440)
-	return "%02d:%02d" % [int(wrapped / 60), wrapped % 60]
+static func _time_of_minutes(total: int) -> String: return StoryQueriesScript._time_of_minutes(total)
 
-func busy_quest() -> String:
-	if repository == null: return ""
-	for quest in repository.quests:
-		var quest_id:= str((quest as Dictionary).get("id", ""))
-		if armed_quests.has(quest_id): return quest_id
-		var step: Dictionary = next_quest_step(quest)
-		if step.is_empty(): continue
-		if not started_steps.has(str(step.get("id", ""))): continue
-		if _step_is_spent(step): continue
-		return quest_id
-	return ""
+func busy_quest() -> String: return StoryGatingScript.busy_quest(self)
 
-func _step_is_spent(step: Dictionary) -> bool:
-	var thread:= str(step.get("thread", ""))
-
-	if thread.is_empty() or not unlocked_threads.has(thread): return true
-	if pending_choices.has(thread) or pending_monologues.has(thread): return false
-	if pending_scenes.has(thread) or pending_payments.has(thread): return false
-	if pending_links.has(thread) or pending_inputs.has(thread) or pending_waits.has(thread): return false
-	if is_pausing(thread): return false
-	return not can_advance(thread)
+func _step_is_spent(step: Dictionary) -> bool: return StoryGatingScript._step_is_spent(self, step)
 
 func release_spent_steps() -> int:
 	if repository == null: return 0
@@ -806,9 +611,7 @@ func release_spent_steps() -> int:
 	if freed > 0: changed.emit()
 	return freed
 
-func can_take_quest(quest_id: String) -> bool:
-	var busy:= busy_quest()
-	return busy.is_empty() or busy == quest_id
+func can_take_quest(quest_id: String) -> bool: return StoryGatingScript.can_take_quest(self, quest_id)
 
 func arm_quest(quest_id: String, step: Dictionary) -> void:
 	if quest_id.is_empty() or step.is_empty(): return
@@ -858,210 +661,53 @@ func disarm_quest(quest_id: String) -> void:
 	armed_quests.erase(quest_id)
 	changed.emit()
 
-func can_disarm_quest(quest_id: String) -> bool:
-	return not started_quests.has(quest_id)
+func can_disarm_quest(quest_id: String) -> bool: return StoryQueriesScript.can_disarm_quest(self, quest_id)
 
-func is_quest_started(quest_id: String) -> bool:
-	return started_quests.has(quest_id)
+func is_quest_started(quest_id: String) -> bool: return StoryQueriesScript.is_quest_started(self, quest_id)
 
-func is_step_started(step_id: String) -> bool:
-	return started_steps.has(step_id)
+func is_step_started(step_id: String) -> bool: return StoryQueriesScript.is_step_started(self, step_id)
 
-func is_quest_armed(quest_id: String) -> bool:
-	return armed_quests.has(quest_id)
+func is_quest_armed(quest_id: String) -> bool: return StoryQueriesScript.is_quest_armed(self, quest_id)
 
-func armed_quest_time(quest_id: String) -> String:
-	return str(armed_quests.get(quest_id, {}).get("time", ""))
+func armed_quest_time(quest_id: String) -> String: return StoryQueriesScript.armed_quest_time(self, quest_id)
 
-func next_stop_step(thread_id: String) -> Dictionary:
-	var state: Dictionary = thread_state.get(thread_id, {})
-	var steps:= repository.get_block(str(state.get("block", "")))
-	var cursor:= int(state.get("cursor", 0))
-	while cursor >= 0 and cursor < steps.size():
-		var step: Dictionary = steps[cursor]
-		match str(step.get("kind", "")):
-			"activate", "clock_sync", "clock", "effect":
-				cursor += 1
-			"await_flag":
+func next_stop_step(thread_id: String) -> Dictionary: return StoryQueriesScript.next_stop_step(self, thread_id)
 
-				if bool(flags.get(str(step.get("flag", "")), false)):
-					cursor += 1
-				else:
-					return step
-			"delay":
-				if float(step.get("seconds", 1.0)) <= 0.0:
-					cursor += 1
-				else:
-					return step
-			_:
-				return step
-	return {}
+func can_background_advance(thread_id: String, reading: String = "") -> bool: return StoryGatingScript.can_background_advance(self, thread_id, reading)
 
-func can_background_advance(thread_id: String, reading: String = "") -> bool:
-	if thread_id == reading or not can_advance(thread_id): return false
-	var step: Dictionary = next_stop_step(thread_id)
-	var kind:= str(step.get("kind", ""))
-	var from_player: bool = kind in ["message", "image"]\
-	and is_player_sender(str(step.get("sender", "")))
-	if not from_player: return true
-	var automatic: Array = repository.get_thread(thread_id).get("auto_advance_closed_blocks", [])
-	return automatic.has(thread_block(thread_id))
+func story_is_idle() -> bool: return StoryGatingScript.story_is_idle(self)
 
-func story_is_idle() -> bool:
-	if _any_delay_pending(): return false
-	for id in unlocked_threads:
-		var thread:= str(id)
-		if is_free_thread(thread): continue
-		if pending_choices.has(thread) or pending_monologues.has(thread): return false
-		if pending_scenes.has(thread): return false
-		if pending_links.has(thread) or pending_inputs.has(thread) or pending_waits.has(thread): return false
-		if can_advance(thread): return false
-	return true
+func nothing_can_move() -> bool: return StoryGatingScript.nothing_can_move(self)
 
-func nothing_can_move() -> bool:
-	if not armed_quests.is_empty(): return false
-	if _any_delay_pending(): return false
-	for id in unlocked_threads:
-		var thread:= str(id)
-		if pending_choices.has(thread) or pending_monologues.has(thread): return false
-		if pending_scenes.has(thread) or pending_payments.has(thread): return false
-		if pending_links.has(thread) or pending_inputs.has(thread) or pending_waits.has(thread): return false
-		if can_advance(thread): return false
-	return true
+func is_story_exhausted() -> bool: return StoryGatingScript.is_story_exhausted(self)
 
-func is_story_exhausted() -> bool:
-	if repository == null: return false
-	if _any_delay_pending(): return false
+const ROUTE_FORKS:= StoryQueriesScript.ROUTE_FORKS
 
-	var read:= false
-	for thread_id in histories:
-		if not (histories[thread_id] as Array).is_empty():
-			read = true
-			break
-	if not read: return false
+func dead_route_flags() -> Dictionary: return StoryQueriesScript.dead_route_flags(self)
 
-	if not armed_quests.is_empty(): return false
+func dead_flags() -> Dictionary: return StoryQueriesScript.dead_flags(self)
 
-	for id in unlocked_threads:
-		var thread:= str(id)
-		if pending_choices.has(thread) or pending_monologues.has(thread): return false
-		if pending_scenes.has(thread) or pending_payments.has(thread): return false
-		if pending_links.has(thread) or pending_inputs.has(thread) or pending_waits.has(thread): return false
-		if can_advance(thread): return false
+func dead_steps(quest: Dictionary) -> Dictionary: return StoryQueriesScript.dead_steps(self, quest)
 
-	for quest in repository.quests:
-		var step:= next_quest_step(quest)
-		if step.is_empty(): continue
+static func dead_route_flags_in(taken: Dictionary) -> Dictionary: return StoryQueriesScript.dead_route_flags_in(taken)
 
-		if started_steps.has(str(step.get("id", ""))) and _step_is_spent(step): continue
-		if _requirements_match(step.get("requirements", [])): return false
-	return true
+static func dead_flags_in(quests: Array, taken: Dictionary) -> Dictionary: return StoryQueriesScript.dead_flags_in(quests, taken)
 
-const ROUTE_FORKS:= [
-	["route_catfish", "route_catfish_refused"],
-	["route_ntr", "route_nts"],
-	["lina_route_ntr", "lina_route_nts"],
+static func _done_flag_of(quest: Dictionary, step_id: String) -> String: return StoryQueriesScript._done_flag_of(quest, step_id)
 
-	["laura_route_slow_romance", "laura_route_domination"],
-	["lnr_route_verite", "lnr_route_silence"],
-]
+static func step_killed(step: Dictionary, dead: Dictionary) -> bool: return StoryQueriesScript.step_killed(step, dead)
 
-func dead_route_flags() -> Dictionary:
-	return dead_route_flags_in(flags)
+static func _route_alive(step: Dictionary, taken: Dictionary) -> bool: return StoryQueriesScript._route_alive(step, taken)
 
-func dead_flags() -> Dictionary:
-	return dead_flags_in(repository.quests if repository != null else [], flags)
+static func _dead_walk(quest: Dictionary, dead: Dictionary, taken: Dictionary) -> Dictionary: return StoryQueriesScript._dead_walk(quest, dead, taken)
 
-func dead_steps(quest: Dictionary) -> Dictionary:
-	return dead_steps_in(quest, dead_flags(), flags)
+static func dead_steps_in(quest: Dictionary, dead: Dictionary, taken: Dictionary) -> Dictionary: return StoryQueriesScript.dead_steps_in(quest, dead, taken)
 
-static func dead_route_flags_in(taken: Dictionary) -> Dictionary:
-	var dead:= {}
-	for fork in ROUTE_FORKS:
-		var chosen:= false
-		for flag in fork:
-			if bool(taken.get(flag, false)): chosen = true
-		if not chosen: continue
-		for flag in fork:
-			if not bool(taken.get(flag, false)): dead[flag] = true
-	return dead
+func is_step_dead(quest: Dictionary, step: Dictionary) -> bool: return StoryQueriesScript.is_step_dead(self, quest, step)
 
-static func dead_flags_in(quests: Array, taken: Dictionary) -> Dictionary:
-	var dead:= dead_route_flags_in(taken)
-	if dead.is_empty(): return dead
-	var grew:= true
-	while grew:
-		grew = false
-		for quest in quests:
-			for step_id in _dead_walk(quest, dead, taken):
-				var done:= _done_flag_of(quest, str(step_id))
-				if done.is_empty() or dead.has(done) or bool(taken.get(done, false)): continue
-				dead[done] = true
-				grew = true
-	return dead
+func next_quest_step(quest: Dictionary) -> Dictionary: return StoryQueriesScript.next_quest_step(self, quest)
 
-static func _done_flag_of(quest: Dictionary, step_id: String) -> String:
-	for raw in quest.get("steps", []):
-		if str((raw as Dictionary).get("id", "")) == step_id: return str((raw as Dictionary).get("done_flag", ""))
-	return ""
-
-static func step_killed(step: Dictionary, dead: Dictionary) -> bool:
-	for requirement in step.get("requirements", []):
-		var flag:= str((requirement as Dictionary).get("flag", ""))
-		if bool((requirement as Dictionary).get("value", true)) and dead.has(flag): return true
-	return false
-
-static func _route_alive(step: Dictionary, taken: Dictionary) -> bool:
-	for requirement in step.get("requirements", []):
-		var flag:= str((requirement as Dictionary).get("flag", ""))
-		if not bool((requirement as Dictionary).get("value", true)) or not bool(taken.get(flag, false)): continue
-		for fork in ROUTE_FORKS:
-			if (fork as Array).has(flag): return true
-	return false
-
-static func _dead_walk(quest: Dictionary, dead: Dictionary, taken: Dictionary) -> Dictionary:
-	var out:= {}
-	if dead.is_empty(): return out
-	var cascading:= false
-	for raw in quest.get("steps", []):
-		var step: Dictionary = raw
-		if step_killed(step, dead):
-			out[str(step.get("id", ""))] = true
-			cascading = true
-		elif _route_alive(step, taken):
-			cascading = false
-		elif cascading:
-			out[str(step.get("id", ""))] = true
-	return out
-
-static func dead_steps_in(quest: Dictionary, dead: Dictionary, taken: Dictionary) -> Dictionary:
-	return _dead_walk(quest, dead, taken)
-
-func is_step_dead(quest: Dictionary, step: Dictionary) -> bool:
-	return dead_steps(quest).has(str(step.get("id", "")))
-
-func next_quest_step(quest: Dictionary) -> Dictionary:
-	var dead:= dead_steps(quest)
-	for step in quest.get("steps", []):
-		if dead.has(str((step as Dictionary).get("id", ""))): continue
-		var done:= str(step.get("done_flag", ""))
-		if done.is_empty() or not bool(flags.get(done, false)):
-			return step
-	return {}
-
-func pending_side_quests() -> int:
-	if repository == null: return 0
-
-	if not busy_quest().is_empty(): return 0
-	var waiting:= 0
-	for quest in repository.quests:
-		if armed_quests.has(str(quest.get("id", ""))): continue
-		var step:= next_quest_step(quest)
-		if step.is_empty(): continue
-		if started_steps.has(str(step.get("id", ""))): continue
-		if not _requirements_match(step.get("requirements", [])): continue
-		waiting += 1
-	return waiting
+func pending_side_quests() -> int: return StoryGatingScript.pending_side_quests(self)
 
 func pump_quests() -> bool:
 	if _pumping: return false
@@ -1072,45 +718,13 @@ func pump_quests() -> bool:
 	if fired: changed.emit()
 	return fired
 
-func next_appointment_time() -> String:
-	var today:= _next_today_time()
-	if not today.is_empty(): return today
-	var best:= ""
-	for entry in armed_quests.values():
-		var at:= str(entry.get("time", ""))
-		if at.is_empty() or int(entry.get("day", day)) <= day: continue
-		if best.is_empty() or minutes_of(at) < minutes_of(best): best = at
-	return best
+func next_appointment_time() -> String: return StoryQueriesScript.next_appointment_time(self)
 
-func _next_today_time() -> String:
-	var best:= ""
-	for entry in armed_quests.values():
-		var at:= str(entry.get("time", ""))
-		if at.is_empty() or minutes_of(at) <= minutes_of(clock): continue
-		if int(entry.get("day", day)) > day: continue
-		if best.is_empty() or minutes_of(at) < minutes_of(best): best = at
-	return best
+func _next_today_time() -> String: return StoryQueriesScript._next_today_time(self)
 
-func can_skip_ahead() -> bool:
-	if next_appointment_time().is_empty(): return false
-	for id in unlocked_threads:
-		var thread:= str(id)
-		if pending_choices.has(thread) or pending_monologues.has(thread): return false
-		if pending_scenes.has(thread): return false
-		if pending_links.has(thread) or pending_inputs.has(thread) or pending_waits.has(thread): return false
-		if is_pausing(thread): return false
-		if can_advance(thread): return false
-	return true
+func can_skip_ahead() -> bool: return StoryGatingScript.can_skip_ahead(self)
 
-func skip_blockers() -> Array[String]:
-	var out: Array[String] = []
-	for id in unlocked_threads:
-		var thread:= str(id)
-		if pending_choices.has(thread) or pending_monologues.has(thread) or pending_scenes.has(thread)\
-		or pending_links.has(thread) or pending_inputs.has(thread) or pending_waits.has(thread)\
-		or is_pausing(thread) or can_advance(thread):
-			out.append(thread)
-	return out
+func skip_blockers() -> Array[String]: return StoryGatingScript.skip_blockers(self)
 
 func skip_ahead() -> bool:
 	if not can_skip_ahead(): return false
@@ -1171,39 +785,15 @@ func _fire_due_quests() -> bool:
 		quest_due.emit(str(quest_id), thread)
 	return fired
 
-static func minutes_of(value: String) -> int:
-	var parts:= value.split(":")
-	return (int(parts[0]) * 60 + int(parts[1])) if parts.size() >= 2 else 0
+static func minutes_of(value: String) -> int: return StoryQueriesScript.minutes_of(value)
 
-func date_dict(index:= 0) -> Dictionary:
-	var start:= str(repository.story.get("start_date", ""))
-	if start.is_empty(): return {}
-	var base:= int(Time.get_unix_time_from_datetime_string(start + "T00:00:00"))
-	var wanted:= maxi(index if index > 0 else day, 1)
-	return Time.get_datetime_dict_from_unix_time(base + (wanted - 1) * DAY_SECONDS)
+func date_dict(index:= 0) -> Dictionary: return StoryQueriesScript.date_dict(self, index)
 
-func date_label(index:= 0) -> String:
-	var parts:= date_dict(index)
-	if parts.is_empty(): return ""
-	var months: Array = MONTHS.get(UiPreferencesScript.get_language_id(), MONTHS["en"])
-	var day_number:= int(parts.get("day", 1))
-	var month_name: String = months[int(parts.get("month", 1)) - 1]
-	var year:= int(parts.get("year", 2026))
+func date_label(index:= 0) -> String: return StoryQueriesScript.date_label(self, index)
 
-	if UiPreferencesScript.get_language_id() in ["es", "pt_br"]:
-		return "%d de %s de %d" % [day_number, month_name, year]
-	return "%d %s %d" % [day_number, month_name, year]
+func date_short(index:= 0) -> String: return StoryQueriesScript.date_short(self, index)
 
-func date_short(index:= 0) -> String:
-	var parts:= date_dict(index)
-	if parts.is_empty(): return ""
-	return "%02d/%02d/%04d" % [int(parts.get("day", 1)), int(parts.get("month", 1)), int(parts.get("year", 2026))]
-
-func _thread_player_id(thread_id: String) -> String:
-	for participant in repository.get_thread(thread_id).get("participants", []):
-		if bool(repository.get_profile(str(participant)).get("player", false)):
-			return str(participant)
-	return str(repository.story.get("player_profile", "mc_main"))
+func _thread_player_id(thread_id: String) -> String: return StoryQueriesScript._thread_player_id(self, thread_id)
 
 func _append_visible(thread_id: String, step: Dictionary) -> void:
 	var item:= step.duplicate(true)
@@ -1241,11 +831,9 @@ func _touch_thread(thread_id: String) -> void:
 	_activity_counter += 1
 	activity_order[thread_id] = _activity_counter
 
-func get_activity_rank(thread_id: String) -> int:
-	return int(activity_order.get(thread_id, 0))
+func get_activity_rank(thread_id: String) -> int: return StoryQueriesScript.get_activity_rank(self, thread_id)
 
-func route_thread(thread_id: String, block_id: String) -> void:
-	_route(thread_id, block_id)
+func route_thread(thread_id: String, block_id: String) -> void: return StoryGatingScript.route_thread(self, thread_id, block_id)
 
 func _route(thread_id: String, block_id: String) -> void:
 	if thread_id.is_empty() or block_id.is_empty():
@@ -1337,37 +925,16 @@ func _enable_app(app_id: String) -> void:
 	directory.set_application_enabled(str(directory.current_device_id()), app_id, true)
 	app_enabled.emit(app_id)
 
-func _apply_branch(step: Dictionary) -> void:
-	var target:= str(step.get("fallback", ""))
-	for branch in step.get("branches", []):
-		if _requirements_match(branch.get("requirements", [])):
-			target = str(branch.get("next", target))
-			break
-	_route(str(step.get("thread", "")), target)
+func _apply_branch(step: Dictionary) -> void: return StoryGatingScript._apply_branch(self, step)
 
-func requirements_met(requirements: Array) -> bool:
-	return _requirements_match(requirements)
+func requirements_met(requirements: Array) -> bool: return StoryQueriesScript.requirements_met(self, requirements)
 
 const PROLOGUE_DONE_FLAG:= "prologue_done"
 const PROLOGUE_ENDS:= ["catfish_hello", "prologue_ntr_done"]
 
-func flag_on(flag: String) -> bool:
-	if bool(flags.get(flag, false)): return true
-	if flag == PROLOGUE_DONE_FLAG:
-		for end in PROLOGUE_ENDS:
-			if bool(flags.get(end, false)): return true
-	return false
+func flag_on(flag: String) -> bool: return StoryQueriesScript.flag_on(self, flag)
 
-func _requirements_match(requirements: Array) -> bool:
-	for requirement in requirements:
-		if requirement.has("flag") and flag_on(str(requirement.flag)) != bool(requirement.get("value", true)):
-			return false
-
-		if requirement.has("var"):
-			var value:= int(variables.get(str(requirement.get("var", "")), 0))
-			if requirement.has("min") and value < int(requirement.get("min", 0)): return false
-			if requirement.has("max") and value > int(requirement.get("max", 0)): return false
-	return true
+func _requirements_match(requirements: Array) -> bool: return StoryQueriesScript._requirements_match(self, requirements)
 
 func _backfill_legacy_flags() -> void:
 	var filled: Array[String] = []
@@ -1401,44 +968,7 @@ func _backfill_legacy_flags() -> void:
 	if not filled.is_empty():
 		JournalScript.write("save", "old-save flags caught up", {"flags": str(filled), "day": day, "time": clock})
 
-func snapshot() -> Dictionary:
-	return {
-		"schema": 1,
-		"thread_state": thread_state,
-		"histories": histories,
-		"unlocked_threads": unlocked_threads,
-		"unlocked_media": unlocked_media,
-		"favorite_media": favorite_media,
-		"viewed_media": viewed_media,
-		"flags": flags,
-		"choices": choices,
-		"pending_choices": pending_choices,
-		"pending_monologues": pending_monologues,
-		"pending_scenes": pending_scenes,
-		"live_progress": live_progress,
-		"vn_progress": vn_progress,
-		"pending_payments": pending_payments,
-		"pending_links": pending_links,
-		"pending_waits": pending_waits,
-		"pending_inputs": pending_inputs,
-		"pending_delays": pending_delays.duplicate(true),
-		"variables": variables,
-		"clock": clock,
-		"thread_clocks": thread_clocks,
-		"day": day,
-		"day_id": day_id,
-		"reached_days": reached_days,
-		"armed_quests": armed_quests,
-		"started_quests": started_quests,
-		"started_steps": started_steps,
-		"view_seen_counts": view_seen_counts.duplicate(true),
-		"view_released_upto": view_released_upto.duplicate(true),
-		"activity_order": activity_order,
-		"age_confirmed": age_confirmed,
-		"ending_seen_version": ending_seen_version,
-		"player_first_name": player_first_name,
-		"player_last_name": player_last_name,
-	}
+func snapshot() -> Dictionary: return StoryQueriesScript.snapshot(self)
 
 func restore(data: Dictionary) -> bool:
 	if int(data.get("schema", 0)) != 1:
@@ -1531,24 +1061,6 @@ func restore(data: Dictionary) -> bool:
 	changed.emit()
 	return true
 
-func _restore_view_counts(target: Dictionary, raw: Variant) -> void:
-	target.clear()
-	var sizes: Dictionary = {}
-	for thread in histories.keys():
-		sizes[str(thread)] = (histories[thread] as Array).size()
-	var source: Dictionary = raw if raw is Dictionary else {}
-	if source.is_empty():
-		for key in sizes.keys():
-			target[key] = int(sizes[key])
-		return
-	for thread in source.keys():
-		var key:= str(thread)
-		if not sizes.has(key): continue
-		target[key] = clampi(int(source[thread]), 0, int(sizes[key]))
+func _restore_view_counts(target: Dictionary, raw: Variant) -> void: return StoryQueriesScript._restore_view_counts(self, target, raw)
 
-func _unique_strings(values: Array) -> Array[String]:
-	var result: Array[String] = []
-	for value in values:
-		var text:= str(value)
-		if not text.is_empty() and not result.has(text): result.append(text)
-	return result
+func _unique_strings(values: Array) -> Array[String]: return StoryQueriesScript._unique_strings(self, values)
